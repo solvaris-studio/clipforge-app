@@ -9,11 +9,11 @@
 **סטודיו וידאו לקליפים ממשחקים ולסרטוני נתונים, שרץ על מחשב ה-Windows שלכם.**<br>
 עורכים, ממתגים ומייצאים סרטונים ל-Shorts, ל-TikTok וליוטיוב מהדפדפן, ושום דבר לא עולה לשום מקום אם לא ביקשתם.
 
-[הורדה](https://github.com/DrummingBird1/clipforge-app/releases/latest) · [התקנה עם Scoop](#או-עם-scoop) · [הסרטון הראשון שלכם (באנגלית)](docs/getting_started.md) · [אתר התיעוד (באנגלית)](https://drummingbird1.github.io/clipforge-app/) · [English](README.md)
+[הורדה](https://github.com/solvaris-studio/clipforge-app/releases/latest) · [התקנה עם Scoop](#או-עם-scoop) · [הסרטון הראשון שלכם (באנגלית)](docs/getting_started.md) · [אתר התיעוד (באנגלית)](https://solvaris-studio.github.io/clipforge-app/) · [English](README.md)
 
-[![Latest release](https://img.shields.io/github/v/release/DrummingBird1/clipforge-app)](https://github.com/DrummingBird1/clipforge-app/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/DrummingBird1/clipforge-app/total)](https://github.com/DrummingBird1/clipforge-app/releases)
-[![CI](https://github.com/DrummingBird1/clipforge-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DrummingBird1/clipforge-app/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/solvaris-studio/clipforge-app)](https://github.com/solvaris-studio/clipforge-app/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/solvaris-studio/clipforge-app/total)](https://github.com/solvaris-studio/clipforge-app/releases)
+[![CI](https://github.com/solvaris-studio/clipforge-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/solvaris-studio/clipforge-app/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)
@@ -85,7 +85,7 @@
 מי שמשתמש ב-[Scoop](https://scoop.sh):
 
 ```powershell
-scoop bucket add clipforge https://github.com/DrummingBird1/scoop-clipforge
+scoop bucket add clipforge https://github.com/solvaris-studio/scoop-clipforge
 scoop install clipforge
 ```
 
@@ -216,6 +216,31 @@ scoop install clipforge
 
 הרצה מקוד המקור, טסטים ומבנה הקוד: [docs/development.md](docs/development.md). מה מתוכנן בהמשך: [ROADMAP.md](ROADMAP.md) (באנגלית).
 
-[by Solvaris](https://solvaris-website.pages.dev/he/projects/clipforge/) · [עוד משחקים, תוספים וכלים](https://solvaris-website.pages.dev/he/)
-
 </div>
+
+<!-- solvaris-links:start -->
+
+---
+
+<p align="center" dir="rtl">
+  <b>נוצר על ידי Solvaris</b><br>
+  <a href="https://solvaris-website.pages.dev/he/projects/clipforge/">דף הפרויקט</a> · <a href="https://solvaris-website.pages.dev/he/">עוד אפליקציות, משחקים ותוספים</a>
+</p>
+
+<p align="center">
+  <a href="https://www.youtube.com/@solvaris-studio"><img src="https://img.shields.io/badge/YouTube-FF0000?logo=youtube&amp;logoColor=white" alt="YouTube"></a>
+  <a href="https://www.instagram.com/sol.varis/"><img src="https://img.shields.io/badge/Instagram-E4405F?logo=instagram&amp;logoColor=white" alt="Instagram"></a>
+  <a href="https://www.tiktok.com/@solvaris1"><img src="https://img.shields.io/badge/TikTok-000000?logo=tiktok&amp;logoColor=white" alt="TikTok"></a>
+</p>
+
+<p align="center" dir="rtl">
+  הפרויקט חינמי. אם הוא עוזר לכם, אפשר לתמוך בפיתוח שלו:
+</p>
+
+<p align="center">
+  <a href="https://ko-fi.com/solvaris1"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?logo=kofi&amp;logoColor=white" alt="Ko-fi"></a>
+  <a href="https://buymeacoffee.com/solvaris"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
+  <a href="https://www.patreon.com/c/Solvaris"><img src="https://img.shields.io/badge/Patreon-FF424D?logo=patreon&amp;logoColor=white" alt="Patreon"></a>
+</p>
+
+<!-- solvaris-links:end -->

@@ -398,7 +398,7 @@ development repository and no export step.
    `.github/workflows/release.yml`, which checks that the tag matches the version, builds the portable zip with the
    pinned FFmpeg (`dev/build_portable.py`), and creates the GitHub Release with the zip, `SHA256SUMS.txt` and the
    `CHANGELOG.md` section, with the zip's SHA-256 in the notes.
-5. Scoop bucket, [DrummingBird1/scoop-clipforge](https://github.com/DrummingBird1/scoop-clipforge): its
+5. Scoop bucket, [solvaris-studio/scoop-clipforge](https://github.com/solvaris-studio/scoop-clipforge): its
    **Update manifest** workflow checks every six hours for a newer Release (drafts and pre-releases are ignored). It
    downloads the zip, compares its SHA-256 with the Release's `SHA256SUMS.txt`, and opens a pull request that changes
    `version`, `url`, `hash` and `extract_dir` in `bucket/clipforge.json`. Review and merge that pull request. To skip
