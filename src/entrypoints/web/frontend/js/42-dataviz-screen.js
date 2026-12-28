@@ -269,7 +269,7 @@ function _dvzOutputCard(out) {
   badge.textContent = DVZ_MODE_LABELS[out.mode] || out.mode;
   const when = document.createElement("span");
   when.className = "hint";
-  when.textContent = new Date(out.mtime * 1000).toLocaleString("he-IL");
+  when.textContent = new Date(out.mtime * 1000).toLocaleString(uiLocale());
   head.appendChild(name);
   head.appendChild(badge);
   head.appendChild(when);

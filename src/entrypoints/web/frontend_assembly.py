@@ -18,6 +18,8 @@ import os
 import re
 from typing import Dict, List, Tuple
 
+from utils.shared import ui_catalog
+
 FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend")
 PARTS_FILE = os.path.join(FRONTEND_DIR, "parts.txt")
 STYLEGUIDE_BODY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "styleguide_body.html")
@@ -167,11 +169,16 @@ def _lazy_manifest() -> str:
     return "// גל 38: bundles שנטענים לפי דרישה (uiLoadLazy)\nconst UI_LAZY_BUNDLES = " + json.dumps(urls) + ";\n"
 
 
+def _languages() -> str:
+    """השפות שיש להן תרגום (utils/shared/ui_catalog.py), לבורר השפה ב-69-ui-prefs.js."""
+    return "const UI_LANGUAGES = " + json.dumps([lang._asdict() for lang in ui_catalog.available()], ensure_ascii=False) + ";\n"
+
+
 def bundle(kind: str) -> str:
     """כל קבצי ה-CSS (kind="css") או ה-JS (kind="js") של הדף, בסדר של parts.txt - בלי המסכים שנטענים לפי דרישה."""
     lazy = _lazy_parts()
     content = "".join(read_part(part) for part in page_parts() if part.startswith(_BUNDLE_PREFIX[kind]) and part not in lazy)
-    return _lazy_manifest() + content if kind == "js" else content
+    return _lazy_manifest() + _languages() + content if kind == "js" else content
 
 
 def asset_name(kind: str, content: str) -> str:

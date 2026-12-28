@@ -411,7 +411,8 @@ EN: Dict[str, str] = {
 
 
 def tr(text: str, lang: str = "he") -> str:
-    """הטקסט באנגלית כש-lang == "en" (ואם אין תרגום - כמו שהוא); אחרת כמו שהוא."""
-    if lang != "en" or not text:
+    """הטקסט בשפה lang (ואם אין תרגום - באנגלית); בעברית כמו שהוא."""
+    if lang == "he" or not text:
         return text
-    return EN.get(text, text)
+    from utils.shared import ui_catalog
+    return ui_catalog.from_english(EN.get(text, text), lang)

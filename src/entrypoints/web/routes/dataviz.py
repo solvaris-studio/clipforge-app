@@ -30,7 +30,7 @@ from dataviz.web import data as dataviz_data, episodes as dataviz_episodes, hand
 from entrypoints import web_app as W
 from utils.shared import export_dir
 from utils.shared import workspace_dir as layout
-from utils.shared import data_paths
+from utils.shared import data_paths, ui_catalog
 from utils.shared.atomic_write import replace_file
 
 router = APIRouter()
@@ -622,7 +622,7 @@ async def api_dataviz_story_template(request: Request, action: str):
 @router.get("/api/dataviz/catalog")
 def api_dataviz_catalog(q: str = "", lang: str = "he"):
     """20.10.2026: קטלוג מקורות הנתונים (למ"ס, הבנק העולמי, OECD) - רשימה קבועה עם חיפוש. בלי הורדה."""
-    return {"items": dataviz_catalog.list_catalog(q, "en" if lang == "en" else "he")}   # 30.10.2026: בשפת הממשק
+    return {"items": dataviz_catalog.list_catalog(q, ui_catalog.base(lang))}   # 30.10.2026: בשפת הממשק
 
 
 @router.post("/api/dataviz/catalog/fetch")
@@ -633,7 +633,7 @@ async def api_dataviz_catalog_fetch(request: Request):
     payload, error = await _json_body(request)
     if error:
         return error
-    lang = "en" if payload.get("lang") == "en" else "he"   # 30.10.2026: הלמ"ס בשפת הממשק
+    lang = ui_catalog.base(payload.get("lang"))   # 30.10.2026: הלמ"ס בשפת הממשק
     try:
         if payload.get("target") == "source":
             result = dataviz_catalog.to_source(_dataviz_dir(), payload.get("id"), payload.get("episode"), lang=lang)
@@ -888,7 +888,7 @@ def api_dataviz_help(lang: str = "he"):
     """גל 42: מדריך המנוע - תרשימים, מצבים, יעדים, תוספות, כל ההגדרות ושורת הפקודה (dataviz/help.py).
     lang=en (גל 47) - באנגלית."""
     from dataviz.help import help_sections
-    return {"sections": help_sections("en" if lang == "en" else "he")}
+    return {"sections": help_sections(ui_catalog.normalize(lang))}
 
 
 @router.get("/api/dataviz/media/{orientation}/{name}")
@@ -1329,7 +1329,7 @@ def api_dataviz_episode_editor(episode: str = "", lang: str = "he"):
         return JSONResponse({"error": "הפרק לא נמצא."}, status_code=404)
     try:
         overview = dataviz_preview.episode_overview(folder, overrides)
-        return dataviz_episodes.editor_data(_dataviz_dir(), episode, overview["entities"], overview["date_range"], "en" if lang == "en" else "he")
+        return dataviz_episodes.editor_data(_dataviz_dir(), episode, overview["entities"], overview["date_range"], ui_catalog.normalize(lang))
     except dataviz_episodes.EpisodeError as e:
         return JSONResponse({"error": str(e)}, status_code=e.status)
     except (ConfigError, ValueError, KeyError, OSError) as e:   # 23.10.2026: גם KeyError / OSError מנתונים שלא נבנים - 400

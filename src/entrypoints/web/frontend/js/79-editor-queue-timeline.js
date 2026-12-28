@@ -32,7 +32,7 @@ const VE_QUEUE_STATUS_GROUPS = {created: "✅ נוצר", skipped: "⏭️ דול
 function _veQueueGroupKey(item, group) {
   if (group === "day") {
     const info = _veQueueMeta[state.folder + "|" + item.name];
-    return info && info.mtime ? new Date(info.mtime * 1000).toLocaleDateString("he-IL") : "⏳";
+    return info && info.mtime ? new Date(info.mtime * 1000).toLocaleDateString(uiLocale()) : "⏳";
   }
   if (group === "tag") {
     const tag = _veQueueTags()[item.name];

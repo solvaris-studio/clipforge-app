@@ -15,7 +15,7 @@ async function loadDailyBackup() {
   catch (e) { document.getElementById("dailyBackup").innerHTML = '<div class="hint bad">' + uiEscape(e.message) + "</div>"; }
 }
 
-function _backupWhen(iso) { return new Date(iso).toLocaleString(_uiLang === "en" ? "en-GB" : "he-IL", {dateStyle: "short", timeStyle: "short"}); }
+function _backupWhen(iso) { return new Date(iso).toLocaleString(uiLocale(), {dateStyle: "short", timeStyle: "short"}); }
 
 function _backupEl(tag, props, ...children) {
   const el = Object.assign(document.createElement(tag), props);

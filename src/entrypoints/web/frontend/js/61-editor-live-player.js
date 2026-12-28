@@ -400,7 +400,7 @@ function _veLiveBuildOverlays(opts, out, stage, scale) {
     const cap = document.createElement("div");
     cap.className = "ve-live-caption";
     const maxChars = Number(opts.caption_max_chars) || 0, sample = "כתובית לדוגמה · Sample caption";
-    cap.textContent = (_uiLang === "en" && uiTranslate(sample) || sample).split(" ").reduce((lines, word) => {
+    cap.textContent = (_uiLang !== "he" && uiTranslate(sample) || sample).split(" ").reduce((lines, word) => {
       if (maxChars && lines.length && lines[lines.length - 1].length + 1 + word.length <= maxChars) lines[lines.length - 1] += " " + word;
       else lines.push(word);
       return lines;
@@ -480,7 +480,7 @@ function _veLiveTick() {
     } else if (layer.type === "filename") {
       item.el.textContent = String(_veLive.file || "").split(/[\\/]/).pop();
     } else if (layer.type === "timestamp") {
-      item.el.textContent = new Date(Date.now() - (outDuration - o) * 1000).toLocaleTimeString("he-IL");
+      item.el.textContent = new Date(Date.now() - (outDuration - o) * 1000).toLocaleTimeString(uiLocale());
     }
   }
   const fadeIn = Number(opts.fade_in_seconds) || 0, fadeOut = Number(opts.fade_out_seconds) || 0;

@@ -845,7 +845,7 @@ function _veRecipeOnly(recipe) {
 function _veFormatProjectTime(iso) {
   if (!iso) return "";
   const date = new Date(iso);
-  return isNaN(date) ? iso : date.toLocaleString("he-IL", {day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit"});
+  return isNaN(date) ? iso : date.toLocaleString(uiLocale(), {day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit"});
 }
 
 function applyVeProjectRecipe() {

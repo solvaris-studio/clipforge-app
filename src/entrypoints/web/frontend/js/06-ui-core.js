@@ -150,7 +150,7 @@ function uiRelativeTime(value) {
   if (diff < 3600) return minutes <= 1 ? "לפני דקה" : `לפני ${minutes} דק׳`;
   if (diff < 86400) return hours === 1 ? "לפני שעה" : (hours === 2 ? "לפני שעתיים" : `לפני ${hours} שע׳`);
   if (diff < 7 * 86400) return days === 1 ? "אתמול" : (days === 2 ? "לפני יומיים" : `לפני ${days} ימים`);
-  return date.toLocaleDateString("he-IL", {day: "numeric", month: "numeric"});
+  return date.toLocaleDateString(uiLocale(), {day: "numeric", month: "numeric"});
 }
 
 uiStartIcons();
@@ -169,6 +169,9 @@ function _uiLoadScript(url) {
     document.head.appendChild(script);
   });
 }
+
+// תאריכים ושעות בשפת הממשק. מספרים נשארים בפורמט אחד (1,234) בכל שפה - התבניות של התרגום מזהות אותם כך
+const uiLocale = () => UI_LANGUAGES.find((l) => l.code === _uiLang).locale;
 
 function uiLoadLazy(name) {
   if (window.__uiLazyLoaded && window.__uiLazyLoaded[name]) return Promise.resolve();

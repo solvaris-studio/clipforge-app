@@ -666,7 +666,7 @@ function _veQueueMetaText(info) {
   if (info.width && info.height) parts.push(`${info.width}×${info.height}`);
   if (info.fps) { const fps = _veParseFps(info.fps); if (fps) parts.push(`${Math.round(fps * 100) / 100}fps`); }
   if (info.size) parts.push(_formatFileSize(info.size));
-  if (info.mtime) parts.push(new Date(info.mtime * 1000).toLocaleDateString("he-IL"));
+  if (info.mtime) parts.push(new Date(info.mtime * 1000).toLocaleDateString(uiLocale()));
   if (!info.has_audio) parts.push("🔇");
   return parts.join(" · ");
 }
@@ -781,7 +781,7 @@ function _buildVeQueueRow(item, index, previousRow) {
     const badge = document.createElement("span");
     badge.className = "ve-queue-badge ve-badge-status";
     badge.textContent = icon;
-    badge.title = label + (last.reason ? ` - ${last.reason}` : "") + (_veQueueLastRun.__when ? ` (${new Date(_veQueueLastRun.__when).toLocaleString("he-IL")})` : "");
+    badge.title = label + (last.reason ? ` - ${last.reason}` : "") + (_veQueueLastRun.__when ? ` (${new Date(_veQueueLastRun.__when).toLocaleString(uiLocale())})` : "");
     row.appendChild(badge);
   }
   // גל 30: ✏️ = מצב עריכת קליפ לקובץ הזה (זמן, לוגו ושכבות רק לו) - במקום עורך הדריסות שהיה
@@ -1602,7 +1602,7 @@ async function _loadAndShowProfileMeta(name) {
   const parts = [];
   if (meta.is_default) parts.push("⭐ ברירת המחדל");
   if (meta.run_count) {
-    const when = meta.last_used_at ? new Date(meta.last_used_at).toLocaleString("he-IL") : "";
+    const when = meta.last_used_at ? new Date(meta.last_used_at).toLocaleString(uiLocale()) : "";
     parts.push(`🕒 בשימוש לאחרונה: ${when} · ${meta.run_count} הרצות`);
   }
   if (meta.tags && meta.tags.length) parts.push("🏷️ #" + meta.tags.join(" #"));
@@ -1728,7 +1728,7 @@ async function _renderProfileHistoryList() {
     // item 64: diff בין גרסאות - מה השתנה מהגרסה הזו לגרסה שבאה אחריה (או למצב הנוכחי).
     const next = i === history.length - 1 ? currentSettings : history[i + 1];
     const changes = _veProfileChanges(entry, next);
-    const when = entry.saved_at ? new Date(entry.saved_at).toLocaleString("he-IL") : "";
+    const when = entry.saved_at ? new Date(entry.saved_at).toLocaleString(uiLocale()) : "";
     const row = document.createElement("div");
     row.style.cssText = "padding:8px 10px;border-bottom:1px solid var(--border2);display:flex;align-items:flex-start;justify-content:space-between;gap:8px";
     const text = document.createElement("div");
@@ -1817,7 +1817,7 @@ async function _renderProfileBackupsList() {
     const row = document.createElement("div");
     row.className = "ve-list-row";
     const info = document.createElement("div");
-    const when = backup.created_at ? new Date(backup.created_at).toLocaleString("he-IL") : backup.id;
+    const when = backup.created_at ? new Date(backup.created_at).toLocaleString(uiLocale()) : backup.id;
     const missing = backup.profile_names.filter(n => !currentNames.has(n));
     const title = document.createElement("div");
     title.style.fontWeight = "600";
@@ -1879,7 +1879,7 @@ async function _renderProfileTrashList() {
     const row = document.createElement("div");
     row.className = "ve-list-row";
     const info = document.createElement("span");
-    const when = entry.deleted_at ? new Date(entry.deleted_at).toLocaleString("he-IL") : "";
+    const when = entry.deleted_at ? new Date(entry.deleted_at).toLocaleString(uiLocale()) : "";
     info.textContent = `${entry.name} · נמחק ${when}` + (entry.codec ? ` · ${entry.codec}` : "");
     const actions = document.createElement("div");
     actions.className = "ve-list-row-actions";

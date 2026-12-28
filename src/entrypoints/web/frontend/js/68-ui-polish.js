@@ -132,7 +132,7 @@ function renderVeUndoPanel() {
     const time = document.createElement("span");
     time.className = "undo-time";
     const at = _uiUndoTimes.get(entry.snap);
-    time.textContent = at ? new Date(at).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit", second: "2-digit"}) : "";
+    time.textContent = at ? new Date(at).toLocaleTimeString(uiLocale(), {hour: "2-digit", minute: "2-digit", second: "2-digit"}) : "";
     btn.append(dot, what, time);
     btn.title = entry.kind === "current" ? "המצב הנוכחי" : "חזרה לנקודה הזו";
     btn.onclick = () => veUndoTo(entry.index);

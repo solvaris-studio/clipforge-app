@@ -59,7 +59,7 @@ function _datavizCard(pkg) {
     link.rel = "noopener";
     link.textContent = "▶ הסרטון ביוטיוב";
     line.appendChild(link);
-    if (youtube.publish_at) line.append(" · " + "יפורסם ב-" + new Date(youtube.publish_at).toLocaleString("he-IL"));
+    if (youtube.publish_at) line.append(" · " + "יפורסם ב-" + new Date(youtube.publish_at).toLocaleString(uiLocale()));
     _dvzStatsLine(pkg, line);   // גל 44: צפיות, לייקים ותגובות
     info.appendChild(line);
   }

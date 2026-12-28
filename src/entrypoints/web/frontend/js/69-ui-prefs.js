@@ -1,9 +1,9 @@
 // ==========================================================================
 // גל 21 - העדפות תצוגה: ערכת נושא (אוטומטי לפי המערכת / כהה / בהירה / ניגודיות
-// גבוהה), צבע הדגשה ושפת ממשק (עברית / English). הכל per-viewer (localStorage),
+// גבוהה), צבע הדגשה ושפת ממשק (UI_LANGUAGES, utils/shared/ui_catalog.py). הכל per-viewer (localStorage),
 // כמו ערכת הנושא הקודמת - כל דפדפן/מכשיר בוחר לעצמו.
 //
-// אנגלית: המקור נשאר עברית ב-HTML/JS. המילון (/api/ui_strings/en, מפתח = הטקסט
+// תרגום: המקור נשאר עברית ב-HTML/JS. המילון (/api/ui_strings/<שפה>, מפתח = הטקסט
 // בלי אימוג'י מוביל) מוחל על צמתי הטקסט ועל title/placeholder/aria-label, ו-
 // MutationObserver מתרגם גם כל מה ש-JS כותב אחר כך. המקור נשמר לכל צומת, כך
 // שחזרה לעברית משחזרת בדיוק (רק אם האפליקציה לא כתבה שם משהו חדש בינתיים).
@@ -270,39 +270,68 @@ function _uiRevertTranslations() {
   _uiTranslatedMixed.clear();
 }
 
+// שפה שתורגמה ב-AI: שורה מתחת לבורר, עם קישור לדיווח. נבנית כאן ולא ב-HTML - ברוב הדפדפנים היא לא נחוצה
+const _UI_TRANSLATION_ISSUES = "https://github.com/solvaris-studio/clipforge-app/issues";
+
+function _uiBuildLanguageMenu() {
+  const group = document.querySelector("#uiPrefsMenu .prefs-langs");
+  for (const {code, name, dir} of UI_LANGUAGES) {
+    if (group.querySelector(`[data-lang-opt="${code}"]`)) continue;
+    const button = Object.assign(document.createElement("button"), {type: "button", textContent: name, lang: code, dir});
+    button.setAttribute("role", "radio");
+    button.dataset.langOpt = code;
+    button.dataset.noI18n = "";
+    button.onclick = () => setUiLanguage(code);
+    group.append(button);
+  }
+}
+
+function _uiSyncTranslationNote(info) {
+  let note = document.getElementById("uiLangNote");
+  if (!info.machine) { note?.remove(); return; }
+  if (note) return;
+  note = Object.assign(document.createElement("a"), {id: "uiLangNote", className: "hint u-block", href: _UI_TRANSLATION_ISSUES, target: "_blank",
+    rel: "noopener", textContent: "תורגם ב-AI. מצאת טעות? ספר לנו"});
+  document.querySelector("#uiPrefsMenu .prefs-langs").after(note);
+}
+
 async function setUiLanguage(lang) {
-  lang = lang === "en" ? "en" : "he";
+  const info = UI_LANGUAGES.find((l) => l.code === lang) || UI_LANGUAGES[0];   // קוד לא מוכר - עברית, המקור
+  lang = info.code;
   if (lang === _uiLang && (lang === "he" || _uiI18nObserver)) { _uiSyncPrefsMenu(); return; }
   const root = document.documentElement;
-  if (lang === "en") {
-    try { _uiDict = _uiDict || await _uiLoadDict("en"); }
-    catch (e) { uiToast("Loading the English UI failed", "bad"); return; }
-    _uiLang = "en";
-    _uiPrefSet("uiLang", "en");
-    // תוויות העורך מקבלות קודם את המונחים המקצועיים (item 100) - הם שומרים את
-    // המקור העברי שלהם, והמילון משלים את כל השאר
+  let dict = null;
+  if (lang !== "he") {
+    try { dict = await _uiLoadDict(lang); }
+    catch (e) { uiToast(lang === "en" ? "Loading the English UI failed" : `Loading the ${info.name} UI failed`, "bad"); return; }
+  }
+  // קודם חוזרים למקור העברי - ממנו מתרגמים לכל שפה, גם במעבר ישיר מאנגלית לספרדית
+  if (_uiI18nObserver) { _uiI18nObserver.disconnect(); _uiI18nObserver = null; }
+  _uiRevertTranslations();
+  const termsWereOff = _uiPrefGet("uiVeEnglishBefore", "") === "0";
+  if (termsWereOff && _uiLang !== "he") await setVeEnglish(false);
+  _uiLang = lang;
+  _uiDict = dict;
+  _uiPrefSet("uiLang", lang);
+  const turn = () => { root.lang = lang; root.dir = info.dir; };   // הכיוון מתהפך יחד עם הטקסט, לא לפניו
+  if (lang === "he") {
+    if (termsWereOff) _uiPrefSet("uiVeEnglishBefore", "");
+    turn();
+  } else {
+    // תוויות העורך מקבלות קודם את המונחים המקצועיים (item 100) - הם שומרים את המקור העברי שלהם, והמילון משלים את השאר.
+    // מי שהדליק את המונחים באנגלית בעצמו - הם נשארים באנגלית בכל שפה
     const veToggle = document.getElementById("veEnglishToggle");
-    if (veToggle && !veToggle.checked) {
+    if (veToggle && (!veToggle.checked || termsWereOff)) {
       _uiPrefSet("uiVeEnglishBefore", "0");
-      await setVeEnglish(true);
+      await setVeEnglish(true, lang);
     }
-    root.lang = "en";
-    root.dir = "ltr";
+    _uiSyncTranslationNote(info);
+    turn();
     _uiTranslateTree(document.body);
     _uiI18nObserver = new MutationObserver(_uiOnMutations);
     _uiI18nObserver.observe(document.body, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: _UI_I18N_ATTRS});
-  } else {
-    _uiLang = "he";
-    _uiPrefSet("uiLang", "he");
-    if (_uiI18nObserver) { _uiI18nObserver.disconnect(); _uiI18nObserver = null; }
-    _uiRevertTranslations();
-    root.lang = "he";
-    root.dir = "rtl";
-    if (_uiPrefGet("uiVeEnglishBefore", "") === "0") {
-      _uiPrefSet("uiVeEnglishBefore", "");
-      await setVeEnglish(false);
-    }
   }
+  _uiSyncTranslationNote(info);
   _uiSyncPrefsMenu();
 }
 
@@ -310,7 +339,7 @@ async function setUiLanguage(lang) {
 uiPaletteProviders.push(() => {
   const extra = [
     {section: "🛠️ מערכת", label: "🎨 ערכת נושא: אוטומטי/כהה/בהירה/ניגודיות גבוהה", run: () => toggleUiPrefsMenu(true)},
-    {section: "🛠️ מערכת", label: "🌐 שפת הממשק: עברית/English", run: () => setUiLanguage(_uiLang === "en" ? "he" : "en")},
+    {section: "🛠️ מערכת", label: "🌐 שפת הממשק / Language", run: () => toggleUiPrefsMenu(true)},
   ];
   return extra;
 });
@@ -321,11 +350,21 @@ if (_uiPrefGet("uiAccent", "")) setUiAccent(_uiPrefGet("uiAccent", "cyan"));
 
 function _uiLangReady() { document.documentElement.classList.add("ui-lang-ready"); }
 
+// התקנה חדשה: השפה הראשונה של הדפדפן שיש לה תרגום, ואחרת אנגלית. עברית רק מההתקנה עצמה או בבחירה, כמו קודם
+function _uiBrowserLanguage() {
+  for (const wanted of navigator.languages || []) {
+    const hit = UI_LANGUAGES.find(({code}) => code !== "he" && (code === wanted || code.split("-")[0] === wanted.split("-")[0]));
+    if (hit) return hit.code;
+  }
+  return "en";
+}
+
 function _uiInitPrefs() {
+  _uiBuildLanguageMenu();
   const saved = _uiPrefGet("uiLang", "");
-  if (saved) { if (saved === "en") setUiLanguage("en").finally(_uiLangReady); else { _uiSyncPrefsMenu(); _uiLangReady(); } return; }
+  if (saved) { if (saved !== "he") setUiLanguage(saved).finally(_uiLangReady); else { _uiSyncPrefsMenu(); _uiLangReady(); } return; }
   // 30.10.2026: בדפדפן עוד אין בחירה - השפה של ההתקנה (אנגלית בחדשה, עברית נשמרת בקיימת - utils/shared/ui_language.py)
   _uiSyncPrefsMenu();
-  fetch("/api/settings/style").then(r => r.json()).then(s => s.language === "he" ? _uiPrefSet("uiLang", "he") : setUiLanguage("en"))
+  fetch("/api/settings/style").then(r => r.json()).then(s => s.language === "he" ? _uiPrefSet("uiLang", "he") : setUiLanguage(_uiBrowserLanguage()))
     .catch(() => setUiLanguage("en")).finally(_uiLangReady);
 }

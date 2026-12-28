@@ -755,9 +755,9 @@ def api_video_editor_preview_command(payload: dict):
 
 # גל 9 (item 100): מתג אנגלית - מונחים+הסברים באנגלית לאותם מפתחות כמו FIELD_HELP
 @router.get("/api/video_editor/field_help_en")
-def api_video_editor_field_help_en():
-    from utils.video.video_editor_field_help_en import CATEGORY_TITLES_EN, FIELD_HELP_EN
-    return {"fields": {key: {"term": term, "tooltip": tip} for key, (term, tip) in FIELD_HELP_EN.items()}, "categories": CATEGORY_TITLES_EN}
+def api_video_editor_field_help_en(lang: str = "en"):
+    from utils.shared import ui_catalog
+    return ui_catalog.field_help(lang)
 
 
 @router.post("/api/video_editor/cancel_sleep")
