@@ -1135,6 +1135,7 @@ async function openDiagnostics() {
   document.getElementById("diagnosticsModalBg").classList.add("show");
   loadCredentialRotationStatus();
   loadPlainCredentialsNotice();
+  document.getElementById("problemReportBox").hidden = true;
   try {
     const res = await fetch("/api/diagnostics");
     const rows = await res.json();
@@ -1155,6 +1156,10 @@ async function openDiagnostics() {
   } catch (e) {
     list.innerHTML = '<div class="empty-msg bad">שגיאה בהרצת האבחון.</div>';
   }
+}
+
+function openProblemReport() {
+  uiLoadLazy("report").then(() => buildProblemReport()).catch((e) => uiToast(e.message, "warn"));   // 39-problem-report.js
 }
 
 function closeDiagnostics() { document.getElementById("diagnosticsModalBg").classList.remove("show"); }

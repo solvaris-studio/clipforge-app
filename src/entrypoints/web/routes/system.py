@@ -11,7 +11,7 @@ from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 
-from utils.shared import auto_backup, docs_sections, encrypted_backup
+from utils.shared import auto_backup, docs_sections, encrypted_backup, problem_report, release_info
 from utils.media.clip_stats import get_clips_captured_by_day
 from utils.shared import secrets_vault
 from utils.shared.credential_health import CREDENTIAL_NAMES
@@ -193,6 +193,16 @@ def api_scripts_recent():
     utils/shared/job_history.py. מחזיר basenames בלבד (לא ids מלאים) - הצד הלקוח
     (state.scripts, שכבר יש לו) עושה את ההתאמה."""
     return {"names": W.job_history.get_recently_run_script_names(limit=5)}
+
+
+@router.post("/api/problem_report")
+@W.limiter.limit("10/minute")
+def api_problem_report(request: Request):
+    """28.12.2026: דוח תקלה לצירוף ל-issue (utils/shared/problem_report.py). רק מחזיר טקסט - לא נשמר ולא נשלח."""
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    return {"text": problem_report.build(), "filename": f"clipforge_report_{datetime.now():%Y-%m-%d_%H%M}.txt",
+            "issue_url": f"https://github.com/{release_info.REPO}/issues/new?template=bug_report.yml"}
 
 
 @router.get("/api/diagnostics")

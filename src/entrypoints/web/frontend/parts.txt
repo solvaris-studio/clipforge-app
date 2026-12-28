@@ -44,6 +44,7 @@ js/35-ui-frame.js
 js/36-phone-screen.js
 js/37-recording-screen.js
 js/38-daily-backup.js
+js/39-problem-report.js
 js/40-gallery-publishing.js
 js/41-dataviz-packages.js
 js/42-dataviz-screen.js

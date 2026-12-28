@@ -430,6 +430,11 @@ Each Release also carries a build-provenance attestation for the zip and `SHA256
 (`actions/attest-build-provenance`); `gh attestation verify <zip> --repo solvaris-studio/clipforge-app` checks that a
 download was built by this repository's workflow from its tag.
 
+### Problem reports and the database
+`utils/shared/problem_report.py` builds the text behind *System diagnostics -> Make a problem report*: versions, check results, failed runs and the end of each log. Nothing is sent or saved by the app. `scrub()` removes known secrets, token patterns, e-mail and network addresses, query strings, folders and the user name; when you log a new kind of private value, add a case to `tests/infra/test_problem_report.py`.
+
+`utils/shared/db_schema.py` is the only place that defines tables in the shared database. To change one, edit `TABLES` and raise `VERSION`; only additions are allowed, because an older ClipForge may still open the same file.
+
 ### CI and security workflows
 | Workflow | Runs on | What it does |
 |---|---|---|
