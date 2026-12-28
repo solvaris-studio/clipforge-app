@@ -118,6 +118,12 @@ async def api_recording_settings_save(request: Request):
     return await run_in_threadpool(_act, request, lambda: {"settings": get_manager().save_settings(payload)})
 
 
+@router.post("/api/recording/check")
+def api_recording_check(request: Request):
+    """בדיקה לפני הקלטה: מקום, מקור, שמע ומקודד. כמה שניות - ההתקנים נפתחים באמת."""
+    return _act(request, lambda: {"checks": get_manager().precheck()})
+
+
 @router.post("/api/recording/record/start")
 def api_recording_record_start(request: Request):
     return _act(request, lambda: get_manager().start_record())

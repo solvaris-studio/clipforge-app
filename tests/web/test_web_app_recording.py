@@ -33,6 +33,9 @@ class FakeManager:
         self.calls.append("record/stop")
         return self.status()
 
+    def precheck(self):
+        return [{"id": "disk", "state": "ok", "text": "מקום פנוי: 90 GB", "fix": ""}]
+
     def mark_moment(self):
         if "record/start" not in self.calls:
             raise CaptureError("אפשר לסמן רגע רק בזמן הקלטה")
@@ -151,3 +154,8 @@ def test_a_moment_is_marked_only_while_recording(manager):
     client.post("/api/recording/record/start")
     assert client.post("/api/recording/record/mark").status_code == 200 and manager.calls[-1] == "record/mark"
     assert client.post("/api/recording/record/mark", headers={"Origin": "http://evil.example"}).status_code == 403
+
+
+def test_the_check_before_recording(manager):
+    assert client.post("/api/recording/check").json()["checks"][0]["id"] == "disk"
+    assert client.post("/api/recording/check", headers={"Origin": "http://evil.example"}).status_code == 403

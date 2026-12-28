@@ -24,6 +24,8 @@ FAKE = """() => {
     if ((options.method || 'GET') === 'POST' && u.startsWith('/api/recording/')) {
       const body = JSON.parse(options.body || '{}');
       window.__posts.push([u, body]);
+      if (u.endsWith('/check')) return json({checks: [{id: 'disk', state: 'ok', text: 'מקום פנוי: 90 GB', fix: ''},
+        {id: 'mic', state: 'warn', text: 'מיקרופון: לא נשמע כלום', fix: 'ודא שהוא לא מושתק ושהעוצמה שלו ב-Windows לא על אפס'}]});
       if (u.endsWith('/replay/start')) replay = true;
       if (u.endsWith('/record/start')) recording = true;
       if (u.endsWith('/record/mark')) marks += 1;
@@ -147,3 +149,12 @@ def test_a_moment_can_be_marked_only_while_recording(editor_page):
     page.wait_for_function("() => !document.getElementById('recMark').disabled")
     page.click("#recMark")
     page.wait_for_function("() => document.getElementById('recStatus').textContent.includes('סומנו 1 רגעים')")
+
+
+def test_the_check_before_recording_says_what_to_fix(editor_page):
+    page = editor_page
+    _open(page)
+    page.click("#recCheck")
+    page.wait_for_selector(".rec-check.warn")
+    assert page.locator(".rec-check").count() == 2 and "לא מושתק" in page.inner_text(".rec-check.warn")
+    assert page.is_enabled("#recCheck")

@@ -619,6 +619,13 @@ class ObsEngine:
         self._state["replay"] = False
         self._settle("GetReplayBufferStatus", False)
 
+    def record_directory(self) -> str:
+        """התיקייה ש-OBS מקליט אליה, או "" (גרסת WebSocket שלא מכירה את הבקשה)."""
+        try:
+            return str(self.call("GetRecordDirectory").get("recordDirectory") or "")
+        except CaptureError:
+            return ""
+
     def scenes(self) -> Dict[str, Any]:
         data = self.call("GetSceneList")
         return {"current": data.get("currentProgramSceneName"), "scenes": [s.get("sceneName") for s in data.get("scenes", [])][::-1]}

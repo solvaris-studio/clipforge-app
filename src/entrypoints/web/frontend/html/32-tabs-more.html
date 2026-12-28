@@ -115,6 +115,10 @@
           <button id="recMark" class="rec-btn" onclick="recAction('record/mark')" title="הרגע הופך להצעה לפרק ול-Short" disabled>📍 סמן רגע</button>
           <button id="recRecordStop" class="rec-btn rec-danger" onclick="recAction('record/stop')" disabled>🛑 עצור הקלטה</button>
         </div>
+        <div class="rec-actions">
+          <button id="recCheck" class="rec-btn" onclick="runRecCheck()">🩺 בדוק לפני הקלטה</button>
+        </div>
+        <div id="recChecks" role="status" hidden></div>
         <div class="hint u-block">קליפ Replay נשמר לתיקיית ה-Import וממשיך לשרשור האוטומטי של Shorts. הקלטה מלאה נשמרת ב-workspace/recordings.</div>
       </div>
 

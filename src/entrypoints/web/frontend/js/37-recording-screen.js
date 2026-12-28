@@ -148,6 +148,31 @@ async function recAction(action) {
   else refreshRecStatus();
 }
 
+// 28.12.2026 (2.5): בדיקה לפני הקלטה (utils/capture/precheck.py) - מה תקין, מה לא, ומה לעשות
+const REC_CHECK_ICONS = {ok: "✅", warn: "⚠️", fail: "❌"};
+
+async function runRecCheck() {
+  const button = document.getElementById("recCheck"), box = document.getElementById("recChecks");
+  button.disabled = true;
+  box.hidden = false;
+  box.textContent = "בודק את ההתקנים. זה לוקח כמה שניות";
+  try {
+    const checks = (await _recPost("/api/recording/check")).checks;
+    box.replaceChildren(...checks.map((check) => {
+      const row = document.createElement("div"), text = document.createElement("div");
+      row.className = `rec-check ${check.state}`;
+      row.append(Object.assign(document.createElement("span"), {textContent: REC_CHECK_ICONS[check.state]}), text);
+      text.append(Object.assign(document.createElement("div"), {textContent: check.text}));
+      if (check.fix) text.append(Object.assign(document.createElement("div"), {className: "hint u-block", textContent: check.fix}));
+      return row;
+    }));
+    if (checks.every((check) => check.state === "ok")) uiToast("הכול מוכן להקלטה", "ok");
+  } catch (e) {
+    box.textContent = e.message;
+  }
+  button.disabled = false;
+}
+
 async function refreshRecStatus() {
   const status = await _recGet("/api/recording/status");
   if (status) _renderRecStatus(status);
