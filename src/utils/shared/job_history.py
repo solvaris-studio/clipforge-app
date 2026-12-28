@@ -1,8 +1,7 @@
 # utils/shared/job_history.py
 import json
-import sqlite3
 
-from utils.shared import db
+from utils.shared import db, db_schema
 from utils.shared import data_paths
 
 # אותו קובץ DB שהבוט משתמש בו (דרך aiosqlite) - כאן ניגשים אליו סינכרונית מה-GUI,
@@ -12,25 +11,7 @@ DB_PATH = data_paths.path(data_paths.BOT_DB)
 
 def _ensure_table():
     with db.connect(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS job_history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                script_name TEXT,
-                status TEXT,
-                started_at TEXT,
-                finished_at TEXT,
-                duration_seconds REAL
-            )
-        """)
-        # result_json: תוצאה מובנית אופציונלית שהסקריפט הדפיס ("RESULT: {...}" -
-        # ראו RESULT_LINE_PREFIX ב-utils/shared/worker.py), נשמרת כטקסט JSON חד-שורתי כדי
-        # שהיסטוריית ריצות תציג פירוט אמיתי ולא רק הצלחה/כישלון+משך. SQLite לא
-        # תומך ב-"ADD COLUMN IF NOT EXISTS" - תופסים את השגיאה כשהעמודה כבר קיימת
-        # (טבלה שנוצרה לפני שהעמודה הזו נוספה).
-        try:
-            conn.execute("ALTER TABLE job_history ADD COLUMN result_json TEXT")
-        except sqlite3.OperationalError:
-            pass
+        db_schema.ensure(conn)
 
 
 def record_job(script_name, status, started_at, finished_at, duration_seconds, result=None):

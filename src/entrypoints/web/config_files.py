@@ -9,18 +9,13 @@ import os
 
 
 from entrypoints import web_app as W
+from utils.shared import db_schema
 
 
 def _ensure_bot_tables():
-    """יוצר את טבלאות RSS/Steam אם צריך - זהה ל-ui/bot_tab.py's _ensure_tables,
-    למקרה שהבוט/GUI אף פעם לא רצו על המחשב הזה קודם."""
+    """הטבלאות קיימות גם כשהבוט וה-GUI אף פעם לא רצו על המחשב הזה."""
     with W.db.connect(W.BOT_DB_PATH) as conn:
-        conn.execute("""CREATE TABLE IF NOT EXISTS rss_feeds (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, url TEXT, channel_id INTEGER
-        )""")
-        conn.execute("""CREATE TABLE IF NOT EXISTS steam_games (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, app_id TEXT, channel_id INTEGER
-        )""")
+        db_schema.ensure(conn)
 
 
 def _load_raw_config():

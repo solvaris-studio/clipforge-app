@@ -13,7 +13,7 @@
 
 from datetime import datetime
 
-from utils.shared import db
+from utils.shared import db, db_schema
 from utils.media.game_detector import GAME_DISPLAY_NAMES
 from utils.shared import data_paths
 
@@ -22,28 +22,7 @@ DB_PATH = data_paths.path(data_paths.BOT_DB)
 
 def _ensure_table():
     with db.connect(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS game_playtime (
-                game_key TEXT PRIMARY KEY,
-                total_seconds INTEGER NOT NULL DEFAULT 0,
-                last_played_at TEXT
-            )
-        """)
-        # פירוק יומי (item: annual "Wrapped" video) - הטבלה למעלה היא סך-הכל
-        # מצטבר-לנצח בלבד, בלי שום ציר זמן - אי אפשר לשחזר ממנה "כמה שעות
-        # השנה" בדיעבד. טבלה נפרדת (לא שינוי סכימה של הטבלה הקיימת - בלי
-        # מיגרציה מסוכנת לנתונים שכבר נצברו) שנכתבת יחד עם game_playtime בכל
-        # tick, כדי שצבירה-לפי-תקופה (שנה/חודש) תהיה זמינה מעכשיו והלאה. וידאו
-        # "Wrapped" שנוצר סמוך למועד השקת התכונה הזו יראה מספר שעות קטן/אמיתי
-        # בכוונה - לא בדוי - בדיוק כמו המגבלה המתועדת כבר למעלה על game_playtime עצמה.
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS game_playtime_daily (
-                game_key TEXT NOT NULL,
-                day TEXT NOT NULL,
-                seconds INTEGER NOT NULL DEFAULT 0,
-                PRIMARY KEY (game_key, day)
-            )
-        """)
+        db_schema.ensure(conn)
 
 
 def record_playtime_tick(game_key, seconds):

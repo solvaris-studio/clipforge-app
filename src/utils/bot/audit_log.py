@@ -8,9 +8,8 @@
 # (אותו עיקרון בדיוק כמו utils/shared/job_history.py - db.connect() סינכרוני על
 # אותו קובץ DB) נותנת לשני התהליכים לכתוב לאותה טבלה בדיוק.
 
-import sqlite3
 
-from utils.shared import db
+from utils.shared import db, db_schema
 from utils.shared import data_paths
 
 DB_PATH = data_paths.path(data_paths.BOT_DB)
@@ -18,20 +17,7 @@ DB_PATH = data_paths.path(data_paths.BOT_DB)
 
 def _ensure_table():
     with db.connect(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS audit_log (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER, username TEXT, command TEXT, details TEXT,
-                timestamp TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-        # source: "discord" (ברירת המחדל, לפעולות שכבר נכתבו לפני העמודה
-        # הזו) או "web" - אותו דפוס מיגרציה אידמפוטנטי בדיוק כמו result_json
-        # ב-job_history.py/resolved_at ב-approval_cog.py.
-        try:
-            conn.execute("ALTER TABLE audit_log ADD COLUMN source TEXT DEFAULT 'discord'")
-        except sqlite3.OperationalError:
-            pass
+        db_schema.ensure(conn)
 
 
 def record_action(source, command, details="", user_id=None, username=None):

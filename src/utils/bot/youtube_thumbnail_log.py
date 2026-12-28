@@ -13,7 +13,7 @@
 
 from datetime import datetime
 
-from utils.shared import db
+from utils.shared import db, db_schema
 from utils.shared import data_paths
 
 DB_PATH = data_paths.path(data_paths.BOT_DB)
@@ -21,23 +21,7 @@ DB_PATH = data_paths.path(data_paths.BOT_DB)
 
 def _ensure_tables():
     with db.connect(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS youtube_thumbnail_candidates (
-                video_id TEXT NOT NULL,
-                candidate_index INTEGER NOT NULL,
-                image_path TEXT NOT NULL,
-                PRIMARY KEY (video_id, candidate_index)
-            )
-        """)
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS youtube_thumbnail_history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                video_id TEXT NOT NULL,
-                candidate_index INTEGER,
-                set_at TEXT,
-                views_at_switch INTEGER
-            )
-        """)
+        db_schema.ensure(conn)
 
 
 def record_candidates(video_id, candidate_paths):

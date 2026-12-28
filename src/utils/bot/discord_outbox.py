@@ -8,7 +8,7 @@ import os
 import sqlite3
 from typing import Any, Dict, List, Optional
 
-from utils.shared import data_paths, db
+from utils.shared import data_paths, db, db_schema
 
 DB_PATH = data_paths.path(data_paths.BOT_DB)
 MAX_ATTEMPTS = 3
@@ -28,12 +28,7 @@ def ensure_tables(db_path: Optional[str] = None) -> None:
     path = _db(db_path)
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with db.connect(path) as conn:
-        conn.execute("""CREATE TABLE IF NOT EXISTS discord_outbox (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL, message TEXT DEFAULT '', channel_id INTEGER,
-            status TEXT DEFAULT 'pending', attempts INTEGER DEFAULT 0, error TEXT, created_at TEXT, sent_at TEXT)""")
-        conn.execute("CREATE TABLE IF NOT EXISTS discord_share_settings (key TEXT PRIMARY KEY, value TEXT)")
-        if "next_try_at" not in {row[1] for row in conn.execute("PRAGMA table_info(discord_outbox)")}:
-            conn.execute("ALTER TABLE discord_outbox ADD COLUMN next_try_at TEXT")
+        db_schema.ensure(conn)
 
 
 def set_channel(channel_id: int, db_path: Optional[str] = None) -> None:

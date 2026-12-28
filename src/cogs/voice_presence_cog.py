@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 
 from discord.ext import commands, tasks
 
-from utils.shared import data_paths
+from utils.shared import data_paths, db_schema
 from utils.shared.data_dir import DATA_DIR
 
 SNAPSHOT_INTERVAL_SECONDS = 60
@@ -51,16 +51,7 @@ class VoicePresenceCog(commands.Cog):
         self.snapshot_loop.cancel()
 
     async def _ensure_table(self):
-        await self.bot.db.execute("""
-            CREATE TABLE IF NOT EXISTS voice_presence_snapshots (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                channel_id INTEGER,
-                user_id INTEGER,
-                username TEXT,
-                snapshot_at TEXT
-            )
-        """)
-        await self.bot.db.commit()
+        await db_schema.ensure_async(self.bot.db)
 
     async def _take_snapshot(self):
         await self._ensure_table()

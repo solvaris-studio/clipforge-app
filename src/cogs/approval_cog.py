@@ -12,7 +12,6 @@ import asyncio
 import datetime
 import json
 import os
-import sqlite3
 import subprocess
 
 import discord
@@ -21,6 +20,7 @@ from discord import app_commands
 
 from utils.bot.approval_store import CLIPS_REVIEW_DIR, FRIEND_TAGS_CACHE_DIR, REJECTED_DIR, get_rocket_input_dir, move_decided_clip
 from utils.media.clip_tagger import tags_cache_path as _friend_tags_cache_path
+from utils.shared import db_schema
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
 FFMPEG_EXE = get_ffmpeg_exe()
@@ -76,24 +76,7 @@ class ApprovalCog(commands.Cog):
         self.daily_digest.cancel()
 
     async def _ensure_table(self):
-        await self.bot.db.execute("""
-            CREATE TABLE IF NOT EXISTS pending_approvals (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                video_path TEXT UNIQUE,
-                status TEXT DEFAULT 'pending',
-                channel_id INTEGER,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-        # resolved_at: מתי בפועל אושר/נדחה (לא created_at, שזה מתי הקליפ זוהה
-        # לראשונה) - נדרש כדי שהסיכום היומי יספור לפי היום שבו ההחלטה התקבלה.
-        # SQLite לא תומך ב-"ADD COLUMN IF NOT EXISTS" - תופסים את השגיאה כשהעמודה
-        # כבר קיימת (טבלה שנוצרה לפני שהעמודה הזו נוספה), כמו ב-utils/shared/job_history.py.
-        try:
-            await self.bot.db.execute("ALTER TABLE pending_approvals ADD COLUMN resolved_at TEXT")
-        except sqlite3.OperationalError:
-            pass
-        await self.bot.db.commit()
+        await db_schema.ensure_async(self.bot.db)
 
     @app_commands.command(name="set_review_channel", description="קובע לאיזה ערוץ יישלחו קליפים לאישור לפני רינדור")
     async def set_review_channel(self, interaction: discord.Interaction, channel_id: str):

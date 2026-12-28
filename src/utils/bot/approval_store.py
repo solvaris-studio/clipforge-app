@@ -17,9 +17,8 @@ import datetime
 import json
 import os
 import shutil
-import sqlite3
 
-from utils.shared import db
+from utils.shared import db, db_schema
 from utils.shared.workspace_dir import WORKSPACE_DIR
 from utils.shared import data_paths
 from utils.shared.data_dir import DATA_DIR
@@ -58,20 +57,7 @@ def get_rocket_input_dir():
 
 def _ensure_table():
     with db.connect(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS pending_approvals (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                video_path TEXT UNIQUE,
-                status TEXT DEFAULT 'pending',
-                channel_id INTEGER,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-        # אותה מיגרציה בדיוק כמו cogs/approval_cog.py's _ensure_table - ראו שם.
-        try:
-            conn.execute("ALTER TABLE pending_approvals ADD COLUMN resolved_at TEXT")
-        except sqlite3.OperationalError:
-            pass
+        db_schema.ensure(conn)
 
 
 def get_pending_approvals():

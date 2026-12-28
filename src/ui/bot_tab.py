@@ -4,7 +4,7 @@ import subprocess
 import sys
 import threading
 import time
-from utils.shared import db
+from utils.shared import db, db_schema
 from utils.shared.crash_supervisor import record_crash_and_check_giveup
 from utils.shared.python_locator import get_python_executable
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
@@ -67,20 +67,9 @@ class BotTabComponent(ctk.CTkFrame):
             self.after(50, self._drain_dispatcher)
 
     def _ensure_tables(self):
-        """יוצר את הטבלאות אם ה-GUI נפתח לפני שהבוט רץ ולו פעם אחת."""
+        """הטבלאות קיימות גם כשה-GUI נפתח לפני שהבוט רץ ולו פעם אחת."""
         with db.connect(DB_PATH) as conn:
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS rss_feeds (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT, url TEXT, channel_id INTEGER
-                )
-            """)
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS steam_games (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT, app_id TEXT, channel_id INTEGER
-                )
-            """)
+            db_schema.ensure(conn)
 
     # --- מסך בקרה ולוגים ---
     def build_dashboard(self):

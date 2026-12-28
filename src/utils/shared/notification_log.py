@@ -7,7 +7,7 @@ import time
 from contextlib import contextmanager
 from typing import Iterator, List, Optional
 
-from utils.shared import db
+from utils.shared import db, db_schema
 from utils.shared import data_paths
 
 DB_PATH = data_paths.path(data_paths.BOT_DB)
@@ -22,25 +22,10 @@ def _open(path: str) -> Iterator:
     conn = db.connect(path or DB_PATH)
     try:
         with conn:
-            _ensure_table(conn)
+            db_schema.ensure(conn)
             yield conn
     finally:
         conn.close()
-
-
-def _ensure_table(conn) -> None:
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS notifications (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            created_at REAL NOT NULL,
-            kind TEXT NOT NULL,
-            level TEXT NOT NULL,
-            title TEXT NOT NULL,
-            body TEXT NOT NULL DEFAULT '',
-            target TEXT NOT NULL DEFAULT '',
-            read INTEGER NOT NULL DEFAULT 0
-        )
-    """)
 
 
 def add(kind: str, title: str, body: str = "", level: str = "info", target: str = "", path: str = "") -> int:

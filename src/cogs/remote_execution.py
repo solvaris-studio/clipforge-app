@@ -5,11 +5,11 @@ import asyncio
 import glob
 import os
 import re
-import sqlite3
 import subprocess
 import sys
 
 EMBED_FIELD_TAIL = 990   # 1,024 פחות המסגרת של בלוק הקוד
+from utils.shared import db_schema
 from utils.shared.render_lock import CALLER_HOLDS_LOCK_ENV_VAR, HEARTBEAT_SECONDS as RENDER_LOCK_HEARTBEAT_SECONDS
 from utils.shared.render_lock import acquire as acquire_render_lock, release as release_render_lock, touch as touch_render_lock
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
@@ -77,21 +77,7 @@ class RemoteExecution(commands.Cog):
         """לוג ביקורת - מי הריץ מה ומתי. חשוב במיוחד ל-run_script שמריץ קוד על המחשב המארח,
         אם הרשאות אי פעם יורחבו מעבר לבעלים בלבד."""
         try:
-            await self.bot.db.execute("""
-                CREATE TABLE IF NOT EXISTS audit_log (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id INTEGER, username TEXT, command TEXT, details TEXT,
-                    timestamp TEXT DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-            # source: "discord" (ברירת מחדל) לעומת "web" - web_app.py כותב
-            # לאותה טבלה בדיוק דרך utils/bot/audit_log.py (תהליך נפרד, בלי גישה
-            # ל-bot.db הא-סינכרוני הזה) ומריץ את אותה מיגרציה בדיוק; שתי
-            # ה-CREATE/ALTER אידמפוטנטיות, לא משנה מי רץ ראשון.
-            try:
-                await self.bot.db.execute("ALTER TABLE audit_log ADD COLUMN source TEXT DEFAULT 'discord'")
-            except sqlite3.OperationalError:
-                pass
+            await db_schema.ensure_async(self.bot.db)
             await self.bot.db.execute(
                 "INSERT INTO audit_log (user_id, username, command, details) VALUES (?, ?, ?, ?)",
                 (interaction.user.id, str(interaction.user), command, details)

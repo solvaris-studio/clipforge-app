@@ -1,5 +1,6 @@
 # main.py
 import asyncio
+import contextlib
 import datetime
 import json
 import os
@@ -40,7 +41,7 @@ COGS_DIR = os.path.join(SRC_DIR, "cogs")
 CONFIG_ERROR_EXIT_CODE = 2
 
 from utils.shared.data_dir import DATA_DIR
-from utils.shared import data_paths
+from utils.shared import data_paths, db, db_schema
 os.makedirs(DATA_DIR, exist_ok=True)
 
 from utils.shared.logging_setup import setup_persistent_logging
@@ -85,6 +86,8 @@ class ClipForgeBot(commands.Bot):
     async def setup_hook(self):
         # חיבור לבסיס הנתונים בנתיב מוחלט
         db_path = data_paths.path(data_paths.BOT_DB)
+        with contextlib.closing(db.connect(db_path)) as conn:
+            db_schema.ensure(conn)   # שומר עותק לפני שדרוג, לפני שהבוט מתחיל לעבוד
         self.db = await aiosqlite.connect(db_path)
         # WAL: מאפשר קריאות מקבילות (מה-GUI/מהתזמון האוטומטי) בזמן שהבוט כותב לאותו
         # קובץ DB, במקום לנעול את כל הקובץ כמו ברירת המחדל של SQLite.
@@ -112,40 +115,7 @@ class ClipForgeBot(commands.Bot):
                     print(f"שגיאה בטעינת {filename}: {e}")
 
     async def init_db(self):
-        # יצירת טבלאות בסיס הנתונים
-        async with self.db.cursor() as cursor:
-            await cursor.execute(
-                """
-                CREATE TABLE IF NOT EXISTS rss_feeds (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT,
-                    url TEXT,
-                    channel_id INTEGER
-                )
-            """
-            )
-            await cursor.execute(
-                """
-                CREATE TABLE IF NOT EXISTS steam_games (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT,
-                    app_id TEXT,
-                    channel_id INTEGER
-                )
-            """
-            )
-            # מחליף את self.seen_urls (set בזיכרון בלבד) ב-rss_monitor.py - היה גדל
-            # ללא הגבלה למשך חיי התהליך, וגם מתאפס בכל restart של הבוט (סיכון
-            # לפרסום כפול של אותה כתבה אחרי restart).
-            await cursor.execute(
-                """
-                CREATE TABLE IF NOT EXISTS seen_rss_entries (
-                    url TEXT PRIMARY KEY,
-                    seen_at TEXT DEFAULT CURRENT_TIMESTAMP
-                )
-            """
-            )
-        await self.db.commit()
+        await db_schema.ensure_async(self.db)
 
     # --- פונקציות עזר לבסיס הנתונים ---
     async def db_execute(self, query, params=()):
