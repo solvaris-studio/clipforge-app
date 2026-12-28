@@ -59,7 +59,7 @@ def test_episode_card_shows_key_config_and_controls_are_complete(editor_page, sc
     values = lambda sel: page.eval_on_selector_all(f"{sel} option", "els => els.map(e => e.value)")  # noqa: E731
     assert values("#dvzMode") == ["preview", "stills", "test", "full", "share", "shorts"]   # גל 55: Shorts אוטומטיים
     assert values("#dvzChart") == ["", "bar_race", "line_race", "stacked_area_race", "scatter_race", "bump_race", "heatmap_race", "map_race",
-                                   "pie_race", "small_multiples"]   # גל 51: עוגה; 20.10.2026: גרפים קטנים
+                                   "pie_race", "small_multiples", "treemap_race", "bubble_map_race"]   # גל 51: עוגה; 20.10.2026: גרפים קטנים
     assert values("#dvzPublish") == ["default", "on", "off"]
     assert "5 שניות" in page.locator("#dvzModeHint").inner_text()
     page.select_option("#dvzMode", "full")

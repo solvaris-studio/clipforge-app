@@ -34,7 +34,8 @@ GROUPS: Tuple[Tuple[str, str, str], ...] = (
 
 # (נתיב, טיפוס, קבוצה, תווית, הסבר, אפשרויות): טיפוסים - text, lines (רשימת שורות), int, number, bool, choice, date
 # גל 59: סוגי התרשים לבחירה בקבוצה "בסיסי" - טסט מוודא שזו בדיוק הרשימה של dataviz/charts (ייבוא שלהם כאן היה מעגלי)
-CHART_CHOICES: Dict[str, str] = {"bar_race": "מרוץ עמודות", "line_race": "מרוץ קווים", "stacked_area_race": "שטח מוערם", "scatter_race": "פיזור", "bump_race": "גרף דירוגים", "heatmap_race": "מפת חום", "map_race": "מפה", "pie_race": "עוגה", "small_multiples": "גרפים קטנים"}
+CHART_CHOICES: Dict[str, str] = {"bar_race": "מרוץ עמודות", "line_race": "מרוץ קווים", "stacked_area_race": "שטח מוערם", "scatter_race": "פיזור", "bump_race": "גרף דירוגים", "heatmap_race": "מפת חום", "map_race": "מפה", "pie_race": "עוגה", "small_multiples": "גרפים קטנים",
+                                 "treemap_race": "מפת עץ", "bubble_map_race": "בועות על מפה"}
 
 FIELDS: Tuple[Dict[str, Any], ...] = (
     {"path": "title", "type": "text", "group": "basic", "label": "כותרת", "help": "הכותרת של הפרק - בפתיח, בראש הסרטון ובחבילת הפרסום.", "max": 200},

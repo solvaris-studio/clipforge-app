@@ -101,7 +101,7 @@ def choose(folder: str, analysis: Mapping[str, Any]) -> Dict[str, Any]:
     if geo["share"] >= 0.6:
         return {"value": "map_race", "confidence": round(0.5 + 0.4 * geo["share"], 2), "top_n": top_n, "map": {"geojson": geo["file"], "key": geo["key"]},
                 "reason": f"יש מפה ({geo['file']}) בתיקייה, ו-{geo['share']:.0%} מהישויות נמצאות בה (לפי '{geo['key']}')",
-                "alternatives": [{"value": "bar_race", "reason": "מרוץ עמודות של אותן ישויות"}]}
+                "alternatives": [{"value": "bubble_map_race", "reason": "בועות על אותה מפה"}, {"value": "bar_race", "reason": "מרוץ עמודות של אותן ישויות"}]}
     if layout == "dual":
         return {"value": "line_race", "confidence": 0.85, "top_n": top_n, "alternatives": [{"value": "small_multiples", "reason": "גרף נפרד לכל סדרה"}],
                 "reason": "שתי סדרות ביחידות שונות - קווים עם ציר לכל אחת"}
@@ -122,7 +122,7 @@ def choose(folder: str, analysis: Mapping[str, Any]) -> Dict[str, Any]:
     if (additive or evidence == "100%") and evidence and 2 <= entities <= 12:
         return {"value": "stacked_area_race", "confidence": 0.75, "top_n": top_n,
                 "reason": f"{entities} חלקים של סך אחד ({evidence}) - שטח מוערם",
-                "alternatives": [{"value": "pie_race", "reason": "עוגה - החלק של כל אחד מהסך"}, {"value": "bar_race", "reason": "מרוץ עמודות"}]}
+                "alternatives": [{"value": "pie_race", "reason": "עוגה - החלק של כל אחד מהסך"}, {"value": "treemap_race", "reason": "מפת עץ - השטח הוא החלק מהסך"}, {"value": "bar_race", "reason": "מרוץ עמודות"}]}
     if kind == "level" and not additive and entities <= 25:
         return {"value": "line_race", "confidence": 0.75, "top_n": top_n,
                 "reason": f"{entities} סדרות של {unit or 'ערך'} לאורך זמן - מצב שלא מתחבר, קווים מראים את המגמה",

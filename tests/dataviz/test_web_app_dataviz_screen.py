@@ -63,7 +63,8 @@ def test_episodes_listing_shows_key_config_and_never_touches_data(env):
     assert rows["alarms"]["chart"] == "line_race" and rows["alarms"]["theme"] == "dark"
     assert rows["alarms"]["sources"] == 2 and rows["alarms"]["width"] > 0
     assert rows["broken"]["valid"] is False and rows["broken"]["errors"]
-    assert body["charts"] == ["bar_race", "line_race", "stacked_area_race", "scatter_race", "bump_race", "heatmap_race", "map_race", "pie_race", "small_multiples"]
+    assert body["charts"] == ["bar_race", "line_race", "stacked_area_race", "scatter_race", "bump_race", "heatmap_race", "map_race", "pie_race", "small_multiples",
+                              "treemap_race", "bubble_map_race"]
     assert body["modes"] == ["stills", "preview", "test", "full", "share", "shorts"]   # גל 55: Shorts אוטומטיים
     assert _tree(env["data"]) == before
 

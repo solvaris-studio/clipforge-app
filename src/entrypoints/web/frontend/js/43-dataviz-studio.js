@@ -226,7 +226,7 @@ function dvzCompare(kind) {
   const ep = dvzState.episodes.find(e => e.name === dvzState.selected) || {};
   const base = _dvzPreviewParams();   // סבב הייצוב: גם מה שעוד לא נשמר (הטיוטה וסוג התרשים להרצה) - כמו התצוגה החיה
   const options = kind === "charts"
-    ? Object.entries(DVZ_CHART_LABELS).filter(([value]) => value !== "map_race" || ep.has_map).map(([value, label]) => ({value, label, params: {...base, chart: value}, current: (base.chart || dvzEd.draft.chart || ep.chart) === value}))
+    ? Object.entries(DVZ_CHART_LABELS).filter(([value]) => !value.includes("map_race") || value === "heatmap_race" || ep.has_map).map(([value, label]) => ({value, label, params: {...base, chart: value}, current: (base.chart || dvzEd.draft.chart || ep.chart) === value}))
     : [["light", "בהיר"], ["dark", "כהה"]].map(([value, label]) => ({value, label, params: {...base, theme: value}, current: (dvzEd.draft.theme || ep.theme) === value}));
   box.replaceChildren(...options.map(option => {
     const figure = document.createElement("figure");

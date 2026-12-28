@@ -8,7 +8,7 @@ const DVZ_MODE_HINTS = {
   shorts: "הרגעים הדרמטיים של הפרק (הקפיצה הגדולה, החלפת מוביל) כסרטונים קצרים לאורך - Shorts מוכנים.",   // גל 55
 };
 const DVZ_MODE_LABELS = { stills: "פריימים", preview: "תצוגה מקדימה", test: "בדיקה", full: "מלא", share: "שיתוף", shorts: "Shorts" };
-const DVZ_CHART_LABELS = { bar_race: "מרוץ עמודות", line_race: "מרוץ קווים", stacked_area_race: "שטח מוערם", scatter_race: "פיזור", bump_race: "גרף דירוגים", heatmap_race: "מפת חום", map_race: "מפה", pie_race: "עוגה", small_multiples: "גרפים קטנים" };
+const DVZ_CHART_LABELS = { bar_race: "מרוץ עמודות", line_race: "מרוץ קווים", stacked_area_race: "שטח מוערם", scatter_race: "פיזור", bump_race: "גרף דירוגים", heatmap_race: "מפת חום", map_race: "מפה", pie_race: "עוגה", small_multiples: "גרפים קטנים", treemap_race: "מפת עץ", bubble_map_race: "בועות על מפה" };
 let dvzState = { episodes: [], selected: "", running: false, showAll: false, showHidden: false, meta: {}, estimates: {} };
 
 function _dvzJson(res) { return res.json().catch(() => ({})); }

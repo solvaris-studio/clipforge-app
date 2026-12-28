@@ -130,7 +130,7 @@ def test_arrows_and_gains_only_when_enabled(tmp_path):
 
 
 # ---------- ציור: כל התרשימים עם כל התוספות ----------
-@pytest.mark.parametrize("chart", [c for c in CHART_MODULES if c != "map_race"])
+@pytest.mark.parametrize("chart", [c for c in CHART_MODULES if c not in ("map_race", "bubble_map_race")])
 def test_every_chart_draws_with_log_axis_arrows_gains_and_formats(tmp_path, chart):
     folder = city_episode(tmp_path, {"chart": chart, "ranking": {"top_n": 3, "axis_min": 1.0, "log_scale": True},
                                      "labels": {"rank_arrows": True, "gains": True, "gains_min": 0.0},

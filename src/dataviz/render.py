@@ -19,6 +19,7 @@ from typing import Any, Callable, Deque, Dict, Iterable, Iterator, List, Mapping
 import numpy as np
 import pandas as pd
 
+from dataviz.charts import MAP_CHARTS
 from dataviz.languages import LTR_LANGUAGES
 from dataviz.themes import get_theme, theme_to_dict
 
@@ -81,7 +82,7 @@ def chart_context(episode: Any, chart: Optional[str] = None) -> Dict[str, Any]:
         # גל 41: לוגו בפינה - נתיב מלא (תהליכי הרינדור לא יודעים מה תיקיית הפרק)
         "logo": _logo_context(cfg),
         # גל 42: האזורים של תרשים המפה (רק כשהוא נבחר) - נקראים כאן פעם אחת ונשלחים לתהליכים
-        "map": _map_context(cfg) if (chart or cfg["chart"]) == "map_race" else None,
+        "map": _map_context(cfg) if (chart or cfg["chart"]) in MAP_CHARTS else None,
         "map_style": {k: (cfg.get("map") or {}).get(k) for k in ("legend", "labels")},   # גל 51
         # גל 49: פורמט המספרים וציר לוגריתמי
         "numbers": numbers_context(cfg, episode),
@@ -137,7 +138,7 @@ def _map_context(cfg: Mapping[str, Any]) -> Dict[str, Any]:
     from dataviz.geo import load_geojson
     geo = cfg.get("map") or {}
     if not geo.get("geojson"):
-        raise ValueError("תרשים מפה (map_race) צריך קובץ GeoJSON (map.geojson) בהגדרות הפרק.")
+        raise ValueError("תרשים מפה צריך קובץ GeoJSON (map.geojson) בהגדרות הפרק.")
     return load_geojson(os.path.join(cfg.get("base_dir", ""), str(geo["geojson"])), str(geo.get("key") or "name"),
                         str(geo.get("projection") or "mercator"))
 

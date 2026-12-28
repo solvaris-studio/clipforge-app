@@ -190,6 +190,12 @@ EN: Dict[str, str] = {
     "מרוץ קווים": "Line race",
     "קו לכל ישות לאורך הזמן, עם השם והערך בקצה הקו.": "A line per entity over time, with the name and value at the line's end.",
     "גרפים קטנים": "Small multiples",
+    "מפת עץ": "Treemap",
+    "מלבן לכל ישות - השטח הוא הנתח שלה מהסכום הכולל ברגע הנוכחי, והשאר ב\"אחרים\".":
+        "A tile per entity - its area is the entity's share of the total at this moment, and the rest in \"Others\".",
+    "בועות על מפה": "Bubble map",
+    "בועה על כל אזור בקובץ GeoJSON, ששטחה לפי הערך של הישות באותו שם, עם הדירוג לצד המפה.":
+        "A bubble on each region of the GeoJSON file, its area by the value of the entity with the same name, with the ranking beside the map.",
     "גרף קו קטן לכל ישות, כל אחד עם ציר משלו וזמן משותף - לסדרות ביחידות שונות (טמפרטורה ומפלס).":
         "A small line chart per entity, each with its own axis and a shared time axis - for series in different units (temperature and level).",
     "ציר שמאלי: כותרת": "Left axis: title",

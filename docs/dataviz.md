@@ -23,7 +23,9 @@ Chart types `bump_race` and `heatmap_race`; episode settings editable in the bro
 ## Engine reference (waves 39-42)
 
 - **Settings** - every editable setting is declared once in `src/dataviz/schema.py` (path, type, range, group, Hebrew label and help). The browser form, the validation of every value from the browser, the JSON Schema of `config.yaml` (`GET /api/dataviz/config_schema`) and the engine guide are all derived from it. Defaults stay in `DEFAULTS` (`src/dataviz/config.py`).
-- **Chart types** - `bar_race`, `line_race`, `stacked_area_race`, `scatter_race`, `bump_race`, `heatmap_race` and `map_race` (needs `map.geojson`). Names and one-line descriptions: `CHART_INFO` in `src/dataviz/charts/__init__.py`.
+- **Chart types** - `bar_race`, `line_race`, `stacked_area_race`, `scatter_race`, `bump_race`, `heatmap_race`, `map_race` and `bubble_map_race` (both need `map.geojson`), `pie_race`, `small_multiples` and `treemap_race`. Names and one-line descriptions: `CHART_INFO` in `src/dataviz/charts/__init__.py`.
+- **Treemap** (`treemap_race`) - a tile per entity whose area is its share of the total at this moment, everyone else in `labels.others`. Who sits next to whom is decided once for the whole video, so tiles grow and shrink smoothly and never jump when the leader changes.
+- **Bubble map** (`bubble_map_race`) - the map and ranking of `map_race`, with a bubble on each region whose area is the value, so a large region does not look stronger only because it is large. `map.legend` draws two sample bubbles.
 - **Modes** - `full`, `test`, `preview`, `stills` and `share` (a picture and a GIF of the strongest moment).
 - **Targets** - `--target youtube|shorts|tiktok`; Shorts and TikTok are vertical 1080x1920 with a portrait layout and their own file name (`src/dataviz/targets.py`).
 - **Extras, all off by default** - captions (`captions.*`, `<name>.srt`), narration (`narration.*`, Windows voices), a corner logo (`logo.*`), series (`series.*`), fixed colors per entity (`colors`) and entity aliases / exclusions (`entities.*`).

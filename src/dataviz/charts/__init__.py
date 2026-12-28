@@ -16,7 +16,10 @@ CHART_MODULES: Dict[str, Tuple[str, str]] = {
     "map_race": ("dataviz.charts.map_race", "MapRace"),   # גל 42: צריך map.geojson
     "pie_race": ("dataviz.charts.pie_race", "PieRace"),   # גל 51
     "small_multiples": ("dataviz.charts.small_multiples", "SmallMultiples"),   # 20.10.2026
+    "treemap_race": ("dataviz.charts.treemap_race", "TreemapRace"),   # 28.12.2026 (2.5)
+    "bubble_map_race": ("dataviz.charts.bubble_map_race", "BubbleMapRace"),   # 28.12.2026 (2.5): צריך map.geojson
 }
+MAP_CHARTS = ("map_race", "bubble_map_race")   # תרשימים שצריכים קובץ מפה
 
 # גל 42: שם והסבר קצר לכל סוג - למדריך המנוע (help.py) ולמסך
 CHART_INFO: Dict[str, Tuple[str, str]] = {
@@ -29,6 +32,8 @@ CHART_INFO: Dict[str, Tuple[str, str]] = {
     "map_race": ("מפה", "כל אזור בקובץ GeoJSON נצבע לפי הערך של הישות באותו שם, עם הדירוג לצד המפה."),
     "pie_race": ("עוגה", "הנתח של כל ישות מהסכום הכולל ברגע הנוכחי - טבעת שמתחלפת, והשאר ב\"אחרים\"."),
     "small_multiples": ("גרפים קטנים", "גרף קו קטן לכל ישות, כל אחד עם ציר משלו וזמן משותף - לסדרות ביחידות שונות (טמפרטורה ומפלס)."),
+    "treemap_race": ("מפת עץ", "מלבן לכל ישות - השטח הוא הנתח שלה מהסכום הכולל ברגע הנוכחי, והשאר ב\"אחרים\"."),
+    "bubble_map_race": ("בועות על מפה", "בועה על כל אזור בקובץ GeoJSON, ששטחה לפי הערך של הישות באותו שם, עם הדירוג לצד המפה."),
 }
 
 

@@ -101,7 +101,7 @@ def test_periods_reach_the_charts_in_episode_days(tmp_path):
     assert (label, color) == ("מלחמה", "#aa3355")                      # הנתונים נגמרים ב-1.11 - התקופה נחתכת שם
 
 
-@pytest.mark.parametrize("chart", [c for c in CHART_MODULES if c != "map_race"])
+@pytest.mark.parametrize("chart", [c for c in CHART_MODULES if c not in ("map_race", "bubble_map_race")])
 def test_every_chart_draws_every_story_element(tmp_path, chart):
     episode = _episode(tmp_path, chart=chart, story=STORY, teaser={"enabled": True, "seconds": 1, "label": "בהמשך"},
                        end_screen={"enabled": True, "seconds": 5, "text": "צפו גם", "guides": True},
