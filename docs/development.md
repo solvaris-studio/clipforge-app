@@ -427,7 +427,7 @@ To try the zip before tagging, run `uv run python dev/build_portable.py`. Keep t
 the build's staging folder sits under it, and a deep one makes Windows fail to load the packaged Python's DLLs.
 
 Each Release also carries a build-provenance attestation for the zip and `SHA256SUMS.txt`
-(`actions/attest-build-provenance`); `gh attestation verify <zip> --repo DrummingBird1/clipforge-app` checks that a
+(`actions/attest-build-provenance`); `gh attestation verify <zip> --repo solvaris-studio/clipforge-app` checks that a
 download was built by this repository's workflow from its tag.
 
 ### CI and security workflows

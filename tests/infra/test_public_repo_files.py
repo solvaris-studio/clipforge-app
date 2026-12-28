@@ -5,6 +5,7 @@
 import importlib.machinery
 import importlib.util
 import os
+import subprocess
 
 import yaml
 from PIL import Image
@@ -105,3 +106,12 @@ def test_the_code_signing_policy_is_linked_from_the_readmes_and_the_site():
         assert "## Code signing policy" in text and "(docs/code_signing_policy.md)" in text, page
     with open(os.path.join(PROJECT_ROOT, "mkdocs.yml"), encoding="utf-8") as f:
         assert "code_signing_policy.md" in f.read()
+
+
+def test_nothing_points_at_the_old_repository_address():
+    """28.12.2026: the repository moved to solvaris-studio. The old address works only through GitHub's redirect.
+    CHANGELOG.md is history, and the winget package id (DrummingBird1.ClipForge) does not change."""
+    old = "DrummingBird1" + "/clipforge-app"
+    found = subprocess.run(["git", "-C", PROJECT_ROOT, "grep", "-l", old, "--", ":!CHANGELOG.md"],
+                           capture_output=True, text=True, encoding="utf-8")
+    assert found.returncode == 1 and found.stdout == "", found.stdout + found.stderr
