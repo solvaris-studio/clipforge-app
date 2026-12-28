@@ -9,6 +9,7 @@ import os
 
 import pytest
 
+from utils.shared import atomic_write
 from utils.shared.atomic_write import atomic_write_json
 
 
@@ -67,3 +68,23 @@ def test_leaves_original_file_untouched_when_dump_fails(tmp_path):
         assert json.load(f) == {"original": True}  # הקובץ המקורי לא נגע בו כלל
     leftovers = [p for p in os.listdir(tmp_path) if p != "data.json"]
     assert leftovers == []  # קובץ הזמני נוקה גם על כשל
+
+
+@pytest.mark.skipif(os.name != "nt", reason="רק ב-Windows קריאה חוסמת החלפה")
+def test_a_file_that_is_read_for_a_moment_is_still_replaced(tmp_path, monkeypatch):
+    target = tmp_path / "state.json"
+    target.write_text("{}", encoding="utf-8")
+    reader = open(target, encoding="utf-8")
+    monkeypatch.setattr(atomic_write.time, "sleep", lambda _seconds: reader.close())     # הקורא מסיים בזמן ההמתנה
+    atomic_write_json(str(target), {"a": 1})
+    assert json.loads(target.read_text(encoding="utf-8")) == {"a": 1}
+
+
+@pytest.mark.skipif(os.name != "nt", reason="רק ב-Windows קריאה חוסמת החלפה")
+def test_a_file_that_stays_open_still_raises_and_leaves_nothing_behind(tmp_path, monkeypatch):
+    target = tmp_path / "state.json"
+    target.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(atomic_write, "REPLACE_WAIT", 0)
+    with open(target, encoding="utf-8"), pytest.raises(PermissionError):
+        atomic_write_json(str(target), {"a": 1})
+    assert os.listdir(tmp_path) == ["state.json"]

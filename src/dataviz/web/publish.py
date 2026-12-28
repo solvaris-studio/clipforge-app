@@ -18,6 +18,8 @@ import re
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Mapping, Optional
 
+from utils.shared.atomic_write import replace_file
+
 PENDING = "pending_approval"
 APPROVED = "approved"
 REJECTED = "rejected"
@@ -108,7 +110,7 @@ def _write_json(path: str, data: Mapping[str, Any]) -> None:
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
 
 
 def prepare_publish(video_path: str, config: Mapping[str, Any], ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe",

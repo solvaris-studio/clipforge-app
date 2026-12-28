@@ -15,6 +15,8 @@ import tempfile
 from contextlib import contextmanager
 from typing import Iterator
 
+from utils.shared.atomic_write import replace_file
+
 PLAIN_ENV = "CLIPFORGE_PLAIN_SECRETS"
 _MARK = "clipforge_protected"
 _UI_FORBIDDEN = 0x1
@@ -64,7 +66,7 @@ def _replace(path: str, raw: bytes) -> None:
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(raw)
-        os.replace(tmp, path)
+        replace_file(tmp, path)
     except BaseException:
         try:
             os.remove(tmp)

@@ -13,6 +13,7 @@ import urllib.request
 from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from utils.shared import data_paths
+from utils.shared.atomic_write import replace_file
 
 TEMPLATE_RE = re.compile(r"^[\w\- ]{1,40}$")
 MAX_TEMPLATES = 60
@@ -64,7 +65,7 @@ def save_template(data_dir: str, episode: str, title: str) -> Dict[str, Any]:
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump({"title": title, "from": episode, "saved": time.strftime("%Y-%m-%d %H:%M"), "config": body}, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
     return {"ok": True, "id": "tpl:" + os.path.splitext(os.path.basename(path))[0], "title": title}
 
 

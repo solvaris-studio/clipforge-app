@@ -11,6 +11,7 @@ import time
 from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from dataviz.smart.create import SMART_ROOT
+from utils.shared.atomic_write import replace_file
 
 WATCH_FILE = "watch.json"
 MAX_LOG = 30
@@ -38,7 +39,7 @@ def _save(data_dir: str, settings: Mapping[str, Any]) -> None:
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(settings, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
 
 
 def _subfolders(root: str) -> List[str]:

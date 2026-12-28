@@ -30,6 +30,7 @@ from entrypoints import web_app as W
 from utils.shared import export_dir
 from utils.shared import workspace_dir as layout
 from utils.shared import data_paths
+from utils.shared.atomic_write import replace_file
 
 router = APIRouter()
 
@@ -1850,7 +1851,7 @@ def _write_queue_file(path, data):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
 
 
 # ---------- גל 45: ספריית מפות והקלטות קריינות ----------

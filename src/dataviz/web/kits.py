@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Mapping
 
 from dataviz.web import episodes as de
 from utils.shared import data_paths
+from utils.shared.atomic_write import replace_file
 
 KITS_FILENAME = data_paths.DATAVIZ_KITS
 MAX_KITS = 50
@@ -38,7 +39,7 @@ def _write(data_dir: str, kits: Mapping[str, Any]) -> None:
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(kits, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
 
 
 def _clean_kit(kit: Mapping[str, Any]) -> Dict[str, Any]:

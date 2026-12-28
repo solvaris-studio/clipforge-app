@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Mapping, Optional
 
 import yaml
 from utils.shared import data_paths
+from utils.shared.atomic_write import replace_file
 
 SMART_ROOT = data_paths.DATAVIZ_SMART
 COPY_KINDS = ("series", "events", "weights", "docs")
@@ -48,7 +49,7 @@ def save_record(data_dir: str, name: str, record: Mapping[str, Any]) -> None:
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(record, f, ensure_ascii=False, indent=1, default=str)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
 
 
 def _name(path: str, name: str) -> str:

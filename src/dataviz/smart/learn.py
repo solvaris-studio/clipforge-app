@@ -11,6 +11,7 @@ import os
 from typing import Any, Dict, List, Mapping, Optional
 
 from dataviz.smart.create import SMART_ROOT
+from utils.shared.atomic_write import replace_file
 
 PREFS_FILE = "preferences.json"
 LEARNABLE = ("chart", "ranking.top_n", "theme")
@@ -37,7 +38,7 @@ def _save(data_dir: str, prefs: Mapping[str, Any]) -> None:
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(prefs, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
 
 
 def _get(tree: Mapping[str, Any], path: str) -> Any:

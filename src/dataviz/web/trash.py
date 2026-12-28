@@ -16,6 +16,7 @@ from dataviz.smart.create import SMART_ROOT
 from dataviz.web.history import HISTORY_ROOT
 from dataviz.web.variants import VARIANTS_ROOT
 from utils.shared import data_paths
+from utils.shared.atomic_write import replace_file
 
 TRASH_DIRNAME = data_paths.DATAVIZ_TRASH
 CACHE_DIRNAME = data_paths.DATAVIZ_CACHE            # dataviz.web.remote - מטמון המקורות מכתובת, לכל פרק
@@ -37,7 +38,7 @@ def _write_json(path: str, value: Any) -> None:
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(value, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
 
 
 def _read_json(path: str, default: Any) -> Any:
