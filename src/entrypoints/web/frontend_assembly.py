@@ -188,17 +188,29 @@ def assemble_inline_page() -> str:
     return html
 
 
+_JS_COMMENT_LINE = re.compile(r"^[ \t]*//.*$", re.M)
+_CSS_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+
+
+def without_comments(content: str, kind: str) -> str:
+    """28.12.2026 (2.5): מה שהדפדפן מוריד - בלי ההערות, שהן חמישית מהגודל הדחוס. ב-JS רק שורות שכולן הערה (לא הערה אחרי
+    קוד, שיכולה להיות חלק ממחרוזת או מכתובת), ושורה ריקה נשארת במקומן - כדי שמספרי השורות בשגיאות יתאימו לקוד."""
+    if kind == "js":
+        return _JS_COMMENT_LINE.sub("", content)
+    return _CSS_COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), content)
+
+
 def build_assets() -> Dict[str, Dict[str, object]]:
     """{שם-קובץ: {body, gzip, media_type}} לשני ה-bundles - נבנה פעם אחת בטעינה (הדחיסה
     מראש, לא בכל בקשה). mtime=0 בדחיסה - אותו תוכן, אותם בייטים."""
     assets: Dict[str, Dict[str, object]] = {}
     for kind in ASSET_PLACEHOLDERS:
         content = bundle(kind)
-        body = content.encode("utf-8")
+        body = without_comments(content, kind).encode("utf-8")
         assets[asset_name(kind, content)] = {"body": body, "gzip": gzip.compress(body, 9, mtime=0), "media_type": ASSET_MEDIA_TYPES[kind]}
     lazy = [(name, lazy_bundle(name)) for name in LAZY_JS] + [(name + "_html", lazy_html_bundle(name)) for name in lazy_html_names()]
     for name, content in lazy:
-        body = content.encode("utf-8")
+        body = without_comments(content, "js").encode("utf-8")
         assets[lazy_asset_name(name, content)] = {"body": body, "gzip": gzip.compress(body, 9, mtime=0), "media_type": ASSET_MEDIA_TYPES["js"], "lazy": True}
     return assets
 
