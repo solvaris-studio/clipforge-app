@@ -412,7 +412,7 @@ function _veLiveBuildOverlays(opts, out, stage, scale) {
     const position = opts.caption_position || "bottom";
     cap.style[position === "top" ? "top" : "bottom"] = position === "center" ? "45%" : (stage.h * 0.08) + "px";
     if (opts.caption_style === "box") { cap.style.background = "rgba(0,0,0,.6)"; cap.style.padding = "0 .3em"; }
-    else if (opts.caption_style === "bold") cap.style.fontWeight = "800";
+    else if (["bold", "karaoke", "active", "words"].includes(opts.caption_style)) cap.style.fontWeight = "800";
     cap.style.textShadow = opts.caption_style === "box" ? "none" : "0 0 3px #000, 0 0 3px #000";
     box.appendChild(cap);
   }

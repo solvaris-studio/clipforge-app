@@ -64,11 +64,20 @@
         <span id="veTranscriptStatus" class="ve-field-msg" aria-live="polite"></span>
       </div>
       <div id="veTranscriptEditor" class="ve-transcript-editor" hidden>
+        <video id="veTranscriptVideo" controls playsinline preload="metadata" aria-label="הקליפ" hidden></video>
         <div id="veTranscriptRows"></div>
         <div class="ve-row u-wrap">
           <button type="button" onclick="addVeTranscriptRow()">➕ שורה</button>
           <button type="button" class="btn-run" onclick="saveVeEditedTranscript()">💾 שמור תמלול ערוך</button>
           <button type="button" onclick="deleteVeEditedTranscript()">🗑️ מחק תמלול ערוך</button>
+        </div>
+        <div class="ve-row u-wrap">
+          <input type="text" id="veTranscriptFind" placeholder="מצא" aria-label="טקסט לחיפוש" class="u-width-110px">
+          <input type="text" id="veTranscriptReplace" placeholder="החלף ב-" aria-label="הטקסט החדש" class="u-width-110px">
+          <button type="button" onclick="replaceVeTranscript()">🔁 החלף הכל</button>
+          <input type="number" id="veTranscriptShift" value="0.5" step="0.1" aria-label="שניות להזזה, מינוס = מוקדם יותר" class="u-width-60px">
+          <button type="button" onclick="shiftVeTranscript()">⏱️ הזז את כל הזמנים</button>
+          <button type="button" onclick="suggestVeCaptionWords(this)" title="שולח את טקסט הכתוביות ל-Gemini (צריך מפתח) ומוסיף מילים לשדה ההדגשה">✨ הצע מילים להדגשה</button>
         </div>
         <span class="ve-field-msg">תמלול ערוך נשרף במקום התמלול האוטומטי בריצה הבאה על הקובץ הזה.</span>
       </div>

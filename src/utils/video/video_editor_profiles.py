@@ -77,7 +77,7 @@ PROFILE_FIELDS = (
     "speed", "crf", "resolution", "scale_algo", "lut_intensity",
     "eq_brightness", "eq_contrast", "eq_saturation", "eq_gamma", "denoise_level", "sharpen_level", "tonemap",
     "rotate", "flip", "deinterlace", "pad_color", "audio_track", "mic_track", "mic_gain", "mic_denoise", "duck_game",
-    "caption_style", "captions_language", "captions_model", "captions_export", "captions_no_burn",
+    "caption_style", "caption_keywords", "caption_highlight_color", "captions_language", "captions_model", "captions_export", "captions_no_burn",
     # גל 7ב: שכבות, קישוטים ועיבוד-אחרי
     "layers", "timestamp_overlay", "progress_bar", "progress_bar_color", "progress_bar_position", "progress_bar_height",
     "frame_thickness", "frame_color", "frame_radius", "vignette", "ken_burns", "watermark_move_seconds", "pip_audio", "pip_duck",

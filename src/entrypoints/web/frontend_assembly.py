@@ -83,6 +83,8 @@ LAZY_JS: Dict[str, Tuple[str, ...]] = {
     "crop_path": ("js/45-crop-path.js",),
     # 28.12.2026 (2.5): חלון "טשטוש פרטיות" - אזורים, פנים שזוהו וחיפוש מילים (openVePrivacy; גם ה-HTML שלו, lazy-html:privacy)
     "privacy": ("js/46-privacy.js",),
+    # 28.12.2026 (2.5): עורך התמלול (openVeTranscriptDialog)
+    "transcript": ("js/48-transcript-editor.js",),
     # 24.10.2026: תוספות לסטודיו מסיור השימושיות (בחירת תיקייה ועוד) - נטען כשהסטודיו נפתח (setVeFocus), כדי לא להגדיל את הראשי
     "studio_more": ("js/89-studio-more.js",),
 }

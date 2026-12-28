@@ -171,7 +171,7 @@ def test_wave4_fields_are_profile_fields_with_help():
 
 def test_caption_style_builder_matches_burn_style_and_sample_srt(tmp_path):
     assert build_caption_force_style("Arial", 16, "#FFFF00", "top") == \
-        "FontName=Arial,FontSize=16,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=8,MarginV=60"
+        "FontName=Arial,FontSize=16,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=8,MarginV=60,Encoding=-1"
     srt = tmp_path / "s.srt"
     write_sample_srt(str(srt), "שלום\nHello", 12.5)
     assert srt.read_text(encoding="utf-8") == "1\n00:00:00,000 --> 00:00:12,500\nשלום\nHello\n\n"

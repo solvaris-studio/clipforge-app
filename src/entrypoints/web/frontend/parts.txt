@@ -53,6 +53,7 @@ js/44-dataviz-editor.js
 js/45-crop-path.js
 js/46-privacy.js
 js/47-dataviz-engine.js
+js/48-transcript-editor.js
 js/49-dataviz-queue-stats.js
 js/50-editor-organization.js
 js/51-editor-inputs.js

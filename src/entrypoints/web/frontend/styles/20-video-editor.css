@@ -197,9 +197,12 @@
   /* גל 7: עורך תמלול */
   .ve-transcript-editor { display:flex; flex-direction:column; gap:6px; }
   #veTranscriptRows { display:flex; flex-direction:column; gap:3px; max-height:260px; overflow:auto; }
-  .ve-transcript-row { display:grid; grid-template-columns:70px 70px 1fr auto; gap:4px; align-items:center; direction:rtl; }
+  .ve-transcript-row { display:grid; grid-template-columns:auto 84px 84px 1fr repeat(4, auto); gap:4px; align-items:center; direction:rtl; }
   .ve-transcript-row input { font-size:var(--fs-xs); min-width:0; }
   .ve-transcript-row button { font-size:var(--fs-xs); padding:2px 6px; }
+  .ve-transcript-row.playing input { border-color:var(--color-accent); }
+  #veTranscriptVideo { max-height:30vh; max-width:100%; margin:0 auto; background:var(--media-bg); border-radius:var(--r-md); }
+  #veTranscriptRows { max-height:36vh; overflow:auto; display:flex; flex-direction:column; gap:4px; }
   .ve-transcript-row.ve-invalid input { border-color:var(--fail); }
   /* גל 7ב: עורך שכבות מתוזמנות */
   .ve-layers-rows { display:flex; flex-direction:column; gap:6px; }
@@ -283,7 +286,8 @@
   }
   .ve-layer-card { border:1px solid var(--border2); border-radius:var(--r-sm); padding:8px; border-top-style:solid; }
   .ve-card-remove { font-size:var(--fs-2xs); padding:0 6px; margin-inline-start:6px; opacity:.7; }
-  .ve-profile-modal, .ve-transcript-modal { width:min(760px, 94vw); max-height:86vh; overflow:auto; }
+  .ve-transcript-modal { width:min(900px, 94vw); max-height:86vh; overflow:auto; }
+  .ve-profile-modal { width:min(760px, 94vw); max-height:86vh; overflow:auto; }
   .ve-profile-actions { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }
   .ve-profile-actions button { font-size:var(--fs-sm); }
   .ve-profile-current { border:1px solid var(--border2); border-radius:var(--r-sm); padding:8px; margin:8px 0; }

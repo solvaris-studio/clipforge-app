@@ -43,7 +43,7 @@ _CHOICES = {
     "scale_algo": ("bicubic", "lanczos", "bilinear", "spline", "neighbor", "area"),
     "denoise_level": ("light", "medium", "strong"), "sharpen_level": ("light", "medium", "strong"),
     "tonemap": ("hable", "mobius", "reinhard"), "flip": ("none", "h", "v", "both"),
-    "caption_style": ("classic", "bold", "outline", "box", "karaoke"),
+    "caption_style": ("classic", "bold", "outline", "box", "karaoke", "active", "words"),
     "captions_model": ("tiny", "base", "small", "medium", "large-v3"), "captions_export": ("srt", "vtt", "both"),
     # גל 25
     "curves_preset": ("none", "lighter", "darker", "increase_contrast", "linear_contrast", "medium_contrast",
@@ -148,6 +148,12 @@ def _build_wave7_args(payload):
         style = str(payload.get("caption_style") or "classic")
         if style in _CHOICES["caption_style"] and style != "classic":
             args += ["--caption-style", style]
+        keywords = ", ".join(part.strip() for part in re.split(r"[,\n]", str(payload.get("caption_keywords") or "")) if part.strip())[:600]
+        if keywords:
+            args += [f"--caption-keywords={keywords}"]
+        highlight = str(payload.get("caption_highlight_color") or "").strip()
+        if re.fullmatch(r"#[0-9a-fA-F]{6}", highlight) and highlight.upper() != "#FFD400":
+            args += ["--caption-highlight-color", highlight]
         language = str(payload.get("captions_language") or "").strip()
         if language and re.fullmatch(r"[a-z]{2,3}", language):
             args += ["--captions-language", language]

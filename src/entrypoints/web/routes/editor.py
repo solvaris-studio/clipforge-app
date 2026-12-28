@@ -17,6 +17,7 @@ import threading
 import time
 import urllib.parse
 from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from typing import Optional
 
@@ -167,6 +168,22 @@ async def api_video_editor_captions_edit_save(request: Request):
     write_srt(segments, tmp_path)
     os.replace(tmp_path, srt_path)
     return {"saved": True, "count": len(segments), "srt_path": srt_path}
+
+
+@router.post("/api/video_editor/caption_words")
+async def api_video_editor_caption_words(request: Request):
+    """28.12.2026: הצעת מילים להדגשה מ-Gemini, לפי הטקסט שבעורך (utils/media/caption_keywords.py)."""
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    segments = W._sanitize_caption_segments((await request.json()).get("segments"))
+    if not segments:
+        return JSONResponse({"error": "אין טקסט בכתוביות."}, status_code=400)
+    from utils.media import caption_keywords
+    from utils.shared.secrets_vault import get_secret
+    if not get_secret("GEMINI_API_KEY"):
+        return JSONResponse({"error": "צריך מפתח Gemini בהגדרות. אפשר גם לכתוב את המילים ידנית."}, status_code=409)
+    result = await run_in_threadpool(caption_keywords.suggest, segments)
+    return JSONResponse(result, status_code=502 if "error" in result else 200)
 
 
 @router.delete("/api/video_editor/captions_edit")

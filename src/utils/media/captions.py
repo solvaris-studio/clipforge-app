@@ -16,7 +16,11 @@ WHISPER_MODEL_SIZE = "small"
 # item 71/72 (102-ההצעות, גל 7): סגנונות כתוביות - classic (הקיים), bold (סגנון
 # טיקטוק: מודגש עם קו-מתאר עבה), outline (קו-מתאר בלבד בלי צל), box (רקע כהה
 # חצי-שקוף מאחורי הטקסט), karaoke (מילה-מילה, לפי חותמות-זמן של כל מילה).
-CAPTION_STYLES = ("classic", "bold", "outline", "box", "karaoke")
+# 28.12.2026 (2.5): active - השורה כולה מוצגת והמילה שנאמרת צבועה; words - קבוצות של עד 3 מילים שקופצות אחת אחרי השנייה.
+CAPTION_STYLES = ("classic", "bold", "outline", "box", "karaoke", "active", "words")
+WORD_STYLES = ("karaoke", "active", "words")          # צריכים זמן לכל מילה
+DEFAULT_HIGHLIGHT_COLOR = "#FFD400"
+WORDS_PER_GROUP, WORDS_GROUP_CHARS = 3, 18
 WHISPER_MODEL_SIZES = ("tiny", "base", "small", "medium", "large-v3")
 
 SRT_HEADER_INVALID_CHARS = ["\\", "'"]
@@ -62,8 +66,10 @@ def build_caption_force_style(font_name="Arial", font_size=16, font_color="#FFFF
     if style not in CAPTION_STYLES:
         raise ValueError(f"סגנון כתוביות לא מוכר: {style!r} (אפשרויות: {', '.join(CAPTION_STYLES)})")
     head = f"FontName={font_name},FontSize={font_size},PrimaryColour={ass_color}"
-    tail = f"Alignment={alignment},MarginV=60"
-    if style == "bold":
+    # Encoding=-1: libass קובע את כיוון השורה לפי הטקסט ומסדר אותה כיחידה אחת. בלעדיו סימן פיסוק בעברית עבר לצד הלא נכון,
+    # וכל צבע באמצע השורה (קריוקי, הדגשה) הפך את סדר המילים
+    tail = f"Alignment={alignment},MarginV=60,Encoding=-1"
+    if style in ("bold", "active", "words"):
         return f"{head},Bold=1,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=1,{tail}"
     if style == "outline":
         return f"{head},OutlineColour=&H00000000,BorderStyle=1,Outline=4,Shadow=0,{tail}"
@@ -177,11 +183,168 @@ def _format_ass_timestamp(seconds):
     return f"{h}:{m:02d}:{s_:02d}.{cs:02d}"
 
 
-def write_karaoke_ass(segments, ass_path, max_chars=0):
-    """item 71 (karaoke): קובץ ASS שבו כל מילה מקבלת תג \\kf באורך המילה שלה
-    (מחותמות-הזמן לכל מילה של Whisper), כך שהמילה "נצבעת" בדיוק כשהיא נאמרת.
-    הסגנון עצמו (גופן/צבע/מיקום) מגיע מ-force_style בזמן השריפה. max_chars > 0 שובר שורה (\\N) לפני
-    המילה שחורגת מהגבול, באותו כלל של wrap_caption_text."""
+# --- מילים, הדגשה וזמנים (28.12.2026, 2.5) ---
+
+_MARK_RE = re.compile(r"\*(\S(?:[^*\n]*?\S)?)\*")          # *מילה* בעורך התמלול = הדגשה
+
+
+def strip_marks(text):
+    return _MARK_RE.sub(r"\1", str(text))
+
+
+def _plain(word):
+    """מילה להשוואה: בלי פיסוק בקצוות, בלי ניקוד ובלי הבדל בין אותיות גדולות לקטנות."""
+    text = "".join(char for char in str(word) if not unicodedata.combining(char))
+    return re.sub(r"^[^\w]+|[^\w]+$", "", text).casefold()
+
+
+def parse_keywords(text):
+    """"בוס, last hit" -> רשימת ביטויים, כל אחד רשימת מילים. פסיק או שורה חדשה מפרידים."""
+    phrases = ([_plain(word) for word in part.split()] for part in re.split(r"[,\n]", str(text or "")))
+    return [phrase for phrase in ([word for word in words if word] for words in phrases) if phrase][:60]
+
+
+def segment_words(segment):
+    """[{word, start, end, hot, line}] - המילים של כתובית. בלי זמני מילים (תמלול ערוך) הזמן מתחלק לפי אורך המילה.
+    hot = סומנה בכוכביות; line = מספר השורה בטקסט המקורי."""
+    start, end = float(segment["start"]), float(segment["end"])
+    if segment.get("words"):
+        return [{"word": str(w["word"]).strip(), "start": float(w["start"]), "end": float(w["end"]), "hot": False, "line": 0}
+                for w in segment["words"] if str(w["word"]).strip()]
+    out = []
+    for line_index, line in enumerate(str(segment.get("text", "")).split("\n")):
+        position = 0
+        for match in [*_MARK_RE.finditer(line), None]:
+            before = line[position:match.start() if match else len(line)]
+            glued = bool(match) and bool(before) and not before[-1].isspace()
+            out += [{"word": word, "hot": False, "line": line_index} for word in before.split()]
+            if not match:
+                break
+            marked = [{"word": word, "hot": True, "line": line_index} for word in match.group(1).split()]
+            if glued and out:                                          # "(*בום*" - הסימן נשאר צמוד למילה
+                marked[0]["word"] = out.pop()["word"] + marked[0]["word"]
+            position = match.end()
+            tail = re.match(r"\S+", line[position:])
+            if tail and "*" not in tail.group():
+                marked[-1]["word"] += tail.group()
+                position += tail.end()
+            out += marked
+    weights = [_text_width(word["word"]) + 1 for word in out]
+    clock, total = start, sum(weights) or 1
+    for word, weight in zip(out, weights):
+        word["start"] = clock
+        clock += (end - start) * weight / total
+        word["end"] = clock
+    return out
+
+
+def mark_keywords(words, keywords):
+    """מסמן hot למילים ששייכות לביטוי מהרשימה. ביטוי של כמה מילים מסומן רק כשכולן מופיעות ברצף."""
+    plain = [_plain(word["word"]) for word in words]
+    for phrase in keywords:
+        for i in range(len(words) - len(phrase) + 1):
+            if plain[i:i + len(phrase)] == phrase:
+                for word in words[i:i + len(phrase)]:
+                    word["hot"] = True
+    return words
+
+
+def break_lines(words, max_chars):
+    """מעדכן את line לפי max_chars, באותו כלל של wrap_caption_text (לעולם לא באמצע מילה)."""
+    line, width, previous = 0, 0, None
+    for word in words:
+        size = _text_width(word["word"])
+        if previous is not None and (word["line"] != previous or (max_chars and width + 1 + size > max_chars)):
+            line, width = line + 1, 0
+        width += size + (1 if width else 0)
+        previous, word["line"] = word["line"], line
+    return words
+
+
+def to_output_time(segments, trim_start=0.0, duration=None, removed=(), speed=1.0):
+    """תמלול ערוך נכתב בזמן של קובץ המקור; הכתוביות נשרפות על הפלט. מזיז את הזמנים לפי מה שהרינדור עשה: תחילת החיתוך,
+    טווחים שהוסרו (בזמן הקטע, אחרי החיתוך) ומהירות. כתובית שכולה הוסרה נעלמת."""
+    merged = []
+    for a, b in sorted((max(0.0, float(a)), float(b)) for a, b in removed):
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        elif b > a:
+            merged.append([a, b])
+
+    def move(t):
+        t = max(0.0, t - trim_start)
+        if duration is not None:
+            t = min(t, duration)
+        return (t - sum(min(t, b) - a for a, b in merged if a < t)) / (speed or 1.0)
+    out = []
+    for segment in segments:
+        start, end = move(float(segment["start"])), move(float(segment["end"]))
+        if end - start >= 0.05:
+            out.append({**segment, "start": start, "end": end})
+    return out
+
+
+def _ass_text(text):
+    return str(text).replace("\\", "/").replace("{", "(").replace("}", ")")
+
+
+def _inline_color(hex_color):
+    return "\\1c&H" + _hex_to_ass_color(hex_color)[4:] + "&"
+
+
+def _dialogue(start, end, text):
+    return f"Dialogue: 0,{_format_ass_timestamp(start)},{_format_ass_timestamp(end)},Default,,0,0,0,,{text}"
+
+
+def _word_events(words, end, style, color, highlight):
+    """שורות ה-Dialogue של כתובית אחת. ההדגשה היא צבע בלבד: שינוי גודל היה מזיז את שאר השורה בכל מילה."""
+    on, off = "{" + _inline_color(highlight) + "}", "{" + _inline_color(color) + "}"
+
+    def join(items, painted, prefix=lambda word: ""):
+        text = ""
+        for i, word in enumerate(items):
+            gap = "" if i == 0 else "\\N" if word["line"] != items[i - 1]["line"] else " "
+            body = prefix(word) + _ass_text(word["word"])
+            text += gap + (on + body + off if painted(word) else body)
+        return text
+    if style == "active":
+        starts = [word["start"] for word in words] + [end]
+        # המילים מודגשות בזמן שהן נאמרות; מילות המפתח נשארות צבועות כל הזמן
+        return [_dialogue(starts[i], max(starts[i] + 0.02, starts[i + 1]), join(words, lambda w, now=word: w is now or w["hot"]))
+                for i, word in enumerate(words)]
+    if style == "words":
+        groups = [[words[0]]]
+        for word in words[1:]:
+            size = sum(_text_width(w["word"]) + 1 for w in groups[-1]) + _text_width(word["word"])
+            if len(groups[-1]) >= WORDS_PER_GROUP or size > WORDS_GROUP_CHARS or word["start"] - groups[-1][-1]["end"] > 0.6:
+                groups.append([])
+            groups[-1].append(word)
+        out = []
+        for i, group in enumerate(groups):
+            until = min(groups[i + 1][0]["start"], group[-1]["end"] + 0.6) if i + 1 < len(groups) else max(end, group[-1]["end"])
+            flat = [{**word, "line": 0} for word in group]
+            out.append(_dialogue(group[0]["start"], max(group[0]["start"] + 0.05, until),
+                                 "{\\fscx80\\fscy80\\t(0,90,\\fscx100\\fscy100)}" + join(flat, lambda w: w["hot"])))
+        return out
+    if style == "karaoke":
+        # \k סופר מתחילת השורה: גם ההפסקות בין המילים נכנסות, אחרת הצביעה מקדימה את הדיבור
+        clock, gaps = words[0]["start"], {}
+        for word in words:
+            gaps[id(word)] = max(0, int(round((word["start"] - clock) * 100)))
+            clock = max(clock, word["end"])
+
+        def timing(word):
+            pause = f"{{\\k{gaps[id(word)]}}}" if gaps[id(word)] else ""
+            # \kf ממלא תמיד משמאל לימין - הפוך בעברית ובערבית. שם המילה נצבעת כולה כשהיא מתחילה (\k)
+            fill = "k" if any(unicodedata.bidirectional(char) in ("R", "AL") for char in word["word"]) else "kf"
+            return pause + f"{{\\{fill}{max(1, int(round((word['end'] - word['start']) * 100)))}}}"
+        return [_dialogue(words[0]["start"], max(end, words[-1]["end"]), join(words, lambda w: w["hot"], timing))]
+    return [_dialogue(words[0]["start"], end, join(words, lambda w: w["hot"]))]
+
+
+def write_styled_ass(segments, ass_path, style="classic", color="#FFFFFF", highlight=DEFAULT_HIGHLIGHT_COLOR, keywords=(), max_chars=0):
+    """קובץ ASS לסגנונות שעובדים לפי מילה (WORD_STYLES), ולכל סגנון כשיש מילים מודגשות. הגופן, הצבע והמיקום מגיעים
+    מ-force_style בזמן השריפה, על אותו קנבס (384x288) ש-ffmpeg נותן ל-SRT - ולכן הגודל זהה."""
     lines = [
         "[Script Info]", "ScriptType: v4.00+", "PlayResX: 384", "PlayResY: 288", "",
         "[V4+ Styles]",
@@ -189,26 +352,10 @@ def write_karaoke_ass(segments, ass_path, max_chars=0):
         "Style: Default,Arial,16,&H0000FFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,3,1,2,10,10,60,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
-    for seg in segments:
-        words = seg.get("words") or []
+    for segment in segments:
+        words = break_lines(mark_keywords(segment_words(segment), keywords), max_chars)
         if words:
-            parts = []
-            line_width = 0
-            for word in words:
-                duration_cs = max(1, int(round((float(word["end"]) - float(word["start"])) * 100)))
-                label = str(word["word"]).strip()
-                width = _text_width(label)
-                if parts and max_chars and line_width + 1 + width > max_chars:
-                    parts[-1] = parts[-1][:-1] + "\\N"  # במקום הרווח אחרי המילה הקודמת
-                    line_width = width
-                else:
-                    line_width += width + (1 if line_width else 0)
-                parts.append(f"{{\\kf{duration_cs}}}{label} ")
-            text = "".join(parts).strip()
-        else:
-            text = wrap_caption_text(str(seg.get("text", "")).strip(), max_chars).replace("\n", "\\N")
-        if text:
-            lines.append(f"Dialogue: 0,{_format_ass_timestamp(float(seg['start']))},{_format_ass_timestamp(float(seg['end']))},Default,,0,0,0,,{text}")
+            lines += _word_events(words, float(segment["end"]), style, color, highlight)
     with open(ass_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
@@ -272,7 +419,7 @@ def burn_captions(
     font_name="Arial", font_size=16, font_color="#FFFFFF", position="bottom",
     video_codec_args=None, hdr_output_args=None,
     style="classic", language=None, model_size=None, export_formats="", burn=True, srt_override_path=None,
-    max_chars=0,
+    max_chars=0, keywords="", highlight_color=DEFAULT_HIGHLIGHT_COLOR, retime=None,
 ):
     """
     max_chars (שבירת שורות): > 0 שובר כל כתובית שנשרפת לשורות של עד כך וכך תווים, ברווח האחרון לפני
@@ -281,7 +428,9 @@ def burn_captions(
     style/language/model_size (גל 7, items 71-72): סגנון/שפה/גודל-מודל. export_formats
     ("srt"/"vtt"/"both", item 69) שומר קובץ כתוביות לצד הווידאו; burn=False = רק ייצוא.
     srt_override_path (item 70, עורך תמלול): תמלול ערוך שמחליף את התמלול האוטומטי
-    (בלי Whisper בכלל). karaoke עם תמלול ערוך נופל ל-bold (אין חותמות-זמן למילים).
+    (בלי Whisper בכלל). לסגנונות שעובדים לפי מילה הזמן של כל מילה מוערך אז לפי האורך שלה.
+    keywords ("בוס, last hit") וגם *מילה* בתמלול הערוך נצבעות ב-highlight_color. retime (28.12.2026) - פונקציה
+    שמזיזה את התמלול הערוך מזמן המקור לזמן הפלט (to_output_time).
 
     מתמלל את video_path ושורף כתוביות ישירות לתוכו (משנה במקום). מחזיר את אותו
     נתיב אם הצליח. זורק חריגה אם נכשל - הקורא אמור להתייחס לזה כתכונה אופציונלית.
@@ -306,16 +455,17 @@ def burn_captions(
     with tempfile.TemporaryDirectory() as tmp_dir:
         srt_path = os.path.join(tmp_dir, "captions.srt")
         subtitle_path = srt_path
-        effective_style = style
+        phrases = parse_keywords(keywords)
+        segments = None
         if srt_override_path:
-            shutil.copyfile(srt_override_path, srt_path)
-            if style == "karaoke":
-                effective_style = "bold"
-        elif style == "karaoke":
-            segments = transcribe_segments(video_path, translate_to_english=translate_to_english, language=language, model_size=model_size, word_timestamps=True)
+            with open(srt_override_path, encoding="utf-8") as src:
+                edited = parse_srt(src.read())
+            segments = retime(edited) if retime else edited
+            write_srt([{**seg, "text": strip_marks(seg["text"])} for seg in segments], srt_path)
+        elif style in WORD_STYLES or phrases:
+            segments = transcribe_segments(video_path, translate_to_english=translate_to_english, language=language, model_size=model_size,
+                                           word_timestamps=style in WORD_STYLES)
             write_srt(segments, srt_path)
-            subtitle_path = os.path.join(tmp_dir, "captions.ass")
-            write_karaoke_ass(segments, subtitle_path, max_chars=max_chars)
         else:
             # kwargs נוספים רק כשבאמת שונים מברירת המחדל - שומר תאימות לקוראים/fakes קיימים
             extra = {}
@@ -324,6 +474,10 @@ def burn_captions(
             if model_size and model_size != WHISPER_MODEL_SIZE:
                 extra["model_size"] = model_size
             _transcribe_to_srt(video_path, srt_path, translate_to_english=translate_to_english, **extra)
+        marked = segments is not None and any(_MARK_RE.search(str(seg.get("text", ""))) for seg in segments)
+        if segments and (style in WORD_STYLES or phrases or (srt_override_path and marked)):
+            subtitle_path = os.path.join(tmp_dir, "captions.ass")
+            write_styled_ass(segments, subtitle_path, style, font_color, highlight_color, phrases, max_chars)
 
         if not os.path.exists(srt_path) or os.path.getsize(srt_path) == 0:
             raise RuntimeError("לא זוהה דיבור/טקסט לתמלול בסרטון")
@@ -337,7 +491,7 @@ def burn_captions(
         if not burn:
             return video_path
 
-        if max_chars and subtitle_path == srt_path:  # karaoke כבר נשבר בתוך קובץ ה-ASS שלו
+        if max_chars and subtitle_path == srt_path:  # קובץ ASS כבר נשבר לשורות בכתיבה
             wrapped_path = os.path.join(tmp_dir, "captions_wrapped.srt")
             wrap_srt_file(srt_path, wrapped_path, max_chars)
             subtitle_path = wrapped_path
@@ -349,7 +503,7 @@ def burn_captions(
         stem_name, ext = os.path.splitext(video_name)
         temp_output = os.path.join(video_dir, f".{stem_name}.captioning{ext or '.mp4'}")
 
-        style = build_caption_force_style(font_name, font_size, font_color, position, effective_style)
+        style = build_caption_force_style(font_name, font_size, font_color, position, style)
         cmd = [ffmpeg_exe, "-y", "-i", video_path, "-vf", f"subtitles='{escaped_srt}':force_style='{style}'"]
         cmd += list(video_codec_args) if video_codec_args else []
         cmd += ["-c:a", "copy"]

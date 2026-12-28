@@ -433,12 +433,13 @@ function openVeProfileManager() {
   if (name && typeof _loadAndShowProfileMeta === "function") _loadAndShowProfileMeta(name);
 }
 function closeVeProfileManager() { _veEl("veProfileModalBg").classList.remove("show"); }
-function openVeTranscriptDialog() {
+async function openVeTranscriptDialog() {
+  try { await uiLoadLazy("transcript"); } catch (e) { uiToast(e.message, "warn"); return; }
   _veSyncTranscriptFiles();
   if (!_veEl("veTranscriptFile").options.length) _vePopulatePreviewFiles();
   _veEl("veTranscriptModalBg").classList.add("show");
 }
-function closeVeTranscriptDialog() { _veEl("veTranscriptModalBg").classList.remove("show"); }
+function closeVeTranscriptDialog() { _veEl("veTranscriptVideo").pause(); _veEl("veTranscriptModalBg").classList.remove("show"); }
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   for (const id of ["veProfileModalBg", "veTranscriptModalBg"]) {

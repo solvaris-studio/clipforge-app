@@ -197,7 +197,7 @@ def test_builder_selects_audio_track():
 
 def test_caption_styles_classic_unchanged_and_variants():
     classic = captions.build_caption_force_style()
-    assert classic == "FontName=Arial,FontSize=16,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=2,MarginV=60"
+    assert classic == "FontName=Arial,FontSize=16,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=2,MarginV=60,Encoding=-1"
     assert "Bold=1" in captions.build_caption_force_style(style="bold")
     assert "BorderStyle=3" in captions.build_caption_force_style(style="box")
     assert "SecondaryColour" in captions.build_caption_force_style(style="karaoke")
@@ -214,7 +214,7 @@ def test_srt_roundtrip_vtt_and_karaoke(tmp_path):
     vtt = captions.srt_to_vtt(srt.read_text(encoding="utf-8"))
     assert vtt.startswith("WEBVTT") and "00:01:02.000" in vtt and "," not in vtt.split("\n", 2)[2].split("\n")[0]
     ass = tmp_path / "k.ass"
-    captions.write_karaoke_ass([{"start": 0, "end": 1, "text": "hi there", "words": [{"start": 0, "end": 0.4, "word": "hi"}, {"start": 0.4, "end": 1, "word": "there"}]}], str(ass))
+    captions.write_styled_ass([{"start": 0, "end": 1, "text": "hi there", "words": [{"start": 0, "end": 0.4, "word": "hi"}, {"start": 0.4, "end": 1, "word": "there"}]}], str(ass), "karaoke")
     body = ass.read_text(encoding="utf-8")
     assert "{\\kf40}hi {\\kf60}there" in body
 
@@ -591,7 +591,7 @@ def test_browser_transcript_editor_transcribe_edit_and_save(editor_page, tmp_pat
     page.wait_for_function("() => document.querySelectorAll('#veTranscriptRows .ve-transcript-row').length === 2")
     assert page.input_value("#veTranscriptRows .ve-transcript-row:first-child .ve-tr-start") == "00:00:00.50"
     page.fill("#veTranscriptRows .ve-transcript-row:first-child .ve-tr-text", "שלום עולם ערוך")
-    page.click("#veTranscriptRows .ve-transcript-row:nth-child(2) button")  # מחיקת השורה השנייה
+    page.click("#veTranscriptRows .ve-transcript-row:nth-child(2) .ve-tr-remove")  # מחיקת השורה השנייה
     page.evaluate("() => saveVeEditedTranscript()")
     page.wait_for_function("() => document.getElementById('veTranscriptStatus').textContent.includes('נשמר')")
     saved = captions.edited_captions_path(web_app.CAPTIONS_EDITS_DIR, str(clip))

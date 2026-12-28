@@ -52,6 +52,7 @@ from utils.media.nvenc_probe import DEFAULT_MAX_TO_TRY as NVENC_PROBE_MAX_TO_TRY
 from utils.media.nvenc_probe import probe_max_concurrent_nvenc_sessions
 from utils.shared.render_lock import render_lock_if_needed
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
+from utils.media.captions import to_output_time
 from utils.media.privacy_blur import PrivacyError, parse_regions
 from utils.media.timelapse import compute_speed_factor, find_video_files_by_folder
 from utils.video.video_editor import BATCH_OVERRIDE_ALLOWED_FIELDS as SHARED_BATCH_OVERRIDE_ALLOWED_FIELDS
@@ -466,6 +467,8 @@ if args.captions_translate and not CAPTIONS_TRANSLATE:
     sys.stdout.flush()
 
 CAPTION_STYLE = args.caption_style
+CAPTION_KEYWORDS = args.caption_keywords
+CAPTION_HIGHLIGHT_COLOR = args.caption_highlight_color
 CAPTIONS_LANGUAGE = (args.captions_language or "").strip() or None
 CAPTIONS_MODEL = args.captions_model
 CAPTIONS_EXPORT = args.captions_export or ""
@@ -898,7 +901,7 @@ def reencode_codec_args(nvenc_preset, duration, audio_kbps=128):
     return get_two_pass_codec_args(CODEC, kbps, 2, "", preset=nvenc_preset, backend=ENCODER_BACKEND)
 
 
-def maybe_burn_captions(video_output_path, hdr_output_args=None, nvenc_preset=None, source_path=None, duration=None):
+def maybe_burn_captions(video_output_path, hdr_output_args=None, nvenc_preset=None, source_path=None, duration=None, retime=None):
     """זהה בעיקרון ל-rocket_shorts_publisher.py's maybe_burn_captions - אופציונלי
     (--captions, דורש --keep-audio - ראו הבדיקה ב-CAPTIONS למעלה), כשל (למשל
     אין דיבור מזוהה לתמלל) לא אמור לעצור את שאר הפייפליין.
@@ -921,7 +924,7 @@ def maybe_burn_captions(video_output_path, hdr_output_args=None, nvenc_preset=No
             style=CAPTION_STYLE, language=CAPTIONS_LANGUAGE, model_size=CAPTIONS_MODEL,
             export_formats=CAPTIONS_EXPORT, burn=not CAPTIONS_NO_BURN,
             srt_override_path=edited if (edited and os.path.exists(edited)) else None,
-            max_chars=CAPTION_MAX_CHARS,
+            max_chars=CAPTION_MAX_CHARS, keywords=CAPTION_KEYWORDS, highlight_color=CAPTION_HIGHLIGHT_COLOR, retime=retime,
         )
         if edited and os.path.exists(edited):
             print(f"  📝 שימוש בתמלול ערוך: {os.path.basename(edited)}")
@@ -1505,7 +1508,7 @@ def persist_final_counter_value():
 # בייט-בבייט ל-48 צירופי דגלים, מה שמבטיח סרטונים זהים - בלי לרנדר.
 RENDER_CONFIG_NAMES = (
     "AUDIO_FX_FILTERS", "AUDIO_TRACK", "MIC_TRACK", "MIC_GAIN", "MIC_DENOISE", "DUCK_GAME", "AUTO_LEVELS", "BLUR_BACKGROUND", "BLUR_REGIONS", "CAPTIONS", "CAPTION_COLOR",
-    "CAPTION_FONT", "CAPTION_FONT_SIZE", "CAPTION_MAX_CHARS", "CAPTION_POSITION", "CHROMAKEY", "CHROMAKEY_BG_COLOR", "CHROMAKEY_BLEND",
+    "CAPTION_FONT", "CAPTION_FONT_SIZE", "CAPTION_HIGHLIGHT_COLOR", "CAPTION_MAX_CHARS", "CAPTION_POSITION", "CAPTION_STYLE", "CHROMAKEY", "CHROMAKEY_BG_COLOR", "CHROMAKEY_BLEND",
     "CHROMAKEY_COLOR", "CHROMAKEY_SIMILARITY", "CODEC", "CODEC_QUALITY", "ENCODER_BACKEND", "CONTAINER", "DEINTERLACE", "DENOISE",
     "DENOISE_FILTER_OVERRIDE", "EFFECTIVE_OUTPUT_TEMPLATE", "EFFORT", "EQ_FILTER", "FADE_IN_SECONDS",
     "FADE_OUT_SECONDS", "FFMPEG_EXE", "FIT", "FORCE", "FRAME_BORDER", "FRAME_RADIUS", "GPU_HYBRID", "HWACCEL_DECODE", "KEEP_AUDIO",
@@ -1977,11 +1980,16 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
     preview_subtitle_filter = None
     preview_srt_path = None
     if preview_mode and cfg.CAPTIONS:
-        from utils.media.captions import build_caption_force_style, escape_subtitles_path, wrap_caption_text, write_sample_srt
-        srt_fd, preview_srt_path = tempfile.mkstemp(suffix=".srt", prefix="ve_preview_caption_")
+        from utils.media.captions import WORD_STYLES, build_caption_force_style, escape_subtitles_path, wrap_caption_text, write_sample_srt, write_styled_ass
+        by_word = cfg.CAPTION_STYLE in WORD_STYLES
+        srt_fd, preview_srt_path = tempfile.mkstemp(suffix=".ass" if by_word else ".srt", prefix="ve_preview_caption_")
         os.close(srt_fd)
-        write_sample_srt(preview_srt_path, wrap_caption_text("כתובית לדוגמה\nSample caption", cfg.CAPTION_MAX_CHARS), output_seconds + 5)
-        style = build_caption_force_style(cfg.CAPTION_FONT, cfg.CAPTION_FONT_SIZE, cfg.CAPTION_COLOR, cfg.CAPTION_POSITION)
+        if by_word:                       # כתובית-לדוגמה חוזרת כל 3 שניות, כדי שבכל פריים של התצוגה תהיה מילה פעילה
+            write_styled_ass([{"start": t, "end": t + 3, "text": "כתובית לדוגמה\nSample caption"} for t in range(0, min(3600, int(output_seconds) + 5), 3)],
+                             preview_srt_path, cfg.CAPTION_STYLE, cfg.CAPTION_COLOR, cfg.CAPTION_HIGHLIGHT_COLOR, (), cfg.CAPTION_MAX_CHARS)
+        else:
+            write_sample_srt(preview_srt_path, wrap_caption_text("כתובית לדוגמה\nSample caption", cfg.CAPTION_MAX_CHARS), output_seconds + 5)
+        style = build_caption_force_style(cfg.CAPTION_FONT, cfg.CAPTION_FONT_SIZE, cfg.CAPTION_COLOR, cfg.CAPTION_POSITION, cfg.CAPTION_STYLE)
         preview_subtitle_filter = f"subtitles='{escape_subtitles_path(preview_srt_path)}':force_style='{style}'"
 
     gpu_prefix, orientation_on_gpu, deinterlace_on_gpu = [], False, False
@@ -2232,7 +2240,8 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
             except OSError:
                 pass  # לא קריטי - רק מונע דילוג חכם בריצה הבאה, לא משפיע על הפלט הזה
         maybe_generate_thumbnail(output_path, tonemap_hdr=hdr_passthrough)
-        maybe_burn_captions(output_path, hdr_output_args=hdr_output_args, nvenc_preset=file_nvenc_preset, source_path=video_path, duration=output_seconds)
+        maybe_burn_captions(output_path, hdr_output_args=hdr_output_args, nvenc_preset=file_nvenc_preset, source_path=video_path, duration=output_seconds,
+                            retime=lambda segments: to_output_time(segments, trim_start_seconds, duration, silence_removal_intervals, speed_factor or 1.0))
         maybe_post_process(output_path, output_width, output_height, output_fps_str, file_nvenc_preset, hdr_output_args)
         # item: ייצוא דוח קידוד - נמדד כאן (לא לפני), אחרי שריפת הכתוביות -
         # זו re-encode שנייה שמחליפה את output_path במקום, אז גודל-הקובץ

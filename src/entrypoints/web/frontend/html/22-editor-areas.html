@@ -568,6 +568,8 @@
                         <option value="outline">קו-מתאר</option>
                         <option value="box">תיבה עם רקע</option>
                         <option value="karaoke">קריוקי (מילה-מילה)</option>
+                        <option value="active">המילה הנאמרת צבועה</option>
+                        <option value="words">מילים קופצות</option>
                       </select>
                       <select id="veCaptionsLanguage" title="שפת הדיבור - ריק = זיהוי אוטומטי.">
                         <option value="">זיהוי אוטומטי</option>
@@ -601,6 +603,11 @@
                         <option value="top">עליון</option>
                         <option value="center">מרכז</option>
                       </select>
+                    </div>
+                    <div class="ve-row">
+                      <label title="מילים שייצבעו בכל מקום שהן מופיעות, מופרדות בפסיק. בעורך התמלול אפשר להדגיש מילה אחת.">הדגשה:</label>
+                      <input type="text" id="veCaptionKeywords" value="" placeholder="בוס, last hit" class="u-width-110px">
+                      <input type="text" id="veCaptionHighlightColor" data-ve-color="hex" value="#FFD400" class="u-width-90px">
                     </div>
                     <div class="ve-row" data-adv>
                       <label title="מקסימום תווים בשורה, 0 = בלי שבירה.">אורך שורה:</label>

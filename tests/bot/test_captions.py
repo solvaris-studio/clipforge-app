@@ -336,13 +336,13 @@ def test_karaoke_ass_breaks_the_line_with_an_ass_newline_before_the_word_that_ov
     words = [{"start": 0, "end": 0.4, "word": "hi"}, {"start": 0.4, "end": 1, "word": " there"}, {"start": 1, "end": 1.5, "word": "friend"}]
     segment = {"start": 0, "end": 1.5, "text": "hi there friend", "words": words}
     wrapped, plain, fallback = tmp_path / "w.ass", tmp_path / "p.ass", tmp_path / "f.ass"
-    captions.write_karaoke_ass([segment], str(wrapped), max_chars=8)
-    captions.write_karaoke_ass([segment], str(plain))
-    captions.write_karaoke_ass([{"start": 0, "end": 1, "text": "aaa bbb ccc"}], str(fallback), max_chars=7)  # בלי חותמות-זמן למילים
+    captions.write_styled_ass([segment], str(wrapped), "karaoke", max_chars=8)
+    captions.write_styled_ass([segment], str(plain), "karaoke")
+    captions.write_styled_ass([{"start": 0, "end": 1.2, "text": "aaa bbb ccc"}], str(fallback), "karaoke", max_chars=7)  # בלי זמני מילים: מוערכים
     assert "{\\kf40}hi {\\kf60}there\\N{\\kf50}friend" in wrapped.read_text(encoding="utf-8")
     plain_body = plain.read_text(encoding="utf-8")
     assert "{\\kf40}hi {\\kf60}there {\\kf50}friend" in plain_body and "\\N" not in plain_body
-    assert ",aaa bbb\\Nccc" in fallback.read_text(encoding="utf-8")
+    assert "{\\kf40}aaa {\\kf40}bbb\\N{\\kf40}ccc" in fallback.read_text(encoding="utf-8")
 
 
 def _burn_and_capture_burned_srt(monkeypatch, tmp_path, **burn_kwargs):

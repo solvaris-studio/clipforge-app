@@ -459,8 +459,10 @@ def build_parser():
     parser.add_argument("--mic-gain", type=float, default=1.0, help="עוצמת המיקרופון בערבוב (1.0 = כמו שהוא, 0-3).")
     parser.add_argument("--mic-denoise", action="store_true", help="ניקוי רעשי רקע במיקרופון (afftdn).")
     parser.add_argument("--duck-game", action="store_true", help="מנמיך את המשחק בכל פעם שמדברים במיקרופון.")
-    parser.add_argument("--caption-style", type=str, default="classic", choices=["classic", "bold", "outline", "box", "karaoke"],
-                        help="item: סגנון כתוביות - classic/bold (טיקטוק)/outline/box (רקע)/karaoke (מילה-מילה).")
+    parser.add_argument("--caption-style", type=str, default="classic", choices=["classic", "bold", "outline", "box", "karaoke", "active", "words"],
+                        help="item: סגנון כתוביות - classic/bold (טיקטוק)/outline/box (רקע)/karaoke (מילה-מילה)/active (המילה הנאמרת צבועה)/words (קבוצות קצרות של מילים).")
+    parser.add_argument("--caption-keywords", type=str, default="", help='מילים שמודגשות בצבע בכתוביות, מופרדות בפסיק ("בוס, last hit"). גם *מילה* בתמלול ערוך.')
+    parser.add_argument("--caption-highlight-color", type=str, default="#FFD400", help="צבע המילים המודגשות והמילה הנאמרת, כ-hex.")
     parser.add_argument("--captions-language", type=str, default="", help="item: שפת התמלול (he/en/...) - ריק = זיהוי אוטומטי.")
     parser.add_argument("--captions-model", type=str, default="small", choices=["tiny", "base", "small", "medium", "large-v3"],
                         help="item: גודל מודל Whisper - גדול יותר = מדויק ואיטי יותר.")
