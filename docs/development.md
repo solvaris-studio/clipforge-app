@@ -369,9 +369,11 @@ By default (plain `pytest tests/`, including CI) these run with `--benchmark-dis
 
 ### Dependency Vulnerability Scan
 ```bash
-uv run pip-audit
+uv run pip-audit --ignore-vuln CVE-2026-137940
 ```
 Checks every locked dependency (`uv.lock`) against the PyPI Advisory Database / OSV for known CVEs - catches a vulnerable version landing via a routine `uv sync` before it ships, not just at release time. Runs in CI on every push/PR; a real finding fails the build.
+
+`CVE-2026-137940` is the only exception: it is a crash in Pillow's `ImageMath`, which ClipForge never calls, and no fixed Pillow has been released yet. Remove the flag here, in `ci.yml` and in `.pre-commit-config.yaml` once there is one.
 
 A GitHub Actions workflow (`.github/workflows/ci.yml`) runs tests+coverage, lint, the type check, and the dependency scan automatically on every push/PR.
 

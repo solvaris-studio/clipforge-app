@@ -93,3 +93,22 @@ def test_code_changes_always_run_and_docs_only_changes_do_not():
     assert not _triggers(["docs/history/ROADMAP_2026-10-10.md", "docs/dataviz.md", "docs/web_ui.md"], patterns)
     assert _triggers(["README.md"], patterns) and _triggers(["docs/video_editor.md"], patterns)
     assert _triggers(["AGENTS.md", "src/utils/shared/db.py"], patterns)
+
+
+# 28.12.2026: לפגיעות של Pillow ב-ImageMath אין עדיין גרסה מתוקנת, והיא הפילה את ה-CI לפני שהטסטים רצו. חריגה אחת, מוגדרת בשם
+AUDIT = "uv run pip-audit --ignore-vuln CVE-2026-137940"
+
+
+def test_the_dependency_scan_ignores_only_the_known_pillow_issue():
+    commands = [step.get("run", "") for step in _workflow()["jobs"]["lint"]["steps"]]
+    assert [command for command in commands if "pip-audit" in command] == [AUDIT]
+    with open(os.path.join(ROOT, ".pre-commit-config.yaml"), encoding="utf-8") as f:
+        hooks = [hook for repo in yaml.safe_load(f)["repos"] for hook in repo["hooks"]]
+    assert [hook["entry"] for hook in hooks if hook["id"] == "pip-audit"] == [AUDIT]
+
+
+def test_nothing_calls_the_vulnerable_pillow_module():
+    """החריגה נכונה רק כל עוד הקוד לא משתמש ב-ImageMath."""
+    found = subprocess.run(["git", "-C", ROOT, "grep", "-l", "ImageMath", "--", "src", "my_scripts", "dev"],
+                           capture_output=True, text=True, encoding="utf-8")
+    assert found.returncode == 1 and found.stdout == "", found.stdout + found.stderr

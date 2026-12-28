@@ -57,7 +57,7 @@ repos:
       # סריקת פגיעויות של התלויות הנעולות (אותו דבר כמו ב-CI). דורש רשת; לדחיפה בלי רשת: SKIP=pip-audit git push
       - id: pip-audit
         name: pip-audit (dependency vulnerabilities)
-        entry: uv run pip-audit
+        entry: uv run pip-audit --ignore-vuln CVE-2026-137940  # the same exception as in ci.yml, with the reason
         language: system
         pass_filenames: false
         always_run: true

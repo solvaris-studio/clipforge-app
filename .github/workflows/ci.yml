@@ -83,7 +83,9 @@ jobs:
         run: uv run mypy --platform win32
 
       - name: Dependency vulnerability scan (pip-audit)
-        run: uv run pip-audit
+        # One exception, 28.12.2026: CVE-2026-137940 (Pillow <= 13.0.0, a crash in ImageMath division) has no fixed release yet,
+        # and nothing here calls ImageMath. Remove it once a fixed Pillow is out. tests/infra/test_ci_workflow.py guards both.
+        run: uv run pip-audit --ignore-vuln CVE-2026-137940
 
   unit:
     needs: lint
