@@ -1128,6 +1128,7 @@ from entrypoints.web.run_lifecycle import (  # noqa: E402,F401 - אחרי המצ
     _start_script_run,
     _start_target_runs,
     _start_single_run,
+    _run_backup_loop,
     _run_scheduler_loop,
 )
 
@@ -1222,4 +1223,5 @@ if __name__ == "__main__":
     # גל 8 (item 91): המשימות המתוזמנות (כולל אלה שנוצרו מעורך-העל) רצות גם כשרק
     # ממשק הדפדפן פתוח - עד עכשיו רק ה-GUI השולחני (הקפוא) הפעיל את ה-Scheduler.
     threading.Thread(target=_run_scheduler_loop, daemon=True).start()
+    threading.Thread(target=_run_backup_loop, daemon=True).start()
     uvicorn_server.run(sockets=server_sockets)   # הפורט שכבר תפסנו למעלה - uvicorn לא נקשר שוב

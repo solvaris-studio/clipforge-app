@@ -1305,6 +1305,7 @@ function openSettingsModal() {
   document.getElementById("settingsImportFile").value = "";
   document.getElementById("settingsModalBg").classList.add("show");
   loadBackupList();
+  uiLoadLazy("backup").then(() => loadDailyBackup()).catch((e) => uiToast(e.message, "warn"));   // 38-daily-backup.js
 }
 
 function closeSettingsModal() { document.getElementById("settingsModalBg").classList.remove("show"); }

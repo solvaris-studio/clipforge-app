@@ -8,9 +8,10 @@ import os
 import shutil
 from datetime import datetime
 from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 
-from utils.shared import docs_sections, encrypted_backup
+from utils.shared import auto_backup, docs_sections, encrypted_backup
 from utils.media.clip_stats import get_clips_captured_by_day
 from utils.shared import secrets_vault
 from utils.shared.credential_health import CREDENTIAL_NAMES
@@ -612,6 +613,53 @@ async def api_settings_import(request: Request):
         return JSONResponse({"error": f"הייבוא נכשל: {e}"}, status_code=500)
     W.audit_log.record_action("web", "settings_import", username=request.client.host if request.client else None)
     return {"ok": True}
+
+
+# ---------- 28.12.2026: הגיבוי היומי ושחזור (utils/shared/auto_backup.py) ----------
+@router.get("/api/backup/daily")
+def api_backup_daily():
+    return auto_backup.status(W.DATA_DIR)
+
+
+@router.post("/api/backup/daily/settings")
+async def api_backup_daily_settings(request: Request):
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    payload = await request.json()
+    try:
+        auto_backup.save_settings(payload.get("enabled") is not False, str(payload.get("folder") or ""), W.DATA_DIR)
+    except auto_backup.BackupError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return auto_backup.status(W.DATA_DIR)
+
+
+@router.post("/api/backup/daily/run")
+@W.limiter.limit("5/minute")
+def api_backup_daily_run(request: Request):
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    result = auto_backup.run_now(W.DATA_DIR)
+    if result["ok"] is None:
+        return JSONResponse({"error": "גיבוי כבר רץ עכשיו. נסה שוב בעוד רגע."}, status_code=409)
+    if result["error"]:
+        return JSONResponse({"error": result["error"]}, status_code=500)
+    return auto_backup.status(W.DATA_DIR)
+
+
+@router.post("/api/backup/daily/restore")
+@W.limiter.limit("5/minute")
+async def api_backup_daily_restore(request: Request):
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    if W.worker.is_running:
+        return JSONResponse({"error": "יש ריצה פעילה. חכה שתסתיים ואז שחזר."}, status_code=409)
+    backup_id = str((await request.json()).get("id") or "")
+    try:
+        result = await run_in_threadpool(auto_backup.restore, backup_id, W.DATA_DIR)
+    except auto_backup.BackupError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    W.audit_log.record_action("web", "backup_restore", details=backup_id, username=request.client.host if request.client else None)
+    return result
 
 
 @router.post("/api/backup/create_encrypted")

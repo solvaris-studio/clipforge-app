@@ -2,7 +2,7 @@
 #
 # 23.10.2026 (פריט 19, שלב א' - קוד בלבד, שום קובץ לא זז): כל השמות ב-data/ במקום אחד. עד עכשיו כל מודול הדביק את השם
 # בעצמו על DATA_DIR (ה-DB - 15 פעם, rocket_settings.json - 12). השמות כאן יחסיים ל-data/; כשהקבצים יעברו
-# לתיקיות לפי נושא (שלב ב'), משנים רק כאן - ואת שלושת המקומות שסורקים את data/ כולה: הגיבוי היומי (cogs/scheduler_cog.py),
+# לתיקיות לפי נושא (שלב ב'), משנים רק כאן - ואת שלושת המקומות שסורקים את data/ כולה: הגיבוי היומי (auto_backup.py),
 # הגיבוי המוצפן (encrypted_backup.py) והאבחון (diagnostics.py), שקוראים מכאן מה לדלג עליו ומה לבדוק.
 # כל מודול שומר את הקבוע שלו (DB_PATH וכו'), כי טסטים מחליפים אותו - הערך רק מגיע מכאן.
 # עורך הגרפים מקבל data_dir כפרמטר (טסטים מעבירים תיקייה זמנית), לכן לו השם (DATAVIZ_*), לא נתיב.
@@ -28,6 +28,7 @@ EXPORT_SETTINGS = "export_settings.json"
 ENCODER_SETTINGS = "encoder_settings.json"  # 16.11.2026: מקודד הווידאו (utils/media/encoders.py)
 RECORDING_SETTINGS = "recording_settings.json"  # 16.11.2026: מסך ההקלטה (utils/capture/manager.py)
 REMOTE_ACCESS = "remote_access.json"
+BACKUP_SETTINGS = "backup_settings.json"    # 28.12.2026: הגיבוי היומי (utils/shared/auto_backup.py)
 SCHEDULED_TASKS = "scheduled_tasks.json"
 # --- אבטחה (ב-.gitignore בכל עומק תחת data/) ---
 WEB_TOKEN = "web_app_token.txt"
@@ -40,6 +41,7 @@ BOT_DB = "clipforge_data.db"
 LEGACY_BOT_DB_SHA256 = bytes.fromhex("bb321514e185df7079f5a6cc7d0761cb89ce9c6c3a6c7cf4fb30edf77d9400ef")   # השם עד 1.1.0 (ראו למעלה)
 SCHEDULER_STATE = "scheduler_state.json"
 WAKE_TIMER = "wake_timer.json"
+BACKUP_STATE = "backup_state.json"
 ROCKET_COUNTER = "counter.txt"
 # --- הסטודיו ---
 EDITOR_PROFILES = "video_editor_profiles.json"
@@ -81,9 +83,10 @@ LAYOUT_MARKER = ".data_layout"
 
 # שם בשורש data/ -> התיקייה שלו אחרי ההעברה. logs/, ‏backups/ ו-render.lock נשארים בשורש.
 FOLDERS = {
-    **dict.fromkeys((CONFIG, ROCKET_SETTINGS, EXPORT_SETTINGS, ENCODER_SETTINGS, RECORDING_SETTINGS, REMOTE_ACCESS, SCHEDULED_TASKS), "settings"),
+    **dict.fromkeys((CONFIG, ROCKET_SETTINGS, EXPORT_SETTINGS, ENCODER_SETTINGS, RECORDING_SETTINGS, REMOTE_ACCESS, SCHEDULED_TASKS,
+                     BACKUP_SETTINGS), "settings"),
     **dict.fromkeys((WEB_TOKEN, TLS_CERT, TLS_KEY, PAIRED_DEVICES, CREDENTIAL_ROTATION), "security"),
-    **dict.fromkeys((BOT_DB, SCHEDULER_STATE, WAKE_TIMER, ROCKET_COUNTER), "bot"),
+    **dict.fromkeys((BOT_DB, SCHEDULER_STATE, WAKE_TIMER, BACKUP_STATE, ROCKET_COUNTER), "bot"),
     **dict.fromkeys((EDITOR_PROFILES, EDITOR_PROFILE_META, EDITOR_PROFILE_HISTORY, EDITOR_COUNTER, EDITOR_RUNS, EDITOR_PROJECTS,
                      EDITOR_ASSETS), "studio"),
     **dict.fromkeys((DATAVIZ_EPISODES, DATAVIZ_OVERRIDES, DATAVIZ_HIDDEN, DATAVIZ_TAGS, DATAVIZ_HISTORY, DATAVIZ_SMART, DATAVIZ_TRASH,

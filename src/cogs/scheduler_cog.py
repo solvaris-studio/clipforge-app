@@ -8,16 +8,13 @@
 # רק "מישהו שיריץ אותם" בלי שהמשתמש יזכור לעשות את זה ידנית.
 
 import datetime
-import glob
 import json
 import os
 import shutil
-import sqlite3
 import subprocess
 import sys
 import tempfile
 import time as time_module
-import zipfile
 
 from utils.media.compilation import should_run_recap_today
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
@@ -27,8 +24,7 @@ from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
 
 from discord.ext import commands, tasks
 
-from utils.shared import job_history
-from utils.shared.data_dir import DATA_DIR
+from utils.shared import auto_backup, job_history
 from utils.shared.log_cleanup import purge_old_log_backups
 from utils.shared import data_paths
 
@@ -36,14 +32,6 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 SCRIPTS_DIR = os.path.join(BASE_DIR, "my_scripts")
 SETTINGS_PATH = data_paths.path(data_paths.ROCKET_SETTINGS)
 SCHEDULER_STATE_PATH = data_paths.path(data_paths.SCHEDULER_STATE)
-DB_PATH = data_paths.path(data_paths.BOT_DB)
-BACKUPS_DIR = data_paths.path(data_paths.BACKUPS)
-DB_BACKUPS_TO_KEEP = 7
-DATA_SNAPSHOTS_TO_KEEP = 7
-# מוחרגים מגיבוי ה-zip הכללי: backups/logs (רקורסיה על הגיבויים עצמם / קבצי לוג
-# שאינם קריטיים לשחזור מצב), ו-render.lock (מנעול ריצה זמני - ראו utils/shared/render_lock.py)
-_DATA_BACKUP_EXCLUDE_DIRNAMES = data_paths.BACKUP_SKIP_DIRS      # לפי שם, בכל עומק (utils/shared/data_paths.py)
-_DATA_BACKUP_EXCLUDE_FILENAMES = data_paths.BACKUP_SKIP_FILES
 
 # שעה שקטה - מחוץ לשעות עבודה טיפוסיות. 30.10.2026: בשעון המקומי של המחשב - discord.py מתייחס לשעה בלי אזור זמן כ-UTC,
 # כך שבאמריקה התחזוקה רצה בערב. ההיסט נקבע בהפעלת הבוט (מעבר שעון קיץ נכנס בהפעלה הבאה)
@@ -180,72 +168,6 @@ def _run_canary_render():
         return status == "success", tail
 
 
-# גיבויים יומיים בשם <שם ה-DB>_<תאריך>.db. גיבויים בשם הקודם (לפני 30.10.2026) נשארים ולא נמחקים בסבב
-_DB_BACKUP_STEM = os.path.splitext(data_paths.BOT_DB)[0]
-
-
-def _backup_database():
-    """גיבוי בטוח של ה-DB המשותף (data_paths.BOT_DB) דרך ה-Backup API המובנה של sqlite3 (לא סתם
-    העתקת קובץ - ככה גם קובץ שנפתח כרגע לכתיבה מגובה בעקביות, בלי לסכן קובץ חצי-כתוב).
-    utils/shared/backup_sync.py הקיים מגבה רק את תיקיית ה-exports (מדיה) - את ה-DB עצמו
-    (היסטוריית ריצות, פידי RSS, מעקב Steam) לא גיבה עד כה אף מנגנון.
-    מחזיר (success, error_message) - כדי שהקורא יוכל להתריע לבעל הבוט על כישלון
-    במקום רק להדפיס ללוג (ראו _notify_owner)."""
-    if not os.path.exists(DB_PATH):
-        return True, None
-    try:
-        os.makedirs(BACKUPS_DIR, exist_ok=True)
-        dest_path = os.path.join(BACKUPS_DIR, f"{_DB_BACKUP_STEM}_{datetime.date.today().isoformat()}.db")
-        src_conn = sqlite3.connect(DB_PATH)
-        dest_conn = sqlite3.connect(dest_path)
-        with dest_conn:
-            src_conn.backup(dest_conn)
-        src_conn.close()
-        dest_conn.close()
-
-        old_backups = sorted(glob.glob(os.path.join(glob.escape(BACKUPS_DIR), f"{_DB_BACKUP_STEM}_*.db")))
-        for old_path in old_backups[:-DB_BACKUPS_TO_KEEP]:
-            try:
-                os.remove(old_path)
-            except Exception:
-                pass
-        return True, None
-    except Exception as e:
-        print(f"[scheduler] גיבוי בסיס הנתונים נכשל: {e}")
-        return False, str(e)
-
-
-def _backup_data_directory():
-    """מגבה zip של כל תיקיית data/ (הגדרות, מונים, מצב תזמון וכו') - לא רק ה-DB
-    (שכבר מגובה בנפרד ב-_backup_database, ולכן מוחרג כאן כדי לא לכפול). לפני
-    התוספת הזו רק ה-DB היה מגובה אוטומטית - קובצי הגדרות/מצב אחרים היו אובדים
-    לגמרי בתקלת דיסק. מחזיר (success, error_message) כמו _backup_database."""
-    if not os.path.isdir(DATA_DIR):
-        return True, None
-    try:
-        os.makedirs(BACKUPS_DIR, exist_ok=True)
-        dest_path = os.path.join(BACKUPS_DIR, f"data_snapshot_{datetime.date.today().isoformat()}.zip")
-        with zipfile.ZipFile(dest_path, "w", zipfile.ZIP_DEFLATED) as zf:
-            for root, dirs, files in os.walk(DATA_DIR):
-                dirs[:] = [d for d in dirs if d not in _DATA_BACKUP_EXCLUDE_DIRNAMES]
-                for filename in files:
-                    if filename in _DATA_BACKUP_EXCLUDE_FILENAMES:
-                        continue
-                    full_path = os.path.join(root, filename)
-                    zf.write(full_path, os.path.relpath(full_path, DATA_DIR))
-
-        old_snapshots = sorted(glob.glob(os.path.join(glob.escape(BACKUPS_DIR), "data_snapshot_*.zip")))
-        for old_path in old_snapshots[:-DATA_SNAPSHOTS_TO_KEEP]:
-            try:
-                os.remove(old_path)
-            except Exception:
-                pass
-        return True, None
-    except Exception as e:
-        print(f"[scheduler] גיבוי תיקיית data/ נכשל: {e}")
-        return False, str(e)
-
-
 async def _notify_owner(bot, message):
     """שולח הודעה פרטית (DM) לבעל הבוט - כדי שכישלון בתחזוקה אוטומטית (גיבוי/ניקוי/
     ריקאפ) לא יישאר "שקט" (רק שורה בלוג שאף אחד לא בהכרח קורא) אלא יגיע בפועל
@@ -320,23 +242,13 @@ class SchedulerCog(commands.Cog):
         # שלבי daily_maintenance.
         await self._maybe_run_canary_render(state, today_str)
 
-        # 0. גיבוי בסיס הנתונים - כל יום, תמיד (לא תלוי בהגדרות המשתמש)
-        if state.get("last_db_backup_date") != today_str:
-            backup_ok, backup_error = await self.bot.loop.run_in_executor(None, _backup_database)
-            state["last_db_backup_date"] = today_str
-            _save_scheduler_state(state)
-            if backup_ok:
-                print("[scheduler] גיבוי בסיס הנתונים הושלם.")
-            else:
-                print(f"[scheduler] גיבוי בסיס הנתונים נכשל: {backup_error}")
-                await _notify_owner(self.bot, f"⚠️ **גיבוי בסיס הנתונים האוטומטי נכשל** ({today_str})\n```\n{backup_error}\n```")
-
-            data_backup_ok, data_backup_error = await self.bot.loop.run_in_executor(None, _backup_data_directory)
-            if data_backup_ok:
-                print("[scheduler] גיבוי תיקיית data/ הושלם.")
-            else:
-                print(f"[scheduler] גיבוי תיקיית data/ נכשל: {data_backup_error}")
-                await _notify_owner(self.bot, f"⚠️ **גיבוי תיקיית data/ האוטומטי נכשל** ({today_str})\n```\n{data_backup_error}\n```")
+        # 0. הגיבוי היומי (utils/shared/auto_backup.py). כשהסטודיו כבר גיבה היום - אין מה לעשות
+        result = await self.bot.loop.run_in_executor(None, auto_backup.run_if_due)
+        if result and result["ok"]:
+            print("[scheduler] הגיבוי היומי הושלם.")
+        elif result and result["error"]:
+            print(f"[scheduler] הגיבוי היומי נכשל: {result['error']}")
+            await _notify_owner(self.bot, f"⚠️ **הגיבוי היומי נכשל** ({today_str})\n```\n{result['error']}\n```")
 
         # 0.5. ניקוי גיבויי-לוג ישנים (item 26) - כל יום, תמיד. utils/shared/logging_setup.py
         # כבר מגביל כל קובץ לוג בודד לפי גודל (RotatingFileHandler); זו הגנה

@@ -111,9 +111,10 @@ def test_diagnostics_check_known_files_in_a_subfolder(tmp_path, monkeypatch):
 
 
 def test_the_daily_backup_skips_by_name_from_here():
-    from cogs import scheduler_cog
-    assert scheduler_cog._DATA_BACKUP_EXCLUDE_DIRNAMES == data_paths.BACKUP_SKIP_DIRS == {"backups", "logs", "install_files"}   # 2.0.1: העותקים של קובצי החיבור (סודות) לא נכנסים לגיבוי
-    assert scheduler_cog._DATA_BACKUP_EXCLUDE_FILENAMES == data_paths.BACKUP_SKIP_FILES == {"clipforge_data.db", "render.lock"}
+    from utils.shared import auto_backup   # 28.12.2026: הגיבוי עבר לשם מ-cogs/scheduler_cog.py
+    assert auto_backup._SKIP_DIRS >= data_paths.BACKUP_SKIP_DIRS == {"backups", "logs", "install_files"}   # 2.0.1: העותקים של קובצי החיבור (סודות) לא נכנסים לגיבוי
+    assert data_paths.BACKUP_SKIP_FILES == {"clipforge_data.db", "render.lock"}
+    assert not any(auto_backup._wanted(name) for name in data_paths.BACKUP_SKIP_FILES)
 
 
 # --- 24.10.2026 (שלב ג'): המבנה לפי נושא, רק אחרי ש-dev/migrate_data_layout.py --apply כתב את הסימן ---

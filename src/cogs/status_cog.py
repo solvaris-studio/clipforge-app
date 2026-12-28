@@ -16,6 +16,7 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 
+from utils.shared import auto_backup
 from utils.shared.health_status import format_duration
 from utils.shared.job_history import get_average_render_durations
 from utils.shared.render_lock import get_status as get_render_lock_status
@@ -94,7 +95,7 @@ class StatusCog(commands.Cog):
         embed.add_field(name="🐳 Docker", value=docker_status, inline=False)
 
         maintenance_lines = [
-            f"גיבוי DB אחרון: {scheduler_state.get('last_db_backup_date', 'טרם בוצע')}",
+            f"גיבוי אחרון: {(auto_backup.last_ok() or scheduler_state.get('last_db_backup_date', 'טרם בוצע'))[:10]}",
             f"ניקוי מקורות אחרון: {scheduler_state.get('last_cleanup_date', 'טרם בוצע')}",
             f"ריקאפ שבועי אחרון: {scheduler_state.get('last_weekly_recap_date', 'טרם בוצע')}",
             f"ניקוי גיבויי-לוג אחרון: {scheduler_state.get('last_log_cleanup_date', 'טרם בוצע')}",

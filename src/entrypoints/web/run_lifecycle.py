@@ -290,6 +290,20 @@ def _start_single_run(script_path, folder, payload, client_host, record_profile_
     return {"ok": True, "run_id": run_id}
 
 
+def _run_backup_loop(first_wait=60, interval_seconds=600):
+    """28.12.2026: הגיבוי היומי, גם בלי הבוט. thread משלו - zip של data/ גדולה לא מעכב משימות מתוזמנות."""
+    from utils.shared import auto_backup
+    time.sleep(first_wait)
+    while True:
+        try:
+            result = auto_backup.run_if_due()
+            if result and result["error"]:
+                W.worker.log_queue.put((f"⚠️ הגיבוי היומי נכשל: {result['error']}\n", "red"))
+        except Exception as e:   # לא הורג את הלולאה
+            W.worker.log_queue.put((f"⚠️ הגיבוי היומי נכשל: {e}\n", "red"))
+        time.sleep(interval_seconds)
+
+
 def _run_scheduler_loop(interval_seconds=30):
     """בודק משימות מתוזמנות שהגיע זמנן (utils/bot/scheduler.py - אותה לוגיקה כמו ב-GUI)."""
     from utils.bot.scheduler import check_and_run_due_tasks

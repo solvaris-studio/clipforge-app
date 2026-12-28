@@ -75,6 +75,8 @@ LAZY_JS: Dict[str, Tuple[str, ...]] = {
     "phone": ("js/36-phone-screen.js",),
     # 16.11.2026 (2.0): מסך "🔴 הקלטה" - replay, הקלטה, קונסולות ו-OBS (גם ה-HTML שלו, lazy-html:recording)
     "recording": ("js/37-recording-screen.js",),
+    # 28.12.2026 (2.5): הגיבוי היומי והשחזור בחלון ההגדרות (openSettingsModal)
+    "backup": ("js/38-daily-backup.js",),
     # 24.10.2026: תוספות לסטודיו מסיור השימושיות (בחירת תיקייה ועוד) - נטען כשהסטודיו נפתח (setVeFocus), כדי לא להגדיל את הראשי
     "studio_more": ("js/89-studio-more.js",),
 }
