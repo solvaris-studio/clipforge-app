@@ -320,11 +320,11 @@ The result lands in `dist/Launcher/`, and the build script also copies the proje
 ```bash
 uv run pytest tests/
 ```
-With a coverage report (`utils/`, `cogs/`, `my_scripts/` only - `gui_manager.pyw`/`ui/*` are interactive Tkinter code that never runs under pytest, so including them would just show a permanent, meaningless 0%):
+With a coverage report (`utils/`, `cogs/`, `dataviz/`, `entrypoints/web/`, `my_scripts/` only - `gui_manager.pyw`/`ui/*` are interactive Tkinter code that never runs under pytest, so including them would just show a permanent, meaningless 0%):
 ```bash
 uv run pytest tests/ --cov --cov-report=term-missing
 ```
-CI (and this command locally) fails if coverage drops below 55% (`[tool.coverage.report] fail_under` in `pyproject.toml`) - a floor meant to catch an actual regression (new code shipped with no tests), not a hard target; raise it as real coverage grows rather than leaving it stale.
+CI (and this command locally) fails if coverage drops below 80% (`[tool.coverage.report] fail_under` in `pyproject.toml`) - a floor meant to catch an actual regression (new code shipped with no tests), not a hard target; raise it as real coverage grows rather than leaving it stale.
 
 Faster, the way CI runs them (wave 23) - everything except the real-browser tests in parallel, then the browser tests:
 ```bash

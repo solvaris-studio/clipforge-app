@@ -103,7 +103,7 @@ faulthandler_timeout = 120
 # הם קוד tkinter אינטראקטיבי שלא רץ בכלל תחת pytest (ולכן תמיד יראה 0% ומזהם
 # את המספר הכולל בלי לשקף שום דבר אמיתי) - ראו item 1 (E2E test) לכיסוי בפועל
 # של pipeline מלא, שזה עדיין לא מכסה GUI אינטראקטיבי.
-source = ["src/utils", "src/cogs", "src/dataviz", "my_scripts"]
+source = ["src/utils", "src/cogs", "src/dataviz", "src/entrypoints/web", "my_scripts"]
 data_file = ".cache/.coverage"
 omit = ["*/__pycache__/*"]
 
@@ -114,11 +114,11 @@ exclude_lines = [
     "pragma: no cover",
     "if __name__ == .__main__.:",
 ]
-# 55% - כמה נקודות מתחת לרמה הנוכחית (60%, אחרי הרחבת הכיסוי בפריטים 1-2 של
-# סבב השדרוגים) - סף שאמור לתפוס נסיגה אמיתית (PR שמוסיף קוד בלי טסטים),
+# 80% - שבע נקודות מתחת למדידה של 28.12.2026 (87%, כולל src/entrypoints/web). המרווח הוא
+# לבדיקות שמדלגות במכונה בלי כרטיס מסך. סף שאמור לתפוס נסיגה אמיתית (PR שמוסיף קוד בלי טסטים),
 # לא לגרום ל-CI אדום על תנודה קטנה. יש להעלות את הסף בהדרגה ככל שהכיסוי גדל,
 # לא רק פעם אחת ולשכוח.
-fail_under = 55
+fail_under = 80
 
 [tool.mypy]
 # מוגבל בכוונה למודולי utils/ "טהורים" (בלי תלות ב-discord.py/customtkinter/
