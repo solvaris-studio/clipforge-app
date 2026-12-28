@@ -181,9 +181,10 @@ def test_run_writes_sanitized_layers_file_and_passes_path(tmp_path, monkeypatch)
 @needs_ffmpeg
 def test_detect_highlights_endpoint_finds_loud_bursts(tmp_path):
     clip = tmp_path / "match.mp4"
-    # 30 שניות שקטות עם שני פיצוצי-עוצמה (ב-8s וב-22s)
+    # 30 שניות שקטות עם שני פיצוצי-עוצמה (ב-8s וב-22s). קצרים: פיצוץ ארוך מעלה את הממוצע, ובחצי שנייה השיא היה 0.03dB
+    # מעל הסף - ומקודד ה-AAC של FFmpeg 9.1 הפיל אותו מתחתיו
     _ffmpeg("-f", "lavfi", "-i", "testsrc=duration=30:size=160x90:rate=5",
-            "-f", "lavfi", "-i", "aevalsrc='0.01*sin(2*PI*220*t)+if(between(t,8,8.5)+between(t,22,22.5),0.9*sin(2*PI*880*t),0)':d=30",
+            "-f", "lavfi", "-i", "aevalsrc='0.01*sin(2*PI*220*t)+if(between(t,8,8.3)+between(t,22,22.3),0.9*sin(2*PI*880*t),0)':d=30",
             "-c:a", "aac", "-shortest", "-pix_fmt", "yuv420p", str(clip))
     data = client.post("/api/video_editor/detect_highlights", json={"folder": str(tmp_path), "file": "match.mp4", "before": 3, "after": 2, "min_gap": 5}).json()
     assert data["file"] == "match.mp4" and len(data["peaks"]) == 2

@@ -57,9 +57,9 @@ REQUIRED_ENCODERS = ("libx264",)
 REQUIRED_FILTERS = ("vidstabdetect", "vidstabtransform", "zscale", "drawtext")
 # 30.10.2026: ברירת המחדל של --ffmpeg - אותו build ש-.github/workflows/release.yml מוריד ובודק (gyan essentials, ‏GPLv3).
 # CLIPFORGE_FFMPEG גובר; אחרת media/tools/ffmpeg/<FFMPEG_DIR>/<FFMPEG_ZIP> (או media/ffmpeg/...) בתיקיית הריפו או באחת שמעליה
-FFMPEG_ZIP = "ffmpeg-9.0.2-essentials_build.zip"
-FFMPEG_DIR = "9.0.2-essentials"
-FFMPEG_SHA256 = "60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba"
+FFMPEG_ZIP = "ffmpeg-9.1-essentials_build.zip"
+FFMPEG_DIR = "9.1-essentials"
+FFMPEG_SHA256 = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
 SHA256SUMS = "SHA256SUMS.txt"
 
 
