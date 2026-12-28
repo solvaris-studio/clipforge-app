@@ -9,7 +9,7 @@ import threading
 
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from entrypoints import web_app as W
 
@@ -109,6 +109,39 @@ def api_recording_devices(refresh: int = 0):
     if refresh:
         get_manager().forget_measurements()
     return dv.as_dicts(dv.list_devices(W.get_ffmpeg_exe(), creationflags=W.NO_WINDOW_FLAGS))
+
+
+@router.get("/api/recording/screens")
+def api_recording_screens():
+    """The screens that can be recorded, with their size (utils/capture/screens.py)."""
+    from utils.capture import screens
+    return {"screens": screens.list_screens()}
+
+
+@router.get("/api/recording/screens/{index}/picture")
+def api_recording_screen_picture(index: int, request: Request):
+    """A small picture of the screen, to choose it by sight. Only for the PC itself: a paired phone does not get to see the desktop."""
+    if not W._is_local_computer(request):
+        return JSONResponse({"error": "התמונה זמינה רק במחשב עצמו"}, status_code=403)
+    from utils.capture import screens
+    data = screens.picture(W.get_ffmpeg_exe(), index, W.NO_WINDOW_FLAGS) if 0 <= index <= 8 else None
+    if data is None:
+        return JSONResponse({"error": "המסך לא נפתח"}, status_code=404)
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.post("/api/recording/mic_level")
+async def api_recording_mic_level(request: Request):
+    """The live level of one microphone, a dB value per line, until the page closes the request (utils/capture/mic_level.py)."""
+    from utils.capture import mic_level
+    name = str((await _body(request)).get("mic") or "")
+    if not W._is_same_origin(request) or not W._is_local_computer(request):
+        return JSONResponse({"error": "הבדיקה זמינה רק במחשב עצמו"}, status_code=403)
+    try:
+        cmd = mic_level.command(W.get_ffmpeg_exe(), name)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return StreamingResponse(mic_level.levels(cmd, W.NO_WINDOW_FLAGS), media_type="text/plain", headers={"Cache-Control": "no-store"})
 
 
 @router.post("/api/recording/settings")

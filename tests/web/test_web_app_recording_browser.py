@@ -35,12 +35,15 @@ FAKE = """() => {
     if (u === '/api/recording/settings') return json({settings, loopback: true, consoles, obs_password: false});
     if (u === '/api/recording/devices') return json(devices);
     if (u === '/api/recording/status') return json(status());
+    if (u === '/api/recording/screens') return json({screens: [{index: 0, primary: true, width: 2560, height: 1440, hz: 165}, {index: 1, primary: false, width: 1920, height: 1080, hz: 60}]});
     return realFetch(url, options);
   };
 }"""
 
 
+# התמונות של המסכים הן <img> ולא fetch, ולכן נחסמות כאן: בדיקה לא מצלמת את שולחן העבודה האמיתי
 def _open(page):
+    page.context.route("**/api/recording/screens/*/picture", lambda route: route.fulfill(status=404, body=""))
     page.evaluate("() => closeVeEditor()")
     page.evaluate(FAKE)
     page.evaluate("() => switchTab('recording')")
@@ -65,18 +68,20 @@ def test_a_console_capture_card_setup_is_shown_and_replay_runs(editor_page):
 def test_settings_are_saved_from_the_form(editor_page):
     page = editor_page
     _open(page)
-    page.select_option("#recSource", "screen")
+    page.click(".rec-source >> nth=1")
     assert page.is_visible("#recScreenFields") and page.is_hidden("#recDeviceFields")
+    page.click("#recAdvanced > summary")
     page.fill("#recFps", "30")
-    page.evaluate("() => saveRecSettings()")
-    page.wait_for_function("() => window.__posts.some((p) => p[0] === '/api/recording/settings')")
-    sent = next(p[1] for p in page.evaluate("() => window.__posts") if p[0] == "/api/recording/settings")
-    assert sent["source"] == "screen" and sent["fps"] == 30 and sent["console"] == "ps5"
+    page.press("#recFps", "Tab")                                                  # 2.5: נשמר לבד, בלי כפתור "שמור"
+    page.wait_for_function("() => window.__posts.some((p) => p[0] === '/api/recording/settings' && p[1].fps === 30)")
+    sent = page.evaluate("() => window.__posts.at(-1)[1]")
+    assert sent["source"] == "screen" and sent["screen_index"] == 1 and sent["console"] == "ps5"
 
 
 def test_obs_engine_shows_the_scenes_section(editor_page):
     page = editor_page
     _open(page)
+    page.click("#recAdvanced > summary")
     page.select_option("#recEngine", "obs")
     assert page.is_visible("#recObsSection") and page.is_hidden("#recFfmpegFields")
 
@@ -85,6 +90,7 @@ def test_the_obs_password_is_saved_from_the_screen_and_the_field_is_cleared(edit
     """18.11.2026: שדה לסיסמת ה-WebSocket של OBS. אחרי השמירה השדה מתרוקן, והמסך אומר רק שיש סיסמה שמורה."""
     page = editor_page
     _open(page)
+    page.click("#recAdvanced > summary")
     page.select_option("#recEngine", "obs")
     assert page.get_attribute("#recObsPassword", "type") == "password"
     assert page.inner_text("#recObsPasswordState") == "עדיין לא נשמרה סיסמה"
@@ -101,6 +107,7 @@ def test_saving_before_the_device_lists_arrive_keeps_the_saved_devices(editor_pa
     page = editor_page
     page.evaluate("() => closeVeEditor()")
     page.evaluate(FAKE)
+    page.context.route("**/api/recording/screens/*/picture", lambda route: route.fulfill(status=404, body=""))
     page.evaluate("""() => {
       const inner = window.fetch;
       window.fetch = (url, options) => String(url) === '/api/recording/devices' ? new Promise(() => {}) : inner(url, options);
@@ -134,11 +141,13 @@ def test_the_buttons_are_off_while_an_action_runs(editor_page):
     assert page.evaluate("() => window.__starts") == 1
 
 
-def test_choosing_obs_before_saving_asks_to_save(editor_page):
+def test_choosing_obs_is_saved_and_connects(editor_page):
     page = editor_page
     _open(page)
+    page.click("#recAdvanced > summary")
     page.select_option("#recEngine", "obs")
-    assert "שמור את ההגדרות" in page.inner_text("#recScenes")
+    page.wait_for_function("() => window.__posts.some((p) => p[0] === '/api/recording/settings' && p[1].engine === 'obs')")
+    page.wait_for_function("() => document.getElementById('recScenes').textContent.trim().length > 0")
 
 
 def test_a_moment_can_be_marked_only_while_recording(editor_page):
@@ -158,3 +167,76 @@ def test_the_check_before_recording_says_what_to_fix(editor_page):
     page.wait_for_selector(".rec-check.warn")
     assert page.locator(".rec-check").count() == 2 and "לא מושתק" in page.inner_text(".rec-check.warn")
     assert page.is_enabled("#recCheck")
+
+
+# --- 29.12.2026 (2.5): המקור מתמונות, מקש בלחיצה, ומד עוצמה ---
+
+def test_screens_are_chosen_by_name_and_size(editor_page):
+    page = editor_page
+    _open(page)
+    page.wait_for_function("() => document.querySelectorAll('.rec-source').length === 3")
+    cards = page.eval_on_selector_all(".rec-source", "els => els.map(e => [e.querySelector('b').textContent, e.lastChild.textContent, e.getAttribute('aria-checked')])")
+    assert cards == [["המסך הראשי", "2560×1440, 165 הרץ", "false"], ["מסך 2", "1920×1080, 60 הרץ", "false"], ["קונסולה", "HD60 X", "true"]]
+    page.click(".rec-source >> nth=0")
+    page.keyboard.press("ArrowDown")
+    assert page.evaluate("() => [document.activeElement.querySelector('b').textContent, _readRecForm().source, _readRecForm().screen_index]") == ["מסך 2", "screen", 1]
+
+
+def test_a_hotkey_is_set_by_pressing_it(editor_page):
+    page = editor_page
+    _open(page)
+    page.click("#recHotkeyMark")
+    page.keyboard.press("m")                                       # בלי Ctrl / Alt / Shift - היה מופעל בזמן הקלדה
+    assert page.input_value("#recHotkeyMark") == "ctrl+alt+m" and "Ctrl" in page.inner_text("#recKeyNote")
+    page.keyboard.press("Control+Alt+s")                           # תפוס: שמירת קליפ
+    assert page.input_value("#recHotkeyMark") == "ctrl+alt+m" and "בשימוש" in page.inner_text("#recKeyNote")
+    page.keyboard.press("Control+Shift+F9")
+    assert page.input_value("#recHotkeyMark") == "ctrl+shift+f9"
+    page.wait_for_function("() => window.__posts.some((p) => p[1].hotkey_mark_moment === 'ctrl+shift+f9')")
+
+
+def test_the_microphone_meter_follows_the_stream_and_stops(editor_page):
+    page = editor_page
+    _open(page)
+    page.click("#recMeterBtn")
+    assert "בחר מיקרופון" in page.inner_text("#recMeterNote")
+    page.evaluate("""() => { const inner = window.fetch;
+      window.fetch = (url, options = {}) => {
+        if (!String(url).endsWith('/mic_level')) return inner(url, options);
+        window.__mic = JSON.parse(options.body).mic;
+        const body = new ReadableStream({start(c) { window.__push = (text) => c.enqueue(new TextEncoder().encode(text)); options.signal.addEventListener('abort', () => { window.__closed = true; c.error(new DOMException('', 'AbortError')); }); }});
+        return Promise.resolve(new Response(body));
+      }; }""")
+    page.select_option("#recMic", "Mic")
+    page.click("#recMeterBtn")
+    page.evaluate("() => window.__push('-90\\n-20\\n')")
+    page.wait_for_function("() => document.getElementById('recMeter').getAttribute('aria-valuenow') === '-20'")
+    assert page.evaluate("() => window.__mic") == "Mic" and page.inner_text("#recMeterNote") == "העוצמה טובה."
+    page.evaluate("() => window.__push('-1\\n')")
+    page.wait_for_function("() => document.getElementById('recMeter').dataset.state === 'loud'")
+    page.click("#recMeterBtn")
+    page.wait_for_function("() => window.__closed && document.getElementById('recMeter').hidden")
+
+
+def test_settings_are_locked_while_recording_and_the_last_clip_is_offered(editor_page):
+    page = editor_page
+    _open(page)
+    page.evaluate("() => _renderRecStatus({recording: true, replay: false, last_saved: 'C:\\\\clips\\\\My clip.mp4'})")
+    assert page.evaluate("() => document.getElementById('recForm').inert") and page.is_visible("#recLocked")
+    assert page.is_visible("#recRecordStop") and page.is_hidden("#recRecordStart")
+    assert page.inner_text("#recLastName") == "My clip.mp4"
+    page.evaluate("() => _renderRecStatus({recording: false, replay: false, last_saved: null})")
+    assert not page.evaluate("() => document.getElementById('recForm').inert") and page.is_hidden("#recLast")
+
+
+@pytest.mark.parametrize("width", [1440, 900, 390])
+def test_the_recording_screen_fits_and_has_no_hebrew_in_english(editor_page, width):
+    from tests.web.test_web_app_english_screens_browser import HEBREW_SHOWN, _english
+    page = editor_page
+    page.set_viewport_size({"width": width, "height": 900})
+    _english(page)
+    _open(page)
+    page.evaluate("() => { document.getElementById('recAdvanced').open = true; _renderRecStatus({recording: false, replay: true, replay_buffered_seconds: 5, hotkeys: true, last_saved: 'C:/a/b.mp4'}); }")
+    shown = [text for text in page.evaluate(HEBREW_SHOWN) if text not in ("כבה HDCP", "בעגינה")]   # ההערות של הקונסולות מזויפות בעברית
+    assert shown == []
+    assert page.evaluate("() => document.querySelector('.rec-screen').scrollWidth <= document.querySelector('.rec-screen').clientWidth")

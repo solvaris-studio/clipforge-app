@@ -159,3 +159,36 @@ def test_a_moment_is_marked_only_while_recording(manager):
 def test_the_check_before_recording(manager):
     assert client.post("/api/recording/check").json()["checks"][0]["id"] == "disk"
     assert client.post("/api/recording/check", headers={"Origin": "http://evil.example"}).status_code == 403
+
+
+# --- 29.12.2026 (2.5): רשימת המסכים, תמונה של מסך ומד העוצמה ---
+
+def test_the_screen_picture_is_only_for_the_pc_itself(monkeypatch):
+    from entrypoints import web_app
+    from utils.capture import screens
+    monkeypatch.setattr(screens, "list_screens", lambda: [{"index": 0, "primary": True, "width": 1920, "height": 1080, "hz": 60}])
+    monkeypatch.setattr(screens, "picture", lambda _exe, index, _flags: b"jpeg" if index == 0 else None)
+    assert client.get("/api/recording/screens").json()["screens"][0]["width"] == 1920
+    monkeypatch.setattr(web_app, "_is_local_computer", lambda _request: True)
+    assert client.get("/api/recording/screens/0/picture").content == b"jpeg"
+    assert client.get("/api/recording/screens/1/picture").status_code == 404
+    monkeypatch.setattr(web_app, "_is_local_computer", lambda _request: False)          # טלפון מצומד
+    assert client.get("/api/recording/screens/0/picture").status_code == 403
+    assert client.post("/api/recording/mic_level", json={"mic": "Mic"}).status_code == 403
+
+
+def test_the_mic_level_is_streamed_and_checked(monkeypatch):
+    from entrypoints import web_app
+    from utils.capture import mic_level
+
+    async def two_levels(cmd, _flags):
+        assert "audio=Mic" in cmd
+        yield b"-40\n"
+        yield b"-12\n"
+
+    monkeypatch.setattr(web_app, "_is_local_computer", lambda _request: True)
+    monkeypatch.setattr(mic_level, "levels", two_levels)
+    assert client.post("/api/recording/mic_level", json={"mic": "Mic"}).text == "-40\n-12\n"
+    assert client.post("/api/recording/mic_level", json={"mic": ""}).status_code == 400
+    assert client.post("/api/recording/mic_level", json={"mic": "Mic:video=Cam"}).status_code == 400
+    assert client.post("/api/recording/mic_level", json={"mic": "Mic"}, headers={"Origin": "https://evil.example"}).status_code == 403
