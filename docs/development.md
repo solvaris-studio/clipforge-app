@@ -371,11 +371,11 @@ By default (plain `pytest tests/`, including CI) these run with `--benchmark-dis
 ```bash
 uv run pip-audit --ignore-vuln CVE-2026-137940
 ```
-Checks every locked dependency (`uv.lock`) against the PyPI Advisory Database / OSV for known CVEs - catches a vulnerable version landing via a routine `uv sync` before it ships, not just at release time. Runs in CI on every push/PR; a real finding fails the build.
+Checks every locked dependency (`uv.lock`) against the PyPI Advisory Database / OSV for known CVEs - catches a vulnerable version landing via a routine `uv sync` before it ships, not just at release time. Runs in its own workflow (`.github/workflows/audit.yml`): every week, by hand, and on a pull request that changes the dependencies. It is not part of `ci.yml`, so a vulnerability published today does not stop the tests of an unrelated change.
 
-`CVE-2026-137940` is the only exception: it is a crash in Pillow's `ImageMath`, which ClipForge never calls, and no fixed Pillow has been released yet. Remove the flag here, in `ci.yml` and in `.pre-commit-config.yaml` once there is one.
+`CVE-2026-137940` is the only exception: it is a crash in Pillow's `ImageMath`, which ClipForge never calls, and no fixed Pillow has been released yet. Remove the flag here, in `audit.yml` and in `.pre-commit-config.yaml` once there is one.
 
-A GitHub Actions workflow (`.github/workflows/ci.yml`) runs tests+coverage, lint, the type check, and the dependency scan automatically on every push/PR.
+A GitHub Actions workflow (`.github/workflows/ci.yml`) runs tests+coverage, lint and the type check automatically on every push/PR.
 
 ### Roadmap
 The roadmap is kept outside the repository; [CHANGELOG.md](../CHANGELOG.md) records what shipped in each version.
@@ -433,7 +433,8 @@ download was built by this repository's workflow from its tag.
 ### CI and security workflows
 | Workflow | Runs on | What it does |
 |---|---|---|
-| `ci.yml` | every PR; pushes to `main` (public repository); `workflow_dispatch` | lint (`ruff`, `mypy`, `pip-audit`) and the unit tests on `windows-latest`; the Tk and browser tests on PRs and by hand |
+| `ci.yml` | every PR; pushes to `main` (public repository); `workflow_dispatch` | lint (`ruff`, `mypy`) and the unit tests on `windows-latest`; the Tk and browser tests on PRs and by hand. A documentation-only PR skips them (`dev/ci_changes.py`). The last job, `ci-ok`, always runs and sums up the rest: it is the one check to require before a merge |
+| `audit.yml` | weekly; PRs that change `uv.lock` or `pyproject.toml`; `workflow_dispatch` | `pip-audit` on the locked dependencies |
 | `release.yml` | a `v*` tag | builds the portable zip, attests it, and creates the Release |
 | `codeql.yml` | PRs, pushes to `main`, weekly | CodeQL for Python and JavaScript - public repository only. `.github/codeql/codeql-config.yml` leaves out two queries that flag what a local, single-user app does by design (opening the owner's files, showing the owner an error), and says why |
 | `scorecard.yml` | pushes to `main`, branch-protection changes, weekly | OpenSSF Scorecard, published and uploaded to code scanning - public repository only |

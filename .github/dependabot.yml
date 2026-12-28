@@ -1,0 +1,21 @@
+# 28.12.2026 (2.5): one grouped pull request a month for the Python packages and one for the GitHub Actions.
+# Security updates still arrive on their own, as soon as they are published.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      python:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns: ["*"]

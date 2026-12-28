@@ -14,6 +14,8 @@ name: CI
 #  - lint על ubuntu-latest (נספר פי 1). mypy עם --platform win32, כדי שיבדוק כמו ב-Windows (subprocess.CREATE_NO_WINDOW
 #    וכו'); ruff ו-py_compile לא תלויים במערכת.
 #  - unit, tk ו-browser (Windows, פי 2) רק ב-PR אל master וב-workflow_dispatch; ב-push ל-master - רק lint.
+# בדיקת חובה (28.12.2026, 2.5): ב-PR אין מסנן paths, כי בדיקת חובה שלא מתחילה חוסמת את המיזוג לתמיד. ה-job changes מחליט
+# (dev/ci_changes.py) אם יש קוד לבדוק, ו-ci-ok תמיד רץ ומסכם: הוא הבדיקה היחידה שצריך לדרוש בהגדרות הענף.
 #  - הם מחכים ל-lint (needs): שגיאת lint לא משלמת על שלושה runners של Windows.
 #
 # הריפו הציבורי (30.10.2026, אותו קובץ מגיע אליו בייצוא): ב-runner ציבורי אין חיוב, אז שם unit רץ גם על push ל-main
@@ -30,12 +32,6 @@ on:
       - "docs/video_editor.md"
   pull_request:
     branches: [main, master]
-    paths:
-      - "**"
-      - "!**.md"
-      - "!docs/**"
-      - "README.md"
-      - "docs/video_editor.md"
   workflow_dispatch:
 
 concurrency:
@@ -54,7 +50,29 @@ permissions:
 # הסימון browser והקבוצות של xdist נקבעים אוטומטית ב-tests/conftest.py.
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      code: ${{ steps.check.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2   # HEAD הוא המיזוג של ה-PR, וההורה הראשון שלו הוא main
+
+      - name: Documentation only?
+        id: check
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git diff --name-only HEAD^1 HEAD | python3 dev/ci_changes.py >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
   lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -81,11 +99,6 @@ jobs:
 
       - name: Type check (src/utils, per pyproject.toml's [tool.mypy] files list)
         run: uv run mypy --platform win32
-
-      - name: Dependency vulnerability scan (pip-audit)
-        # One exception, 28.12.2026: CVE-2026-137940 (Pillow <= 13.0.0, a crash in ImageMath division) has no fixed release yet,
-        # and nothing here calls ImageMath. Remove it once a fixed Pillow is out. tests/infra/test_ci_workflow.py guards both.
-        run: uv run pip-audit --ignore-vuln CVE-2026-137940
 
   unit:
     needs: lint
@@ -156,3 +169,20 @@ jobs:
           name: visual-failures
           path: .cache/visual_failures/
           if-no-files-found: ignore
+
+  # בדיקת החובה למיזוג: ירוק כשכל מה שהיה צריך לרוץ עבר, וגם כשאין מה להריץ (תיעוד בלבד)
+  ci-ok:
+    needs: [changes, lint, unit, tk, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Every job that had to run passed
+        shell: bash
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+        run: |
+          echo "$RESULTS"
+          [ "$CHANGES" = "success" ] || exit 1
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
