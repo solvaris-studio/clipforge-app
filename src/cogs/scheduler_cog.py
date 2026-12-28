@@ -203,7 +203,7 @@ def _backup_database():
         src_conn.close()
         dest_conn.close()
 
-        old_backups = sorted(glob.glob(os.path.join(BACKUPS_DIR, f"{_DB_BACKUP_STEM}_*.db")))
+        old_backups = sorted(glob.glob(os.path.join(glob.escape(BACKUPS_DIR), f"{_DB_BACKUP_STEM}_*.db")))
         for old_path in old_backups[:-DB_BACKUPS_TO_KEEP]:
             try:
                 os.remove(old_path)
@@ -234,7 +234,7 @@ def _backup_data_directory():
                     full_path = os.path.join(root, filename)
                     zf.write(full_path, os.path.relpath(full_path, DATA_DIR))
 
-        old_snapshots = sorted(glob.glob(os.path.join(BACKUPS_DIR, "data_snapshot_*.zip")))
+        old_snapshots = sorted(glob.glob(os.path.join(glob.escape(BACKUPS_DIR), "data_snapshot_*.zip")))
         for old_path in old_snapshots[:-DATA_SNAPSHOTS_TO_KEEP]:
             try:
                 os.remove(old_path)

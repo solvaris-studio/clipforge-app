@@ -331,7 +331,7 @@ class StatsTabComponent(ctk.CTkFrame):
                 ctk.CTkLabel(self.history_scroll, text=summary, font=("Consolas", 9), text_color=PALETTE["text_muted"], anchor="e", justify="right").pack(fill="x", padx=5, pady=(0, 2))
 
     def refresh_gallery(self):
-        self._all_clips = sorted(glob.glob(os.path.join(CLIPS_DIR, "*.mp4")), key=os.path.getmtime, reverse=True)
+        self._all_clips = sorted(glob.glob(os.path.join(glob.escape(CLIPS_DIR), "*.mp4")), key=os.path.getmtime, reverse=True)
         self._refresh_gallery_tag_options()
         self._render_gallery()
 

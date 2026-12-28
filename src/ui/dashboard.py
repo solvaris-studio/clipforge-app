@@ -427,7 +427,7 @@ class DashboardTabComponent(ctk.CTkFrame):
         הרשימה כמו שהיא לפעם הבאה שנפתח."""
         import glob
         scripts_dir = os.path.join(BASE_DIR, "my_scripts")
-        all_scripts = sorted(glob.glob(os.path.join(scripts_dir, "**", "*.py"), recursive=True))
+        all_scripts = sorted(glob.glob(os.path.join(glob.escape(scripts_dir), "**", "*.py"), recursive=True))
 
         dialog = ctk.CTkToplevel(self.winfo_toplevel())
         dialog.title(t("🔗 פייפליין - הרצת כמה סקריפטים ברצף"))

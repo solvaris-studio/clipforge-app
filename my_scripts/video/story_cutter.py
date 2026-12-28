@@ -150,7 +150,7 @@ if not INPUT_DIR:
 video_extensions = ("*.mp4", "*.mkv", "*.mov", "*.avi")
 raw_videos = []
 for ext in video_extensions:
-    raw_videos.extend(glob.glob(os.path.join(INPUT_DIR, ext)))
+    raw_videos.extend(glob.glob(os.path.join(glob.escape(INPUT_DIR), ext)))
 
 video_files = [
     v for v in raw_videos 

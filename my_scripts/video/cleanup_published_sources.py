@@ -93,7 +93,7 @@ def main():
     video_extensions = ("*.mp4", "*.mkv", "*.mov", "*.avi")
     candidates = []
     for ext in video_extensions:
-        candidates.extend(glob.glob(os.path.join(input_dir, ext)))
+        candidates.extend(glob.glob(os.path.join(glob.escape(input_dir), ext)))
 
     moved = 0
     moves = []  # {"src", "dst"} לכל קובץ שהועבר בפועל - item: undo last file-move operation

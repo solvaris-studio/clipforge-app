@@ -137,7 +137,7 @@ def _encoders_status(probe: int):
     effective = {codec: encoders.resolve_backend(setting, codec, available)[0] if available is not None else None
                  for codec in encoders.GPU_CODECS}
     return {"setting": setting, "choices": [{"id": c, "label": encoders.LABELS[c]} for c in encoders.CHOICES],
-            "available": available, "effective": effective, "env_override": encoders.ENV_VAR in os.environ}
+            "available": available, "effective": effective, "env_override": encoders.forced_by_env() is not None}
 
 
 @router.get("/api/encoders")

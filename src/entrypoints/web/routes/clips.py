@@ -38,7 +38,7 @@ def api_download(path: str = ""):
 def api_clips():
     """workspace/clips/**/*.mp4, ממוין מהחדש לישן. 16.11.2026: גם תתי-תיקיות - story_cutter ממיין לתיקייה לכל משחק,
     והגלריה ראתה רק את השורש. "folder" = תת-התיקייה היחסית ("" בשורש)."""
-    clips = sorted(glob.glob(os.path.join(W.CLIPS_DIR, "**", "*.mp4"), recursive=True), key=os.path.getmtime, reverse=True)
+    clips = sorted(glob.glob(os.path.join(glob.escape(W.CLIPS_DIR), "**", "*.mp4"), recursive=True), key=os.path.getmtime, reverse=True)
     return [
         {"name": os.path.basename(c), "path": c, "size": os.path.getsize(c), "mtime": os.path.getmtime(c),
          "folder": _clip_folder(c)}

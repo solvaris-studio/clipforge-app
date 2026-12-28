@@ -178,9 +178,9 @@ TARGET_PRESETS: Dict[str, Dict[str, Any]] = {
                "fields": {"vertical": False, "aspect": "1:1", "dual_output": False}},
     "discord": {"label": "דיסקורד (עד 10MB)", "icon": "💬", "safe_zone": "", "subdir": "discord",
                 "fields": {"vertical": False, "aspect": "", "dual_output": False, "codec": "h264", "container": "mp4", "target_size_mb": 9.5}},
-    # 16.11.2026 (2.0): Nitro / שרת מוגבר - עד 50MB
+    # 16.11.2026 (2.0): Nitro / שרת מוגבר - עד 50MB. 28.12.2026: שוליים של 5%, כמו ב-10MB
     "discord_50": {"label": "דיסקורד (עד 50MB)", "icon": "💬", "safe_zone": "", "subdir": "discord_50",
-                   "fields": {"vertical": False, "aspect": "", "dual_output": False, "codec": "h264", "container": "mp4", "target_size_mb": 49}},
+                   "fields": {"vertical": False, "aspect": "", "dual_output": False, "codec": "h264", "container": "mp4", "target_size_mb": 47.5}},
     # 16.11.2026 (2.0): היילייטים להעלאה ל-Twitch ול-Kick - 1080p H.264 (ההעלאה עצמה ידנית, חבילת העלאה - utils/bot/platforms.py)
     "twitch": {"label": "Twitch", "icon": "🟣", "safe_zone": "", "subdir": "twitch",
                "fields": {"vertical": False, "aspect": "", "dual_output": False, "codec": "h264", "container": "mp4", "resolution": "1080p"}},

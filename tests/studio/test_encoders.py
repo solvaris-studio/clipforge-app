@@ -190,3 +190,12 @@ def test_a_card_encoder_that_fails_in_the_render_is_recognised():
     swapped = encoders.swap_args(cmd, encoders.codec_args("hevc", "amf"), encoders.codec_args("hevc", "cpu"))
     assert swapped == ["ffmpeg", "-i", "in.mp4", "-c:v", "libx265", "-preset", "slow", "-crf", "22", "out.mp4"]
     assert encoders.swap_args(cmd, ["-c:v", "nope"], ["x"]) is None and encoders.swap_args(cmd, [], ["x"]) is None
+
+
+def test_ffmpeg_from_the_path_is_probed_once_too(tmp_path, monkeypatch):
+    exe = tmp_path / "ffmpeg.exe"
+    exe.write_bytes(b"x")
+    monkeypatch.setattr(encoders.shutil, "which", lambda name: str(exe) if name == "ffmpeg" else None)
+    assert encoders._ffmpeg_key("ffmpeg") == encoders._ffmpeg_key(str(exe)) is not None
+    monkeypatch.setattr(encoders.shutil, "which", lambda name: None)
+    assert encoders._ffmpeg_key("no-such-ffmpeg") is None

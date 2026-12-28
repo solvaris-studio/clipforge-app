@@ -34,6 +34,7 @@ from utils.shared.ffmpeg_locator import get_ffmpeg_exe, get_ffprobe_exe  # noqa:
 from utils.shared.render_lock import render_lock_if_needed  # noqa: E402
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS  # noqa: E402
 from utils.video import highlight_detect  # noqa: E402
+from utils.video.video_editor_fps_hdr import is_hdr_source  # noqa: E402
 
 TOOL = "long_to_shorts"
 
@@ -103,7 +104,11 @@ def source_fps(info):
 def process_file(path, args, ffmpeg_exe, ffprobe_exe, dest):
     info = probe_video(path) or {}
     duration = float(info.get("duration") or 0)
-    samples = highlight_detect.decode_mono_samples(path, ffmpeg_exe)
+    try:
+        samples = highlight_detect.decode_mono_samples(path, ffmpeg_exe)
+    except ValueError as e:   # הפענוח נתקע - מדלגים על הקובץ הזה וממשיכים לשאר התיקייה
+        print(f"⚠️ {os.path.basename(path)}: {e}")
+        return 0, 0
     if samples is None or duration <= 0:
         print(f"⚠️ {os.path.basename(path)}: אין שמע לניתוח - מדלג")
         return 0, 0
@@ -122,6 +127,9 @@ def process_file(path, args, ffmpeg_exe, ffprobe_exe, dest):
         print(f"   🎙️ המיקרופון (ערוץ {mic_track + 1}) מעורבב מעל המשחק")
     elif str(args.mic_track).isdigit():
         print(f"   ⚠️ אין בקובץ ערוץ שמע {int(args.mic_track) + 1} - ממשיך בלי ערבוב מיקרופון")
+    tonemap = is_hdr_source(info.get("color_transfer"))
+    if tonemap:
+        print("   🌈 הקלטת HDR - הצבעים מומרים ל-SDR")
     made = failed = 0
     for n, moment in enumerate(moments, start=1):
         out = free_name(dest, f"{stem}_short_{n}.mp4")
@@ -136,7 +144,8 @@ def process_file(path, args, ffmpeg_exe, ffprobe_exe, dest):
         cmd = shorts_layout.build_command(ffmpeg_exe, path, moment.start, length, out, layout=layout,
                                           has_cam=has_cam, punch_at=None if args.no_punch_in else moment.peak_in_clip,
                                           mic_track=mic_track, cam_track=cam_track,
-                                          slowmo_at=None if args.no_slowmo else moment.peak_in_clip, fps=source_fps(info))
+                                          slowmo_at=None if args.no_slowmo else moment.peak_in_clip, fps=source_fps(info),
+                                          tonemap=tonemap)
         try:
             result = subprocess.run(cmd, capture_output=True, timeout=1800, creationflags=NO_WINDOW_FLAGS)
             error = result.stderr.decode("utf-8", errors="replace")[-400:] if result.returncode != 0 else ""

@@ -104,7 +104,7 @@ class RemoteExecution(commands.Cog):
         """מציע שמות קבצים אמיתיים מתוך my_scripts/ תוך כדי הקלדה - בלי זה
         צריך לזכור/להעתיק את שם הקובץ המדויק (כולל .py) בעל פה. דיסקורד
         מגביל ל-25 הצעות מקסימום לכל בקשה."""
-        matches = glob.glob(os.path.join(self.scripts_dir, "**", "*.py"), recursive=True)
+        matches = glob.glob(os.path.join(glob.escape(self.scripts_dir), "**", "*.py"), recursive=True)
         basenames = sorted({os.path.basename(m) for m in matches})
         filtered = [name for name in basenames if current.lower() in name.lower()]
         return [app_commands.Choice(name=name, value=name) for name in filtered[:25]]
@@ -124,7 +124,7 @@ class RemoteExecution(commands.Cog):
             await interaction.response.send_message("❌ שם סקריפט לא חוקי.", ephemeral=True)
             return
 
-        matches = glob.glob(os.path.join(self.scripts_dir, "**", safe_name), recursive=True)
+        matches = glob.glob(os.path.join(glob.escape(self.scripts_dir), "**", safe_name), recursive=True)
         script_path = os.path.abspath(matches[0]) if matches else ""
         if not script_path or not script_path.startswith(self.scripts_dir + os.sep):
             await interaction.response.send_message(f"❌ הסקריפט `{safe_name}` לא נמצא בתיקיית my_scripts.", ephemeral=True)

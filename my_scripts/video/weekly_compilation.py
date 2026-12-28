@@ -66,7 +66,7 @@ def main():
 
     cutoff = time.time() - (args.days * 86400)
     clips = []
-    for path in glob.glob(os.path.join(source_dir, "*.mp4")):
+    for path in glob.glob(os.path.join(glob.escape(source_dir), "*.mp4")):
         # מדלג על פלטי ריקאפ קודמים (Weekly_Recap_/Monthly_Recap_/Yearly_Recap_,
         # כולם יושבים באותה source_dir כמו הקליפים הרגילים) - אחרת ריקאפ חודשי
         # היה כולל בטעות ריקאפים שבועיים קודמים כ"קליפים" משלו.

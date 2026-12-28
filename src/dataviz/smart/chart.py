@@ -26,7 +26,7 @@ RESIDUAL_RE = r"^\s*(other|others|unknown|rest|misc|n/?a|אחר|אחרים|אח�
 def geojson_match(folder: str, names: List[str]) -> Dict[str, Any]:
     """{share, file, key}: קובץ ה-GeoJSON בתיקייה והמאפיין שהשמות שלו הכי מתאימים לישויות."""
     best: Dict[str, Any] = {"share": 0.0, "file": "", "key": ""}
-    for path in glob.glob(os.path.join(folder, "*.geojson")) + glob.glob(os.path.join(folder, "*.json")):
+    for path in glob.glob(os.path.join(glob.escape(folder), "*.geojson")) + glob.glob(os.path.join(glob.escape(folder), "*.json")):
         try:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)

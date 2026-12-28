@@ -47,7 +47,7 @@ async def api_scheduler_tasks_add(request: Request):
 
     script_id = str(payload.get("script_id", ""))
     safe_name = os.path.basename(script_id)
-    matches = glob.glob(os.path.join(W.SCRIPTS_DIR, "**", safe_name), recursive=True)
+    matches = glob.glob(os.path.join(glob.escape(W.SCRIPTS_DIR), "**", safe_name), recursive=True)
     script_path = os.path.abspath(matches[0]) if matches else ""
     if not script_path or not script_path.startswith(W.SCRIPTS_DIR + os.sep):
         return JSONResponse({"error": "סקריפט לא נמצא."}, status_code=400)

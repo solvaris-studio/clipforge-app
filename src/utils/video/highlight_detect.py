@@ -10,6 +10,7 @@
 from typing import Any, Dict, List, Sequence, Tuple
 
 CHUNK_MS = 100
+DECODE_TIMEOUT_SECONDS = 900
 DEFAULT_THRESHOLD_OFFSET_DB = 18.0  # זהה ל-story_cutter.py's --threshold
 DEFAULT_BEFORE_SECONDS = 20.0       # זהה ל-story_cutter.py's --before
 DEFAULT_AFTER_SECONDS = 5.0         # זהה ל-story_cutter.py's --after
@@ -64,35 +65,47 @@ def chunk_levels_dbfs(samples: Sequence[float], sample_rate: int, chunk_ms: int 
     audio.dBFS), בלי לטעון את כל הקובץ כ-AudioSegment (איטי מאוד על הקלטות ארוכות)."""
     import numpy as np
 
-    data = np.abs(np.asarray(samples, dtype=np.float64))
+    data = np.asarray(samples)
     if data.size == 0:
         return [], -120.0
+    # int16 (מ-decode_mono_samples) או float ב-[-1, 1]. בבלוקים של דקה: הקלטה של 6 שעות לא מוכפלת בזיכרון כ-float64
+    scale = 1.0 / 32768.0 if data.dtype.kind == "i" else 1.0
     chunk = max(1, int(sample_rate * chunk_ms / 1000))
     count = data.size // chunk
+    block = chunk * 600
     peaks: List[float] = []
-    if count:
-        maxima = data[: count * chunk].reshape(count, chunk).max(axis=1)
-        peaks = [float(20 * np.log10(v)) if v > 0 else -120.0 for v in maxima]
-    rms = float(np.sqrt(np.mean(np.square(data))))
+    total = 0.0
+    for start in range(0, data.size, block):
+        part = np.abs(data[start: start + block].astype(np.float64)) * scale
+        total += float(np.square(part).sum())
+        whole = min(part.size // chunk, count - len(peaks))
+        if whole > 0:
+            maxima = part[: whole * chunk].reshape(whole, chunk).max(axis=1)
+            peaks.extend(float(20 * np.log10(v)) if v > 0 else -120.0 for v in maxima)
+    rms = (total / data.size) ** 0.5
     return peaks, (float(20 * np.log10(rms)) if rms > 0 else -120.0)
 
 
 def decode_mono_samples(path: str, ffmpeg_exe: str = "ffmpeg", sample_rate: int = 8000):
-    """מפענח את פס-הקול לדגימות מונו float ב-[-1, 1] (8kHz מספיק לזיהוי שיאי עוצמה,
-    ושעה של הקלטה היא ~58MB בלבד). None אם אין שמע/הפענוח נכשל."""
+    """מפענח את פס-הקול לדגימות מונו int16 (8kHz מספיק לזיהוי שיאי עוצמה,
+    ושעה של הקלטה היא ~58MB בלבד). None אם אין שמע/הפענוח נכשל.
+    ValueError כשהפענוח לא הסתיים בזמן."""
     import subprocess
 
     import numpy as np
 
     from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
 
-    result = subprocess.run(
-        [ffmpeg_exe, "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", str(sample_rate), "-f", "s16le", "-"],
-        capture_output=True, timeout=900, creationflags=NO_WINDOW_FLAGS,
-    )
+    try:
+        result = subprocess.run(
+            [ffmpeg_exe, "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", str(sample_rate), "-f", "s16le", "-"],
+            capture_output=True, timeout=DECODE_TIMEOUT_SECONDS, creationflags=NO_WINDOW_FLAGS,
+        )
+    except subprocess.TimeoutExpired:
+        raise ValueError("קריאת השמע לא הסתיימה תוך 15 דקות.") from None
     if result.returncode != 0 or not result.stdout:
         return None
-    return np.frombuffer(result.stdout, dtype="<i2").astype(np.float64) / 32768.0
+    return np.frombuffer(result.stdout, dtype="<i2")
 
 
 def detect_highlight_ranges(path: str, ffmpeg_exe: str = "ffmpeg", threshold_offset_db: float = DEFAULT_THRESHOLD_OFFSET_DB,

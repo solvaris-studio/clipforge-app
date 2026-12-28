@@ -30,7 +30,7 @@ def purge_old_log_backups(logs_dir=LOGS_DIR, max_age_days=DEFAULT_MAX_AGE_DAYS):
     # אותה מדיניות-זמן חלה על שניהם.
     patterns = ("*.log.*", "*.jsonl.*")
     for pattern in patterns:
-        for path in glob.glob(os.path.join(logs_dir, pattern)):
+        for path in glob.glob(os.path.join(glob.escape(logs_dir), pattern)):
             try:
                 if os.path.getmtime(path) < cutoff:
                     os.remove(path)

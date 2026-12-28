@@ -551,7 +551,7 @@ def api_video_editor_latest_manifest(folder: str = "", quiet: bool = False):
     """ה-manifest האחרון (אופציונלית: של תיקיית-קלט מסוימת) - לשחזור פאנל
     התוצאות אחרי רענון-דף, ולסטטוס ✅/❌ בשורות התור (item 54). quiet: הסטטוס בתור נטען בכל פתיחת תיקייה -
     "אין עדיין ריצה" הוא מצב רגיל שם, לא שגיאה (קודם: 404 אדום בקונסול בכל תיקייה חדשה)."""
-    candidates = sorted(glob.glob(os.path.join(W.RUN_MANIFESTS_DIR, "*.json")), key=os.path.getmtime, reverse=True)
+    candidates = sorted(glob.glob(os.path.join(glob.escape(W.RUN_MANIFESTS_DIR), "*.json")), key=os.path.getmtime, reverse=True)
     for candidate in candidates[:200]:
         try:
             with open(candidate, encoding="utf-8") as f:

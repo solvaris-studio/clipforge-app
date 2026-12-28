@@ -370,6 +370,13 @@ if args.hwaccel and not USE_HWACCEL:
 # מואץ כחלק מהצינור המלא שלו). בדיקת HDR האמיתית (per-file, תלויה בקובץ
 # עצמו) קורית בהמשך בתוך process_video, אותו עיקרון בדיוק כמו USE_HWACCEL.
 HWACCEL_DECODE = args.hwaccel_decode and not USE_HWACCEL
+if HWACCEL_DECODE and encoders.forced_by_env() != "nvenc":
+    # 28.12.2026: בלי כרטיס NVIDIA ffmpeg נעצר כבר בפתיחת ה-CUDA, וכל הקבצים נכשלו
+    _available = encoders.detect_backends(FFMPEG_EXE, creationflags=NO_WINDOW_FLAGS)
+    if _available is not None and not _available.get("nvenc"):
+        HWACCEL_DECODE = False
+        print("[INFO] --hwaccel-decode מתעלם - לא נמצא כרטיס NVIDIA. הפענוח רץ במעבד.")
+        sys.stdout.flush()
 # גל 10: פייפליין היברידי (deinterlace/סיבוב/הקטנה על ה-GPU לפני הירידה ל-CPU)
 GPU_HYBRID = not args.no_gpu_hybrid
 _CUDA_FILTERS_CACHE = None
@@ -386,7 +393,7 @@ def available_cuda_filters():
         except (OSError, subprocess.SubprocessError):
             _CUDA_FILTERS_CACHE = []
     return _CUDA_FILTERS_CACHE
-if args.hwaccel_decode and not HWACCEL_DECODE:
+if args.hwaccel_decode and USE_HWACCEL:
     print("[INFO] --hwaccel-decode מתעלם - --hwaccel כבר פעיל וכולל פענוח מואץ כחלק מהצינור המלא שלו.")
     sys.stdout.flush()
 
@@ -867,7 +874,18 @@ def maybe_generate_thumbnail(video_output_path, tonemap_hdr=False):
         print(f"  ⚠️ יצירת תמונה ממוזערת נכשלה (לא עוצר את הפייפליין): {e}")
 
 
-def maybe_burn_captions(video_output_path, hdr_output_args=None, nvenc_preset=None, source_path=None):
+def reencode_codec_args(nvenc_preset, duration, audio_kbps=128):
+    """הקידוד של שלב שמקודד שוב את הפלט הגמור (כתוביות, intro/outro, boomerang). ביעד גודל - לפי הביטרייט שמתאים ליעד
+    ולאורך החדש, במעבר אחד; קודם השלבים האלה קידדו לפי איכות, והקובץ עבר את המגבלה (למשל 10MB של Discord)."""
+    if TARGET_SIZE_MB is None or not duration or duration <= 0:
+        return get_codec_args(CODEC, preset=nvenc_preset, cq=CODEC_QUALITY, backend=ENCODER_BACKEND)
+    kbps = compute_target_bitrate_kbps(TARGET_SIZE_MB, duration, audio_kbps=audio_kbps if KEEP_AUDIO else 0)
+    if CODEC == "h264":
+        return ["-c:v", "libx264", "-preset", nvenc_preset or "medium", "-b:v", f"{kbps}k", "-maxrate", f"{int(kbps * 1.5)}k", "-bufsize", f"{kbps * 2}k"]
+    return get_two_pass_codec_args(CODEC, kbps, 2, "", preset=nvenc_preset, backend=ENCODER_BACKEND)
+
+
+def maybe_burn_captions(video_output_path, hdr_output_args=None, nvenc_preset=None, source_path=None, duration=None):
     """זהה בעיקרון ל-rocket_shorts_publisher.py's maybe_burn_captions - אופציונלי
     (--captions, דורש --keep-audio - ראו הבדיקה ב-CAPTIONS למעלה), כשל (למשל
     אין דיבור מזוהה לתמלל) לא אמור לעצור את שאר הפייפליין.
@@ -886,7 +904,7 @@ def maybe_burn_captions(video_output_path, hdr_output_args=None, nvenc_preset=No
         burn_captions(
             video_output_path, ffmpeg_exe=FFMPEG_EXE, translate_to_english=CAPTIONS_TRANSLATE,
             font_name=CAPTION_FONT, font_size=CAPTION_FONT_SIZE, font_color=CAPTION_COLOR, position=CAPTION_POSITION,
-            video_codec_args=get_codec_args(CODEC, preset=nvenc_preset, cq=CODEC_QUALITY, backend=ENCODER_BACKEND), hdr_output_args=hdr_output_args,
+            video_codec_args=reencode_codec_args(nvenc_preset, duration), hdr_output_args=hdr_output_args,
             style=CAPTION_STYLE, language=CAPTIONS_LANGUAGE, model_size=CAPTIONS_MODEL,
             export_formats=CAPTIONS_EXPORT, burn=not CAPTIONS_NO_BURN,
             srt_override_path=edited if (edited and os.path.exists(edited)) else None,
@@ -928,7 +946,7 @@ def maybe_post_process(output_path, output_width, output_height, output_fps, nve
     has_steps = INTRO_PATH or OUTRO_PATH or BOOMERANG or LOOP_COUNT > 1 or META_TITLE or META_COMMENT or CHAPTERS or EXPORT_GIF or EXPORT_AUDIO
     if not has_steps:
         return
-    codec_args = get_codec_args(CODEC, preset=nvenc_preset, cq=CODEC_QUALITY, backend=ENCODER_BACKEND) + list(hdr_output_args or [])
+    hdr_args = list(hdr_output_args or [])
     name = os.path.basename(output_path)
     intro_offset = 0.0
     if INTRO_PATH or OUTRO_PATH:
@@ -939,6 +957,7 @@ def maybe_post_process(output_path, output_width, output_height, output_fps, nve
                 clips.append((path, float(info.get("duration") or 0.0), bool(info.get("has_audio"))))
         include_audio = clips[1 if INTRO_PATH else 0][2]
         temp = post_steps.post_temp_path(output_path, "bumpers")
+        codec_args = reencode_codec_args(nvenc_preset, sum(clip[1] for clip in clips), audio_kbps=192) + hdr_args
         cmd = post_steps.build_bumper_concat_command(FFMPEG_EXE, clips, output_width, output_height, output_fps, include_audio, codec_args, temp)
         if _run_post_step(cmd, "הוספת intro/outro", temp, output_path):
             intro_offset = clips[0][1] if INTRO_PATH else 0.0
@@ -950,6 +969,7 @@ def maybe_post_process(output_path, output_width, output_height, output_fps, nve
             print(f"  [INFO] boomerang מתעלם - {duration:.0f}s ארוך מ-{post_steps.BOOMERANG_MAX_SECONDS:.0f}s (reverse מחזיק את כל הקליפ בזיכרון).")
         else:
             temp = post_steps.post_temp_path(output_path, "boomerang")
+            codec_args = reencode_codec_args(nvenc_preset, duration * 2, audio_kbps=192) + hdr_args
             cmd = post_steps.build_boomerang_command(FFMPEG_EXE, output_path, bool(info.get("has_audio")), codec_args, temp)
             if _run_post_step(cmd, "boomerang", temp, output_path):
                 print(f"  🔁 boomerang: {name}")
@@ -2124,7 +2144,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
             except OSError:
                 pass  # לא קריטי - רק מונע דילוג חכם בריצה הבאה, לא משפיע על הפלט הזה
         maybe_generate_thumbnail(output_path, tonemap_hdr=hdr_passthrough)
-        maybe_burn_captions(output_path, hdr_output_args=hdr_output_args, nvenc_preset=file_nvenc_preset, source_path=video_path)
+        maybe_burn_captions(output_path, hdr_output_args=hdr_output_args, nvenc_preset=file_nvenc_preset, source_path=video_path, duration=output_seconds)
         maybe_post_process(output_path, output_width, output_height, output_fps_str, file_nvenc_preset, hdr_output_args)
         # item: ייצוא דוח קידוד - נמדד כאן (לא לפני), אחרי שריפת הכתוביות -
         # זו re-encode שנייה שמחליפה את output_path במקום, אז גודל-הקובץ
@@ -2133,6 +2153,9 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
             output_size_mb = round(os.path.getsize(output_path) / (1024 ** 2), 2)
         except OSError:
             output_size_mb = None
+        if cfg.TARGET_SIZE_MB is not None and output_size_mb is not None and output_size_mb > cfg.TARGET_SIZE_MB * 1.05:
+            print(f"[WARN] {filename}: הפלט יצא {output_size_mb:.1f}MB, מעל היעד {cfg.TARGET_SIZE_MB:.1f}MB - הסרטון ארוך מדי לגודל הזה. אפשר לקצר אותו או להקטין רזולוציה.")
+            sys.stdout.flush()
         _record_file(results, {
             "source_filename": filename, "output_filename": os.path.basename(output_path),
             "codec": cfg.CODEC, "container": cfg.CONTAINER, "resolution": f"{output_width}x{output_height}",

@@ -420,7 +420,7 @@ _night_shutdown_waiting = False   # מצב לילה: ריצה הצליחה כש�
 
 
 def _find_scripts():
-    return sorted(glob.glob(os.path.join(SCRIPTS_DIR, "**", "*.py"), recursive=True))
+    return sorted(glob.glob(os.path.join(glob.escape(SCRIPTS_DIR), "**", "*.py"), recursive=True))
 
 
 def _category_for(script_path):
@@ -543,7 +543,7 @@ BATCH_OVERRIDES_MAX_AGE_SECONDS = 7 * 86400
 def _write_batch_overrides_file(overrides):
     os.makedirs(BATCH_OVERRIDES_DIR, exist_ok=True)
     now = time.time()
-    for old in glob.glob(os.path.join(BATCH_OVERRIDES_DIR, "overrides_*.json")):
+    for old in glob.glob(os.path.join(glob.escape(BATCH_OVERRIDES_DIR), "overrides_*.json")):
         try:
             if now - os.path.getmtime(old) > BATCH_OVERRIDES_MAX_AGE_SECONDS:
                 os.remove(old)  # safe: this app's own expired single-run overrides input under workspace/.batch_overrides/, never user data
@@ -692,7 +692,7 @@ _PREVIEW_IRRELEVANT_KEYS = (
 
 def _cleanup_old_previews():
     now = time.time()
-    for old in glob.glob(os.path.join(PREVIEWS_DIR, "*")):
+    for old in glob.glob(os.path.join(glob.escape(PREVIEWS_DIR), "*")):
         try:
             if os.path.isfile(old) and now - os.path.getmtime(old) > PREVIEW_MAX_AGE_SECONDS:
                 os.remove(old)  # safe: this app's own expired preview images under workspace/.cache/previews/, never user data

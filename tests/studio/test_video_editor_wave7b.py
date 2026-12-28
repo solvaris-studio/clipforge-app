@@ -346,6 +346,22 @@ def test_chunk_levels_dbfs_from_samples():
     assert hd.chunk_levels_dbfs([], 8000) == ([], -120.0)
 
 
+def test_long_recordings_are_measured_in_blocks():
+    """כמה בלוקים (דקה כל אחד) ושארית: אותן מידות כמו חישוב על הכול בבת אחת, ובלי להכפיל את ההקלטה בזיכרון."""
+    import tracemalloc
+    np = pytest.importorskip("numpy")
+    samples = (np.random.default_rng(1).normal(0, 3000, 8000 * 600 + 1234)).astype("<i2")
+    whole = np.abs(samples.astype(np.float64)) / 32768.0
+    count = samples.size // 800
+    tracemalloc.start()
+    levels, average = hd.chunk_levels_dbfs(samples, 8000)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert levels == pytest.approx(list(20 * np.log10(whole[: count * 800].reshape(count, 800).max(axis=1))))
+    assert average == pytest.approx(20 * np.log10(np.sqrt(np.mean(whole ** 2))))
+    assert peak < samples.nbytes * 2.5   # קודם: יותר מפי 8
+
+
 def test_estimate_accounts_for_post_steps():
     from utils.video.video_editor_estimate import estimate_output_seconds
     assert estimate_output_seconds(20, {"_bumper_seconds": 5})[0] == pytest.approx(25)

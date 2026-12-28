@@ -221,3 +221,68 @@ def test_sampling_reads_ffmpeg_frames_and_keeps_the_biggest_sure_face(monkeypatc
     cmd = seen["cmd"]
     assert cmd[cmd.index("-map") + 1] == "0:v:1" and cmd[cmd.index("-ss") + 1] == "12.50" and "fps=2,scale=480:270" in cmd
     assert ft.sample_faces("in.mkv", 0, 30, "ffmpeg", 0, 0) == []   # גודל מצלמה לא ידוע - בלי מעקב
+
+
+def test_an_hdr_recording_is_tone_mapped_and_the_camera_is_not():
+    plain = sl.build_command("ffmpeg", "in.mkv", 0, 10, "out.mp4", layout="facecam", has_cam=True)
+    hdr = sl.build_command("ffmpeg", "in.mkv", 0, 10, "out.mp4", layout="facecam", has_cam=True, tonemap=True)
+    assert "tonemap" not in " ".join(plain)
+    graph = hdr[hdr.index("-filter_complex") + 1].split(";")
+    assert "tonemap" not in graph[0] and graph[1].startswith("[0:v:0]zscale=transfer=linear") and "tonemap=tonemap=hable" in graph[1]
+
+
+@needs_ffmpeg
+def test_an_hdr_recording_becomes_a_regular_colour_short(tmp_path):
+    """הקלטת PQ אמיתית (10 ביט): ה-Short יוצא SDR ב-8 ביט, ולא מסומן HDR."""
+    from my_scripts.video import long_to_shorts as script
+    source, dest = tmp_path / "hdr.mkv", tmp_path / "out"
+    dest.mkdir()
+    subprocess.run([get_ffmpeg_exe(), "-hide_banner", "-y", "-f", "lavfi", "-i", "testsrc2=duration=12:size=640x360:rate=10",
+                    "-f", "lavfi", "-i", "sine=duration=12,volume='if(between(t,6,6.3),1,0.005)':eval=frame",
+                    "-vf", "setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc", "-c:v", "libx265", "-preset", "ultrafast",
+                    "-pix_fmt", "yuv420p10le", "-color_primaries", "bt2020", "-color_trc", "smpte2084", "-colorspace", "bt2020nc",
+                    "-c:a", "aac", str(source)], check=True, capture_output=True, timeout=120)
+    args = script.parse_args(["--count", "1", "--length", "4", "--no-slowmo"])
+    assert script.process_file(str(source), args, get_ffmpeg_exe(), get_ffprobe_exe(), str(dest)) == (1, 0)
+    seen = subprocess.run([get_ffprobe_exe(), "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=pix_fmt,color_transfer",
+                           "-of", "csv=p=0", str(next(dest.iterdir()))], capture_output=True, text=True, check=True).stdout.strip()
+    assert seen == "yuv420p,bt709"
+
+
+def test_a_file_whose_sound_cannot_be_read_does_not_stop_the_folder(tmp_path, monkeypatch, capsys):
+    from my_scripts.video import long_to_shorts as script
+    from utils.video import highlight_detect
+
+    def stuck(*args, **kwargs):
+        raise subprocess.TimeoutExpired("ffmpeg", 900)
+    monkeypatch.setattr(script, "probe_video", lambda path: {"duration": 60.0})
+    monkeypatch.setattr(highlight_detect, "decode_mono_samples", _timed_out_decode(highlight_detect.decode_mono_samples, stuck))
+    assert script.process_file("a.mkv", script.parse_args([]), "ffmpeg", "ffprobe", str(tmp_path)) == (0, 0)
+    assert "לא הסתיימה" in capsys.readouterr().out
+
+
+def _timed_out_decode(real, stuck):
+    """decode_mono_samples האמיתי, עם ffmpeg שנתקע."""
+    def run(*args, **kwargs):
+        saved, subprocess.run = subprocess.run, stuck
+        try:
+            return real(*args, **kwargs)
+        finally:
+            subprocess.run = saved
+    return run
+
+
+def test_a_folder_name_with_brackets_is_not_empty(tmp_path):
+    from utils.media.timelapse import find_video_files
+    folder = tmp_path / "cf[1] x"
+    folder.mkdir()
+    (folder / "a.mp4").write_bytes(b"x")
+    assert find_video_files(str(folder)) == [str(folder / "a.mp4")]
+
+
+def test_every_folder_search_escapes_the_folder_name():
+    import re
+    listed = subprocess.run(["git", "-C", PROJECT_ROOT, "grep", "-n", "glob.glob(os.path.join(", "--", "src", "my_scripts"],
+                            capture_output=True, text=True, encoding="utf-8", check=True).stdout.splitlines()
+    assert len(listed) > 20
+    assert [line for line in listed if not re.search(r"glob\.glob\(os\.path\.join\(glob\.escape\(", line)] == []

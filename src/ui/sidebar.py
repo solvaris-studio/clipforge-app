@@ -107,7 +107,7 @@ class SidebarComponent(ctk.CTkFrame):
         self.history_canvas.pack(fill="x", padx=10, pady=(2, 10))
 
     def load_scripts(self):
-        self.all_scripts = sorted(glob.glob(os.path.join(SCRIPTS_DIR, "**", "*.py"), recursive=True))
+        self.all_scripts = sorted(glob.glob(os.path.join(glob.escape(SCRIPTS_DIR), "**", "*.py"), recursive=True))
         # תצוגה מצומצמת (מועדפים+הורצו-לאחרונה בלבד) כברירת מחדל רק אם כבר יש
         # מועדפים - אחרת המסך הראשוני של משתמש חדש (בלי מועדפים בכלל) היה נראה
         # כמעט ריק, בלי שום דרך אינטואיטיבית להבין שצריך ללחוץ "הצג הכל".

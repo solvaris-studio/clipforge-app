@@ -62,7 +62,7 @@ def find_clips(input_dir, max_clips):
     להיות מה שרוצים ב-highlight reel מאשר קליפים ישנים שנשארו בתיקייה."""
     files = []
     for ext in VIDEO_EXTENSIONS:
-        files.extend(glob.glob(os.path.join(input_dir, f"*{ext}")))
+        files.extend(glob.glob(os.path.join(glob.escape(input_dir), f"*{ext}")))
     files.sort(key=os.path.getmtime, reverse=True)
     return files[:max_clips]
 

@@ -72,7 +72,7 @@ def _check_database():
 
 
 def _check_scripts_syntax():
-    scripts = sorted(glob.glob(os.path.join(SCRIPTS_DIR, "**", "*.py"), recursive=True))
+    scripts = sorted(glob.glob(os.path.join(glob.escape(SCRIPTS_DIR), "**", "*.py"), recursive=True))
     broken = []
     with tempfile.TemporaryDirectory() as tmp_cache:
         for path in scripts:
@@ -192,7 +192,7 @@ def _check_data_json_files():
         return (name, True, t("תיקיית data/ עוד לא נוצרה - תיווצר בהרצה הראשונה"))
     broken, checked = [], 0
     known = [data_paths.path(json_name, DATA_DIR) for json_name in data_paths.CHECKED_JSON]
-    paths = {os.path.normcase(p): p for p in glob.glob(os.path.join(DATA_DIR, "*.json")) + [p for p in known if os.path.isfile(p)]}
+    paths = {os.path.normcase(p): p for p in glob.glob(os.path.join(glob.escape(DATA_DIR), "*.json")) + [p for p in known if os.path.isfile(p)]}
     for path in sorted(paths.values()):
         checked += 1
         try:

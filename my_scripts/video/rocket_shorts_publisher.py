@@ -456,7 +456,7 @@ def maybe_write_ai_metadata(video_path, primary_output_path):
 video_extensions = ("*.mp4", "*.mkv", "*.mov", "*.avi")
 video_files = []
 for ext in video_extensions:
-    video_files.extend(glob.glob(os.path.join(VIDEO_DIR, ext)))
+    video_files.extend(glob.glob(os.path.join(glob.escape(VIDEO_DIR), ext)))
 
 video_files = [v for v in video_files if os.path.basename(v) != os.path.basename(WATERMARK) and not os.path.basename(v).startswith("YT_") and not os.path.basename(v).startswith("TT_")]
 
