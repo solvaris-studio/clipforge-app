@@ -242,3 +242,19 @@ def test_a_foreign_origin_cannot_pair_or_unpair():
     assert _computer().post("/api/devices/revoke_all", headers=foreign).status_code == 403
     code = _new_code()["code"]
     assert _phone().post("/pair", data={"code": code}, headers=foreign, follow_redirects=False).status_code == 403
+
+
+def test_only_the_computer_itself_moves_or_restores_the_backup(monkeypatch):
+    """29.12.2026: טלפון (גם עם טוקן המחשב, דרך הרשת) לא מחליף את תיקיית הגיבוי ולא מחזיר מצב ישן."""
+    from utils.shared import auto_backup
+    calls = []
+    monkeypatch.setattr(auto_backup, "save_settings", lambda *a: calls.append("settings"))
+    monkeypatch.setattr(auto_backup, "restore", lambda *a: calls.append("restore") or {})
+    monkeypatch.setattr(auto_backup, "status", lambda *a: {})
+    for host, expected in (("192.168.1.20", 403), ("127.0.0.1", 200)):
+        client = TestClient(web_app.app, client=(host, 50000))
+        client.cookies.set("web_app_token", web_app.ACCESS_TOKEN)
+        assert client.post("/api/backup/daily/settings", json={"folder": ""}).status_code == expected
+        assert client.post("/api/backup/daily/restore", json={"id": "2026-12-01"}).status_code == expected
+        assert client.get("/api/backup/daily").status_code == 200
+    assert calls == ["settings", "restore"]

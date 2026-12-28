@@ -21,7 +21,7 @@ You should get an answer within a week. Once a fix is released, the advisory is 
 Knowing the intended setup helps judge whether something is a vulnerability:
 
 - The web app listens on `127.0.0.1` by default, and every request needs the access token that is printed at startup, or a cookie set from it.
-- `--lan` mode, the Tailscale address and paired devices (phone, NAS) are opt-in. Paired devices get their own token that can be revoked, and some actions stay limited to the PC itself.
+- `--lan` mode, the Tailscale address and paired devices (phone, NAS) are opt-in. Paired devices get their own token that can be revoked, and some actions stay limited to the PC itself (pairing, replacing the access token, choosing the backup folder, restoring a backup).
 - The server answers only to names it knows: this PC (`127.0.0.1`, `localhost`), the Tailscale address when that is on, and in `--lan` mode any IP address plus the computer's name. If you put your own domain or tunnel in front of it, add the name to the `CLIPFORGE_TRUSTED_HOSTS` environment variable (comma separated).
 - Pages are sent with a Content-Security-Policy that allows no outside source, and they cannot be embedded in another site. Inline scripts are still allowed, because the UI uses them, so text from outside must be escaped before it enters the page.
 - The access token leaves the address bar right after the first load.

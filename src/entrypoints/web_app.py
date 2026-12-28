@@ -293,7 +293,8 @@ _PWA_PUBLIC_PATHS = frozenset({"/manifest.json", "/assets/app_icon_192.png", "/a
 # מחזירים את טוקן המחשב - מכשיר מצומד לא מקבל אותו (ה-route של /api/access_token ב-routes/editor_profiles.py)
 _COMPUTER_TOKEN_PATHS = frozenset({"/api/access_token"})
 # רק מהמחשב עצמו: טוקן המחשב וגם בקשה מ-loopback (טלפון עם קישור הטוקן דרך Tailscale לא מצמד ולא מחליף טוקן)
-_LOCAL_ONLY_PATHS = frozenset({"/api/rotate_token"})
+# 29.12.2026: גם יעד הגיבוי והשחזור - טלפון שאבד לא מעביר את הנתונים לתיקייה אחרת ולא מחזיר מצב ישן
+_LOCAL_ONLY_PATHS = frozenset({"/api/rotate_token", "/api/backup/daily/settings", "/api/backup/daily/restore"})
 _LOCAL_ONLY_PREFIX = "/api/devices"
 # דפים שנפתחים מקישור עם ?token= (ראו _require_access_token)
 _PAGE_PATHS = frozenset({"/", "/styleguide"})
