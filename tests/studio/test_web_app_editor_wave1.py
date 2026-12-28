@@ -348,7 +348,7 @@ def test_batch_override_fields_shared_between_web_and_script():
     # גל 12 (עריכת קליפ): גם טווחים להסרה ושכבות לקובץ אחד; גל 30: לוגו שנגרר לקליפ אחד
     assert set(BATCH_OVERRIDE_ALLOWED_FIELDS) == {"watermark_path", "watermark_position", "watermark_opacity", "watermark_scale", "trim_start", "trim_duration",
                                                   "remove_ranges", "layers", "watermark_x", "watermark_y",
-                                                  "crop_path"}   # 28.12.2026: מסלול חיתוך לכל קליפ
+                                                  "crop_path", "blur_regions"}   # 28.12.2026: מסלול חיתוך ואזורי טשטוש לכל קליפ
 
 
 def test_sanitize_batch_overrides_keeps_a_whole_logo_center_only():

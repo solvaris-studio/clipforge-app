@@ -178,7 +178,7 @@ def run_scenario(scenario: Dict[str, Any], tmp: str, index: int = 0, stderr: str
     module.estimate_required_bytes = lambda path: 1
     module.has_enough_disk_space = lambda folder, needed: True
     module.available_cuda_filters = lambda: {"scale_cuda", "transpose_cuda", "bwdif_cuda"}
-    module._compute_current_signature = lambda path: None
+    module._compute_current_signature = lambda path, overrides=None: None
     module.maybe_generate_thumbnail = lambda *a, **k: None
     module.maybe_burn_captions = lambda *a, **k: None
     module.maybe_post_process = lambda *a, **k: None

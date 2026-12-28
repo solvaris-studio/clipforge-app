@@ -96,7 +96,7 @@ SECTIONS: Dict[str, Tuple[Tuple[str, str, bool, Tuple[str, ...]], ...]] = {
         ("frame", "🖼️ מסגרת", True, ("frame_thickness", "frame_color", "frame_radius")),
         ("removal", "🧽 מחיקת לוגו ישן", True, ("remove_watermark_region", "remove_watermark_position",
                                                   "remove_watermark_width_fraction", "remove_watermark_height_fraction")),
-        ("privacy", "🕶️ טשטוש פרטיות", True, ("blur_faces", "blur_regions", "blur_style")),
+        ("privacy", "🕵️ טשטוש פרטיות", True, ("blur_faces", "blur_regions", "blur_style")),
     ),
     "sound": (
         ("audio-fx", "🎚️ עיבוד שמע", False,

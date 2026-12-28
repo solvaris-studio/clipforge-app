@@ -234,7 +234,7 @@ def test_video_editor_e2e_logs_the_specific_reason_it_did_not_skip(tmp_path):
         _make_synthetic_video(str(src_path), duration=2)
         third = subprocess.run(base_cmd, cwd=BASE_DIR, capture_output=True, text=True, encoding="utf-8", timeout=120, creationflags=NO_WINDOW_FLAGS)
         assert third.returncode == 0, third.stdout + third.stderr
-        assert "קובץ המקור השתנה" in third.stdout
+        assert "קובץ המקור או טשטוש הפרטיות השתנו" in third.stdout
     finally:
         for path in (output_path, sig_path):
             if os.path.exists(path):
