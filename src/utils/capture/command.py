@@ -88,7 +88,7 @@ def build_command(ffmpeg_exe: str, spec: CaptureSpec) -> List[str]:
         raise ValueError(f"מצב/מקור לא מוכר: {spec.mode} / {spec.source}")
     if not spec.output:
         raise ValueError("חסר יעד להקלטה")
-    cmd = [ffmpeg_exe, "-hide_banner", "-y", "-loglevel", "warning", "-stats"]
+    cmd = [ffmpeg_exe, "-hide_banner", "-y", "-loglevel", "warning", "-nostats"]   # שורת ההתקדמות נגמרת ב-\r: הייתה בולעת את שורת השגיאה
     inputs = 0
     video_maps, audio_maps, filters = [], [], []
 

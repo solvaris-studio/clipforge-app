@@ -59,6 +59,7 @@ from utils.shared.retry import call_with_retry
 from utils.shared import data_paths
 from utils.shared.atomic_write import atomic_write_json
 from utils.media import shorts_naming
+from utils.media.timelapse import VIDEO_EXTENSIONS
 FFMPEG_EXE = get_ffmpeg_exe()
 FFPROBE_EXE = get_ffprobe_exe()
 
@@ -453,7 +454,7 @@ def maybe_write_ai_metadata(video_path, primary_output_path):
         print(f"  ⚠️ מחולל הכותרות AI נכשל (לא עוצר את הפייפליין): {e}")
 
 # סריקת קבצים
-video_extensions = ("*.mp4", "*.mkv", "*.mov", "*.avi")
+video_extensions = tuple("*" + ext for ext in VIDEO_EXTENSIONS)   # גם WebM (PS5), ts, flv, m4v - מה שהייבוא מביא
 video_files = []
 for ext in video_extensions:
     video_files.extend(glob.glob(os.path.join(glob.escape(VIDEO_DIR), ext)))

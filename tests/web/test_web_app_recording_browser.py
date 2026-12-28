@@ -91,3 +91,47 @@ def test_the_obs_password_is_saved_from_the_screen_and_the_field_is_cleared(edit
     page.wait_for_function("() => document.getElementById('recObsPasswordState').textContent === 'יש סיסמה שמורה'")
     sent = [p[1] for p in page.evaluate("() => window.__posts") if p[0] == "/api/recording/obs/password"]
     assert sent == [{"password": "from-obs"}] and page.input_value("#recObsPassword") == ""
+
+
+def test_saving_before_the_device_lists_arrive_keeps_the_saved_devices(editor_page):
+    page = editor_page
+    page.evaluate("() => closeVeEditor()")
+    page.evaluate(FAKE)
+    page.evaluate("""() => {
+      const inner = window.fetch;
+      window.fetch = (url, options) => String(url) === '/api/recording/devices' ? new Promise(() => {}) : inner(url, options);
+    }""")
+    page.evaluate("() => switchTab('recording')")
+    page.wait_for_function("() => (document.getElementById('recReplaySeconds') || {}).value === '60'")
+    page.evaluate("() => saveRecSettings()")
+    page.wait_for_function("() => window.__posts.length === 1")
+    sent = page.evaluate("() => window.__posts[0][1]")
+    assert sent["device_video"] == "HD60 X" and sent["device_audio"] == "HD60 X Audio"
+
+
+def test_the_buttons_are_off_while_an_action_runs(editor_page):
+    page = editor_page
+    _open(page)
+    page.evaluate("""() => {
+      const inner = window.fetch;
+      window.__starts = 0;
+      window.fetch = (url, options) => {
+        if (!String(url).endsWith('/record/start')) return inner(url, options);
+        window.__starts++;
+        return new Promise((done) => { window.__finish = () => done(inner(url, options)); });
+      };
+    }""")
+    page.click("#recRecordStart")
+    page.evaluate("() => refreshRecStatus()")                 # הרענון של כל 2 שניות לא מדליק אותם בחזרה
+    assert page.is_disabled("#recRecordStart") and page.is_disabled("#recReplayStart")
+    page.evaluate("() => recAction('record/start')")
+    page.evaluate("() => window.__finish()")
+    page.wait_for_function("() => !document.getElementById('recRecordStart').disabled")
+    assert page.evaluate("() => window.__starts") == 1
+
+
+def test_choosing_obs_before_saving_asks_to_save(editor_page):
+    page = editor_page
+    _open(page)
+    page.select_option("#recEngine", "obs")
+    assert "שמור את ההגדרות" in page.inner_text("#recScenes")

@@ -22,6 +22,7 @@ except ImportError:
     psutil = None
 
 from utils.shared import data_paths
+from utils.shared.atomic_write import atomic_write_json
 
 LOCK_PATH = data_paths.path(data_paths.RENDER_LOCK)
 WAITERS_PATH = data_paths.path(data_paths.RENDER_WAITERS)
@@ -46,6 +47,10 @@ CALLER_HOLDS_LOCK_ENV_VAR = "RENDER_LOCK_HELD_BY_CALLER"
 # שעות, וחסם כל רינדור אחר במערכת בלי שום סימן למה.
 MAX_LOCK_AGE_SECONDS = 4 * 3600
 HEARTBEAT_SECONDS = 600
+# 28.12.2026: קובץ המנעול ריק לרגע אחרי שנוצר (ובגרסאות קודמות גם בכל דופק). ממתין שקרא אותו אז חשב שהמחזיק מת, מחק את
+# המנעול, ושני רינדורים רצו יחד. קובץ שלא נקרא נחשב תפוס, אלא אם הוא נשאר כך יותר מזה (תהליך שמת בדיוק באמצע הכתיבה).
+UNREADABLE_GRACE_SECONDS = 10
+_own_lock = threading.Lock()   # touch מול release באותו תהליך: דופק שנכתב אחרי השחרור היה מחזיר את המנעול לחיים
 
 
 def _read_lock_data(lock_path: str) -> Dict[str, Any]:
@@ -67,6 +72,11 @@ def _is_pid_alive(pid: Optional[int]) -> bool:
 
 def _is_stale(lock_path: str) -> bool:
     data = _read_lock_data(lock_path)
+    if data.get("pid") is None:
+        try:
+            return time.time() - os.path.getmtime(lock_path) > UNREADABLE_GRACE_SECONDS
+        except OSError:
+            return False   # כבר לא קיים - הסבב הבא יתפוס אותו כרגיל
     # 17.11.2026: ההתיישנות לפי הדופק האחרון (heartbeat_at), לא לפי רגע התפיסה. מנעול ישן בלי heartbeat_at - לפי acquired_at.
     alive_at = data.get("heartbeat_at", data.get("acquired_at"))
     if alive_at is not None and (time.time() - alive_at) > MAX_LOCK_AGE_SECONDS:
@@ -255,16 +265,18 @@ def touch(lock_path: str = LOCK_PATH) -> None:
     "תקוע" ולתת לתהליך אחר לתפוס אותו בטעות בזמן שהריצה המקורית רק קפואה,
     לא מתה. לא עושה כלום אם המנעול לא קיים, או שייך לתהליך אחר (אין מה
     לגעת במנעול של מישהו אחר)."""
-    data = _read_lock_data(lock_path)
-    if not data or data.get("pid") != os.getpid():
-        return
-    try:
-        with open(lock_path, "w", encoding="utf-8") as f:
+    with _own_lock:
+        data = _read_lock_data(lock_path)
+        if not data or data.get("pid") != os.getpid():
+            return
+        try:
             # 17.11.2026: acquired_at נשאר. קודם הדופק איפס אותו כל 10 דקות - הגיל שמוצג היה שגוי, והאזהרה על רינדור
             # תקוע (45 דקות) לא יכלה לקפוץ לעולם.
-            json.dump({"pid": data["pid"], "acquired_at": data.get("acquired_at", time.time()), "heartbeat_at": time.time()}, f)
-    except OSError:
-        pass
+            # atomic_write_json: ממתין לא קורא קובץ חצי-כתוב. ב-Windows ההחלפה נכשלת כשמישהו קורא באותו רגע - הדופק הבא יצליח.
+            atomic_write_json(lock_path, {"pid": data["pid"], "acquired_at": data.get("acquired_at", time.time()),
+                                          "heartbeat_at": time.time()})
+        except OSError:
+            pass
 
 
 def release(lock_path: str = LOCK_PATH) -> None:
@@ -273,17 +285,18 @@ def release(lock_path: str = LOCK_PATH) -> None:
     # הקריאה אורכת מיקרו-שניות, אז מנסים שוב עד שהיא נגמרת (עד שנייה בערך).
     # 16.11.2026: רק מנעול של התהליך הזה. ריצה ארוכה שהמנעול שלה "התיישן" ונתפס ע"י תהליך אחר (הבוט) מחקה בסופה את
     # המנעול של הבוט - ורינדור שלישי יכול היה להתחיל במקביל.
-    holder = _read_lock_data(lock_path).get("pid")
-    if holder is not None and holder != os.getpid():
-        return
-    for _attempt in range(50):
-        try:
-            os.remove(lock_path)
+    with _own_lock:
+        holder = _read_lock_data(lock_path).get("pid")
+        if holder is not None and holder != os.getpid():
             return
-        except PermissionError:
-            time.sleep(0.02)
-        except OSError:
-            return
+        for _attempt in range(50):
+            try:
+                os.remove(lock_path)
+                return
+            except PermissionError:
+                time.sleep(0.02)
+            except OSError:
+                return
 
 
 @contextlib.contextmanager

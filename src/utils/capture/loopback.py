@@ -12,17 +12,24 @@
 #     וההמרה לסטריאו נעשית כאן (to_stereo). ffmpeg ממשיך לקבל סטריאו.
 #   - אחרי החיבור ה-timeout של השליחה ארוך: ffmpeg שעדיין פותח מצלמה לא קורא את השמע כמה שניות, ו-2 שניות קטעו את
 #     שמע המשחק לכל ההקלטה.
+#
+# 28.12.2026: אוזניות שנותקו או התקן השמעה שהוחלף באמצע - קודם ההקלטה המשיכה עם שקט עד הסוף. בודקים כל שנייה מה התקן ברירת
+# המחדל (default_device_id), ועוברים להתקן החדש. ffmpeg ממשיך לקבל את אותו פורמט (convert), והשקט שבין לבין מושלם ע"י PcmPacer.
 import collections
+import ctypes
+import os
 import socket
 import threading
 import time
-from typing import Callable, Deque, Optional
+from typing import Any, Callable, Deque, Optional
 
 SAMPLE_BYTES = 2           # s16le
 TICK_SECONDS = 0.01
 CONNECT_TIMEOUT_SECONDS = 10.0
 SEND_TIMEOUT_SECONDS = 30.0
 MAX_LEAD_SECONDS = 60.0
+DEVICE_CHECK_SECONDS = 1.0
+DEVICE_LOST = "התקן השמע נותק באמצע ההקלטה, ומאז אין בה שמע משחק"
 
 
 class PcmPacer:
@@ -95,6 +102,65 @@ def to_stereo(data: bytes, channels: int) -> bytes:
     return np.clip(np.stack([left, right], axis=1), -32768, 32767).astype("<i2").tobytes()
 
 
+def convert(data: bytes, channels: int, rate: int, out_channels: int, out_rate: int) -> bytes:
+    """PCM של התקן אחד בפורמט שההקלטה התחילה בו (התקן חדש יכול להיות 44.1kHz, מונו או סראונד)."""
+    data = to_stereo(data, channels)
+    channels = min(channels, 2)
+    if channels == out_channels and rate == out_rate:
+        return data
+    import numpy as np
+    frames = np.frombuffer(data[:len(data) // (SAMPLE_BYTES * channels) * SAMPLE_BYTES * channels], dtype="<i2").reshape(-1, channels)
+    if channels != out_channels:
+        frames = np.repeat(frames, 2, axis=1) if out_channels == 2 else frames.mean(axis=1, keepdims=True)
+    if rate != out_rate and len(frames):
+        at = np.arange(int(round(len(frames) * out_rate / rate))) * rate / out_rate
+        frames = np.stack([np.interp(at, np.arange(len(frames)), frames[:, c]) for c in range(out_channels)], axis=1)
+    return np.clip(np.rint(frames), -32768, 32767).astype("<i2").tobytes()
+
+
+def default_device_id() -> Optional[str]:
+    """המזהה של התקן ההשמעה שהוא ברירת המחדל עכשיו, או None. ישר מ-Windows (IMMDeviceEnumerator): PortAudio קורא את רשימת
+    ההתקנים פעם אחת כשהוא עולה, ולא רואה החלפה."""
+    if os.name != "nt":
+        return None
+
+    class GUID(ctypes.Structure):
+        _fields_ = [("a", ctypes.c_uint32), ("b", ctypes.c_uint16), ("c", ctypes.c_uint16), ("d", ctypes.c_ubyte * 8)]
+
+    def method(obj, index, *argtypes):
+        table = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+        return ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, *argtypes)(table[index])
+
+    ole = ctypes.OleDLL("ole32")
+    enumerator, device, text = ctypes.c_void_p(), ctypes.c_void_p(), ctypes.c_void_p()
+    clsid, iid = GUID(), GUID()
+    started = False
+    try:
+        try:
+            ole.CoInitializeEx(None, 0)
+            started = True
+        except OSError:
+            pass                                 # ה-thread כבר מאותחל אחרת (PortAudio) - אפשר להמשיך
+        ole.CLSIDFromString("{BCDE0395-E52F-467C-8E3D-C4579291692E}", ctypes.byref(clsid))
+        ole.CLSIDFromString("{A95664D2-9614-4F35-A746-DE8DB63617E6}", ctypes.byref(iid))
+        ole.CoCreateInstance(ctypes.byref(clsid), None, 23, ctypes.byref(iid), ctypes.byref(enumerator))
+        if method(enumerator, 4, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)(enumerator, 0, 0, ctypes.byref(device)):
+            return None                          # אין התקן השמעה
+        if method(device, 5, ctypes.c_void_p)(device, ctypes.byref(text)):
+            return None
+        return ctypes.wstring_at(text.value) if text.value else None
+    except (OSError, ValueError):
+        return None
+    finally:
+        if text.value:
+            ctypes.WinDLL("ole32").CoTaskMemFree(text)
+        for obj in (device, enumerator):
+            if obj.value:
+                method(obj, 2)(obj)              # Release
+        if started:
+            ctypes.WinDLL("ole32").CoUninitialize()
+
+
 def available() -> bool:
     try:
         import pyaudiowpatch  # noqa: F401
@@ -150,6 +216,41 @@ class LoopbackSender:
                 time.sleep(0.1)   # ffmpeg עוד לא מאזין
         return None
 
+    def _open(self, pa: Any, pacer: PcmPacer) -> tuple:
+        """(PyAudio, stream) על התקן ברירת המחדל של עכשיו. PyAudio חדש בכל פעם - כך הוא קורא מחדש את רשימת ההתקנים."""
+        audio = pa.PyAudio()
+        try:
+            device = audio.get_default_wasapi_loopback()
+            channels = max(1, int(device.get("maxInputChannels") or self.channels))   # סראונד נפתח כמו שהוא
+            rate = int(device.get("defaultSampleRate") or self.rate)
+
+            def on_audio(data, frame_count, time_info, status):
+                pacer.push(convert(data, channels, rate, self.channels, self.rate))
+                return (None, pa.paContinue)
+
+            stream = audio.open(format=pa.paInt16, channels=channels, rate=rate, input=True,
+                                input_device_index=device["index"], frames_per_buffer=int(rate * TICK_SECONDS),
+                                stream_callback=on_audio)
+            return audio, stream
+        except BaseException:
+            audio.terminate()
+            raise
+
+    @staticmethod
+    def _close(audio: Any, stream: Any) -> None:
+        for closer in (lambda: stream and stream.stop_stream(), lambda: stream and stream.close(), lambda: audio and audio.terminate()):
+            try:
+                closer()
+            except Exception:
+                pass
+
+    @staticmethod
+    def _alive(stream: Any) -> bool:
+        try:
+            return bool(stream.is_active())
+        except Exception:
+            return False
+
     def _run(self) -> None:
         try:
             import pyaudiowpatch as pa
@@ -157,21 +258,10 @@ class LoopbackSender:
             self.error = f"pyaudiowpatch לא זמין: {e}"
             return
         pacer = PcmPacer(self.rate, self.channels)
-        audio = pa.PyAudio()
-        stream = None
-        conn = None
+        audio = stream = conn = None
         try:
-            device = audio.get_default_wasapi_loopback()
-            device_channels = max(1, int(device.get("maxInputChannels") or self.channels))
-            open_channels = device_channels if device_channels > 2 else self.channels   # סראונד נפתח כמו שהוא
-
-            def on_audio(data, frame_count, time_info, status):
-                pacer.push(to_stereo(data, open_channels) if open_channels > 2 else data)
-                return (None, pa.paContinue)
-
-            stream = audio.open(format=pa.paInt16, channels=open_channels, rate=self.rate, input=True,
-                                input_device_index=device["index"], frames_per_buffer=int(self.rate * TICK_SECONDS),
-                                stream_callback=on_audio)
+            device_id = default_device_id()
+            audio, stream = self._open(pa, pacer)
             conn = self._connect()
             if conn is None:
                 self.error = "ffmpeg לא קיבל את חיבור השמע"
@@ -184,10 +274,22 @@ class LoopbackSender:
                 lead = min(MAX_LEAD_SECONDS, max(0.0, time.monotonic() - self.start_mono))
                 conn.sendall(bytes(int(lead * self.rate) * pacer.frame_bytes))
             self.connected.set()
+            next_check = time.monotonic() + DEVICE_CHECK_SECONDS
             while not self._stop.is_set():
                 chunk = pacer.pull()
                 if chunk:
                     conn.sendall(chunk)
+                if time.monotonic() >= next_check:
+                    now_id = default_device_id()
+                    if (now_id and now_id != device_id) or not self._alive(stream):
+                        self._close(audio, stream)
+                        audio = stream = None
+                        try:
+                            audio, stream = self._open(pa, pacer)
+                            device_id, self.error = now_id, None
+                        except Exception:        # אין כרגע התקן השמעה: שקט, ומנסים שוב בעוד שנייה
+                            self.error = DEVICE_LOST
+                    next_check = time.monotonic() + DEVICE_CHECK_SECONDS
                 time.sleep(TICK_SECONDS)
         except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
             pass   # ffmpeg סגר את הקלט - סוף רגיל של ההקלטה, לא שגיאה
@@ -197,9 +299,6 @@ class LoopbackSender:
         except Exception as e:
             self.error = f"שמע המשחק: {e}"
         finally:
-            for closer in (lambda: stream and stream.stop_stream(), lambda: stream and stream.close(),
-                           lambda: conn and conn.close(), audio.terminate):
-                try:
-                    closer()
-                except Exception:
-                    pass
+            self._close(audio, stream)
+            if conn is not None:
+                conn.close()

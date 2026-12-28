@@ -4,6 +4,7 @@
 let _recTimer = null;
 let _recSettings = null;
 let _recConsoles = [];
+let _recBusy = false;   // פעולה רצה (עצירה של הקלטה ארוכה לוקחת דקות) - הכפתורים כבויים עד שהיא נגמרת
 
 async function loadRecordingScreen() {
   if (!_recTimer) {
@@ -65,10 +66,11 @@ function recShowConsoleNote() {
 async function loadRecDevices(refresh) {
   const devices = await _recGet("/api/recording/devices" + (refresh ? "?refresh=1" : ""));   // refresh: גם מודדים את הכרטיס מחדש
   if (!devices || !_recSettings) return;
-  _recOptions(document.getElementById("recDeviceVideo"), devices.video, _recSettings.device_video, "בחר כרטיס");
-  _recOptions(document.getElementById("recDeviceAudio"), devices.audio, _recSettings.device_audio, "בלי שמע מהכרטיס");
-  _recOptions(document.getElementById("recMic"), devices.audio, _recSettings.mic, "בלי מיקרופון");
-  _recOptions(document.getElementById("recFacecam"), devices.video, _recSettings.facecam, "בלי מצלמה");
+  const s = refresh ? {..._recSettings, ..._readRecDevices()} : _recSettings;   // רענון לא מוחק בחירה שעוד לא נשמרה
+  _recOptions(document.getElementById("recDeviceVideo"), devices.video, s.device_video, "בחר כרטיס");
+  _recOptions(document.getElementById("recDeviceAudio"), devices.audio, s.device_audio, "בלי שמע מהכרטיס");
+  _recOptions(document.getElementById("recMic"), devices.audio, s.mic, "בלי מיקרופון");
+  _recOptions(document.getElementById("recFacecam"), devices.video, s.facecam, "בלי מצלמה");
 }
 
 function _fillRecForm(s) {
@@ -96,19 +98,26 @@ function recFormChanged() {
   if (obs) loadRecScenes();
 }
 
+// רשימות ההתקנים מגיעות אחרי כמה שניות (ffmpeg). רשימה שעוד ריקה - הערך השמור, אחרת "שמור" היה מוחק את הכרטיס והמיקרופון
+function _readRecDevices() {
+  const read = (id, key) => { const el = document.getElementById(id); return el.options.length ? el.value : _recSettings[key]; };
+  return {device_video: read("recDeviceVideo", "device_video"), device_audio: read("recDeviceAudio", "device_audio"),
+    mic: read("recMic", "mic"), facecam: read("recFacecam", "facecam")};
+}
+
 function _readRecForm() {
   const value = (id) => document.getElementById(id).value;
   return {
     engine: value("recEngine"), source: value("recSource"), screen_index: Number(value("recScreen")),
     game_audio: document.getElementById("recGameAudio").checked, console: value("recConsole"), card_prefer: value("recCardPrefer"),
-    device_video: value("recDeviceVideo"), device_audio: value("recDeviceAudio"), mic: value("recMic"),
-    facecam: value("recFacecam"), codec: value("recCodec"), fps: Number(value("recFps")), quality: Number(value("recQuality")),
+    ..._readRecDevices(), codec: value("recCodec"), fps: Number(value("recFps")), quality: Number(value("recQuality")),
     replay_seconds: Number(value("recReplaySeconds")), hotkey_save_replay: value("recHotkeySave"),
     hotkey_toggle_record: value("recHotkeyRecord"),
   };
 }
 
 async function saveRecSettings() {
+  if (!_recSettings) return uiToast("ההגדרות עוד לא נטענו. נסה שוב בעוד רגע", "warn");
   try {
     const data = await _recPost("/api/recording/settings", _readRecForm());
     _recSettings = data.settings;
@@ -119,14 +128,22 @@ async function saveRecSettings() {
   }
 }
 
+const REC_BUTTONS = ["recReplayStart", "recReplaySave", "recReplayStop", "recRecordStart", "recRecordStop"];
+
 async function recAction(action) {
+  if (_recBusy) return;
+  _recBusy = true;
+  for (const id of REC_BUTTONS) document.getElementById(id).disabled = true;
+  let status = null;
   try {
-    _renderRecStatus(await _recPost(`/api/recording/${action}`));
+    status = await _recPost(`/api/recording/${action}`);
     if (action === "replay/save") uiToast("הקליפ נשמר", "ok");
   } catch (e) {
     uiToast(e.message, "warn");
-    refreshRecStatus();
   }
+  _recBusy = false;
+  if (status) _renderRecStatus(status);
+  else refreshRecStatus();
 }
 
 async function refreshRecStatus() {
@@ -146,17 +163,18 @@ function _renderRecStatus(s) {
   };
   if (s.recording) line("🔴 מקליט עכשיו", "rec-live");
   if (s.replay) line(s.replay_buffered_seconds == null ? "⏺ Replay פועל" : `⏺ Replay פועל - ${s.replay_buffered_seconds} שניות בזיכרון`, "rec-live");
-  if (!s.recording && !s.replay) line("לא מקליט");
+  if (s.finishing) line("💾 שומר את ההקלטה...");
+  else if (!s.recording && !s.replay) line("לא מקליט");
   if (s.hotkeys) line("⌨️ מקשי הקיצור פעילים");
   if (s.last_saved) line("💾 נשמר אחרון: " + s.last_saved);
   if (s.notice) line("ℹ️ " + s.notice);
   if (s.error) line("⚠️ " + s.error, "rec-error");
   _renderRecImport(s.import || {});
-  document.getElementById("recReplayStart").disabled = !!s.replay;
-  document.getElementById("recReplaySave").disabled = !s.replay;
-  document.getElementById("recReplayStop").disabled = !s.replay;
-  document.getElementById("recRecordStart").disabled = !!s.recording;
-  document.getElementById("recRecordStop").disabled = !s.recording;
+  document.getElementById("recReplayStart").disabled = _recBusy || !!s.replay;
+  document.getElementById("recReplaySave").disabled = _recBusy || !s.replay;
+  document.getElementById("recReplayStop").disabled = _recBusy || !s.replay;
+  document.getElementById("recRecordStart").disabled = _recBusy || !!s.recording;
+  document.getElementById("recRecordStop").disabled = _recBusy || !s.recording;
 }
 
 // 18.11.2026: סיסמת ה-WebSocket של OBS נשמרת מכאן לכספת של Windows (routes/recording.py). הדפדפן יודע רק אם יש סיסמה שמורה.
@@ -183,6 +201,10 @@ async function saveRecObsPassword() {
 
 async function loadRecScenes() {
   const box = document.getElementById("recScenes");
+  if (_recSettings && _recSettings.engine !== "obs") {   // OBS נבחר אבל עוד לא נשמר - השרת עדיין על המנוע המובנה
+    box.textContent = "שמור את ההגדרות כדי להתחבר ל-OBS";
+    return;
+  }
   const res = await fetch("/api/recording/obs/scenes").catch(() => null);
   const data = res ? await res.json().catch(() => ({})) : {};
   box.replaceChildren();

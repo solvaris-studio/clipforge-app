@@ -212,3 +212,12 @@ def test_an_nvenc_choice_on_an_amd_machine_renders_with_amf(tmp_path):
                           text=True, encoding="utf-8", timeout=120)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "hevc_amf" in proc.stdout and "hevc_nvenc" not in proc.stdout.split("לא זמין")[1]
+
+
+def test_webm_clips_of_a_ps5_are_published_too(tmp_path):
+    # הייבוא מביא WebM (ברירת המחדל של PS5) לתיקיית ה-Import, והסקריפט ראה רק mp4 / mkv / mov / avi
+    data_dir, _output = _setup(tmp_path)
+    for clip in list((tmp_path / "in").iterdir()):
+        clip.rename(clip.with_suffix(".webm"))
+    proc = _run(tmp_path, data_dir, "--dry-run")
+    assert proc.returncode == 0 and "clip1.webm" in proc.stdout, proc.stdout + proc.stderr

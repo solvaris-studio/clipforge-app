@@ -188,3 +188,10 @@ def test_install_kind_tells_scoop_winget_portable_and_git_apart(tmp_path):
     (portable / uc.PORTABLE_MARKER).write_text("{}", encoding="utf-8")
     assert [uc.install_kind(str(p)) for p in (scoop, winget, portable, git, tmp_path)] == ["scoop", "winget", "portable", "git", "unknown"]
     assert uc.UPDATE_COMMANDS["winget"] == "winget upgrade DrummingBird1.ClipForge"
+
+
+def test_a_clone_under_a_package_managers_folder_is_still_git(tmp_path):
+    from utils.shared import update_checker as uc
+    clone = tmp_path / "scoop" / "apps" / "clipforge"
+    (clone / ".git").mkdir(parents=True)
+    assert uc.install_kind(str(clone)) == "git"

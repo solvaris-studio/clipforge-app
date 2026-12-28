@@ -240,6 +240,7 @@ class RecorderManager:
     # --- פעולות ---
     def start_record(self) -> Dict[str, Any]:
         engine = self.engine()
+        engine.last_error = None                 # שגיאה של פעולה קודמת לא נשארת על המסך אחרי פעולה חדשה
         if isinstance(engine, FfmpegEngine):
             spec = self._spec()
             engine.start_record(spec, time.strftime("recording_%Y%m%d_%H%M%S"))   # ל-record_dir (workspace/recordings)
@@ -267,6 +268,7 @@ class RecorderManager:
     def start_replay(self) -> Dict[str, Any]:
         settings = self.settings()
         engine = self.engine()
+        engine.last_error = None
         if isinstance(engine, FfmpegEngine):
             spec = self._spec(replay=True)
             engine.start_replay(spec, settings["replay_seconds"], settings["replay_max_gb"] * 1024 ** 3)
@@ -281,6 +283,7 @@ class RecorderManager:
     def save_replay(self, seconds: Optional[int] = None) -> Dict[str, Any]:
         settings = self.settings()
         engine = self.engine()
+        engine.last_error = None
         engine.save_replay(int(seconds or settings["replay_seconds"]), time.strftime("replay_%Y%m%d_%H%M%S"))
         return self.status()
 
@@ -356,6 +359,8 @@ class RecorderManager:
         base = self._engine.status() if self._engine is not None else {
             "engine": settings["engine"], "recording": False, "replay": False, "replay_buffered_seconds": 0, "error": None,
             "notice": None}
+        if not base.get("error"):                # מקש קיצור שנכשל עם OBS: ה-status של OBS לא מכיר את השגיאה הזו
+            base = {**base, "error": getattr(self._engine, "last_error", None)}
         return {**base, "last_saved": self.last_saved, "hotkeys": bool(self._hotkey_handles), "import": dict(self._import)}
 
     # --- מקשי קיצור ---

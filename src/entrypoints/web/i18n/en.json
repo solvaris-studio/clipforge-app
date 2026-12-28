@@ -1,6 +1,9 @@
 {
  "_comment": "Wave 21: English UI dictionary. exact = Hebrew text (without leading emoji) -> English; patterns = [JS regex, replacement] applied to dynamic text. tests/test_web_i18n.py checks every static Hebrew string in frontend/html has a translation.",
  "exact": {
+  "FFmpeg לא נמצא, ובלעדיו אי אפשר להקליט. מתקינים אותו לפי מדריך ההתקנה ומפעילים מחדש את ClipForge": "FFmpeg was not found, and recording needs it. Install it as the install guide says, then restart ClipForge",
+  "ההגדרות עוד לא נטענו. נסה שוב בעוד רגע": "The settings have not loaded yet. Try again in a moment",
+  "התקן השמע נותק באמצע ההקלטה, ומאז אין בה שמע משחק": "The audio device was disconnected during the recording, and there is no game audio after that",
   "כל הסרטונים שהכלים ייצרו, מ-workspace ומתיקיות הייצוא, החדשים ראשונים. הקבצים עצמם לא זזים ולא נמחקים מכאן.": "Every video the tools produced, from workspace and the export folders, newest first. The files themselves are not moved or deleted from here.",
   "חיפוש לפי שם...": "Search by name...",
   "חיפוש תוצר לפי שם": "Search outputs by name",
@@ -55,6 +58,8 @@
   "רוחב רשימת הפרקים": "Episode list width",
   "רוחב העורך": "Editor width",
   "הפרק כבר לא קיים": "That episode no longer exists",
+  "שומר את ההקלטה...": "Saving the recording...",
+  "שמור את ההגדרות כדי להתחבר ל-OBS": "Save the settings to connect to OBS",
   "תיקייה לכלי מסוים": "A folder for a specific tool",
   "כמו התיקייה הכללית": "Same as the general folder",
   "טיימלאפס": "Timelapse",
@@ -3688,6 +3693,9 @@
   "בחבילה הניידת מעדכנים בהורדת הגרסה החדשה מעמוד ההורדה.": "In the portable package, update by downloading the new version from the download page."
  },
  "patterns": [
+  ["^ההקלטה נעצרה באמצע: (.*)$", "The recording stopped in the middle: $1"],
+  ["^ה-Replay נעצר: (.*)$", "Replay stopped: $1"],
+  ["^הפעולה נכשלה: (.*)$", "The action failed: $1"],
   ["^השליחה לדיסקורד נכשלה: הקובץ לא נמצא$", "Sending to Discord failed: the file was not found"],
   ["^השליחה לדיסקורד נכשלה: הקובץ ([\\d.]+)MB, והמגבלה בשרת הזה (\\d+)MB - .*$", "Sending to Discord failed: the file is $1MB and the limit on this server is $2MB. Export it with the \"Discord\" target in the Studio"],
   ["^השליחה לדיסקורד נכשלה: דיסקורד דחה את הקובץ: (.*)$", "Sending to Discord failed: Discord refused the file: $1"],

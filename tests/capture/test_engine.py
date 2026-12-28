@@ -487,3 +487,37 @@ def test_obs_wrong_password_says_so():
         assert not status["recording"] and "הסיסמה" in status["error"]
     finally:
         engine.shutdown()
+
+
+@needs_ffmpeg
+def test_a_recording_that_dies_in_the_middle_is_saved_and_explained(tmp_path):
+    # הכרטיס נותק באמצע: קודם ה-MKV נשאר בלי המרה, המסך כיבה את "עצור", והקלטה חדשה שכחה את הקובץ
+    clips = []
+    engine = _engine(tmp_path, clips)
+    mkv = engine.start_record(CaptureSpec(fps=10, video_args=["-c:v", "x"]), "rec_1")
+    time.sleep(2)
+    process = engine._record
+    process.stop()
+    process.tail = ["Error reading from device: I/O error", "Conversion failed!"]
+    status = engine.status()
+    assert not status["recording"] and "I/O error" in status["error"] and "Conversion failed" not in status["error"]
+    engine._finisher.join(60)
+    assert [source for _path, source in clips] == ["recording"] and clips[0][0].endswith("rec_1.mp4")
+    assert not os.path.exists(mkv) and engine.status()["finishing"] is False
+    assert engine.stop_record() is None and len(clips) == 1        # פעם אחת בלבד
+
+
+def test_the_reason_is_readable_and_ffmpeg_does_not_print_progress():
+    from types import SimpleNamespace
+
+    from utils.capture.command import build_command
+    from utils.capture.engine import failure_text
+    assert "-nostats" in build_command("ffmpeg", CaptureSpec(output="a.mkv")) and "-stats" not in build_command("ffmpeg", CaptureSpec(output="a.mkv"))
+    assert failure_text(SimpleNamespace(tail=["No space left on device", "Conversion failed!"], returncode=1)) == "No space left on device"
+    assert failure_text(SimpleNamespace(tail=[], returncode=3)).endswith("3")
+
+
+def test_a_missing_ffmpeg_says_so(tmp_path):
+    engine = FfmpegEngine(str(tmp_path / "no_ffmpeg.exe"), str(tmp_path / "c"), lambda: str(tmp_path / "o"))
+    with pytest.raises(CaptureError, match="FFmpeg לא נמצא"):
+        engine.start_record(CaptureSpec(fps=30), "x")

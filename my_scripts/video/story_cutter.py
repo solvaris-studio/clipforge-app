@@ -48,6 +48,7 @@ from utils.media.ocr_highlights import find_ocr_highlight_timestamps, merge_peak
 from utils.media.local_vision_judge import judge_clip_locally, is_ollama_available, DEFAULT_LOCAL_MODEL
 from utils.shared.retry import compute_backoff_delay
 from utils.media.gemini_quota import QuotaWatch
+from utils.media.timelapse import VIDEO_EXTENSIONS
 GEMINI_API_KEY = get_secret("GEMINI_API_KEY")
 # היה משתמש קודם ב-"ffmpeg"/"ffprobe" גלובליים בלבד (בניגוד לכל שאר my_scripts) -
 # מה שהפיל אותו ספציפית כשרק העותק המצורף בפרויקט קיים ואין ffmpeg מותקן ב-PATH
@@ -120,7 +121,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 # exports וכו') תחת תיקייה אחת, במקום מפוזרות בשורש הפרויקט לצד קוד המקור.
 OUTPUT_DIR = os.path.join(WORKSPACE_DIR, "clips")
 PROCESSED_DIR = os.path.join(WORKSPACE_DIR, "Processed_Gameplay")
-TEMP_DIR = os.path.join(BASE_DIR, "temp_analysis")
+TEMP_DIR = os.path.join(WORKSPACE_DIR, ".cache", "temp_analysis")   # לא בתיקיית ההתקנה: ב-Program Files אין הרשאת כתיבה
 TEMP_AUDIO = os.path.join(TEMP_DIR, "temp_audio_analysis.wav")
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -147,7 +148,7 @@ if not INPUT_DIR:
     exit()
 
 # סריקה של קבצי הוידאו
-video_extensions = ("*.mp4", "*.mkv", "*.mov", "*.avi")
+video_extensions = tuple("*" + ext for ext in VIDEO_EXTENSIONS)   # גם WebM (PS5), ts, flv, m4v - מה שהייבוא מביא
 raw_videos = []
 for ext in video_extensions:
     raw_videos.extend(glob.glob(os.path.join(glob.escape(INPUT_DIR), ext)))

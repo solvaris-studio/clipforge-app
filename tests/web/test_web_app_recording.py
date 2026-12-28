@@ -125,3 +125,16 @@ def test_a_saved_replay_goes_to_the_auto_chain(monkeypatch):
 def test_the_manifest_reports_the_version_for_the_launcher():
     data = client.get("/manifest.json").json()
     assert data["short_name"] == "ClipForge" and data["version"] == web_app.APP_VERSION
+
+
+def test_a_disconnected_drive_is_explained_and_odd_bodies_are_not_a_500(manager, monkeypatch):
+    def unplugged():
+        raise FileNotFoundError(2, "The system cannot find the path specified", "X:/clips")
+    monkeypatch.setattr(manager, "start_record", unplugged)
+    resp = client.post("/api/recording/record/start")
+    assert resp.status_code == 500 and "X:/clips" in resp.json()["error"] and "cannot find" in resp.json()["error"]
+    for bad in ([5], "abc", 100000, -1, {"a": 1}):
+        assert client.post("/api/recording/replay/save", json={"seconds": bad}).status_code == 400
+    assert client.post("/api/recording/replay/save").status_code == 200              # בלי גוף: האורך שבהגדרות
+    assert client.post("/api/recording/replay/save", json=[1, 2]).status_code == 200
+    assert client.post("/api/recording/obs/password", content=b"not json").status_code == 400

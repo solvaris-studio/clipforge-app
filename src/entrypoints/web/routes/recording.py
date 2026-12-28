@@ -74,6 +74,18 @@ def _act(request: Request, action):
         return action()
     except CaptureError as e:
         return JSONResponse({"error": str(e), "status": get_manager().status()}, status_code=400)
+    except (OSError, ValueError) as e:   # תיקייה בכונן מנותק, אין מקום, אין הרשאה - עם הסיבה והנתיב, לא 500 ריק
+        where = f" ({e.filename})" if getattr(e, "filename", None) else ""
+        return JSONResponse({"error": f"הפעולה נכשלה: {getattr(e, 'strerror', None) or e}{where}"}, status_code=500)
+
+
+async def _body(request: Request):
+    """גוף הבקשה כ-dict; ריק, לא JSON או לא אובייקט - {}."""
+    try:
+        payload = await request.json()
+    except ValueError:
+        return {}
+    return payload if isinstance(payload, dict) else {}
 
 
 @router.get("/api/recording/status")
@@ -101,9 +113,9 @@ def api_recording_devices(refresh: int = 0):
 
 @router.post("/api/recording/settings")
 async def api_recording_settings_save(request: Request):
-    payload = await request.json()
+    payload = await _body(request)
     # 17.11.2026: העבודה עצמה (ffmpeg, OBS) חוסמת - ב-thread, לא על לולאת האירועים של השרת
-    return await run_in_threadpool(_act, request, lambda: {"settings": get_manager().save_settings(payload if isinstance(payload, dict) else {})})
+    return await run_in_threadpool(_act, request, lambda: {"settings": get_manager().save_settings(payload)})
 
 
 @router.post("/api/recording/record/start")
@@ -123,11 +135,12 @@ def api_recording_replay_start(request: Request):
 
 @router.post("/api/recording/replay/save")
 async def api_recording_replay_save(request: Request):
-    payload = await request.json() if (request.headers.get("content-length") or "0") != "0" else {}
-    seconds = payload.get("seconds") if isinstance(payload, dict) else None
+    seconds = (await _body(request)).get("seconds")
     try:
         seconds = int(seconds) if seconds else None
-    except (TypeError, ValueError):
+        if seconds is not None and not 1 <= seconds <= 600:
+            raise ValueError(seconds)
+    except (TypeError, ValueError, OverflowError):
         return JSONResponse({"error": "מספר השניות לא תקין."}, status_code=400)
     return await run_in_threadpool(_act, request, lambda: get_manager().save_replay(seconds))
 
@@ -145,8 +158,7 @@ def api_recording_import_sources():
 
 @router.post("/api/recording/import")
 async def api_recording_import(request: Request):
-    payload = await request.json()
-    preset = str((payload or {}).get("source") or "")
+    preset = str((await _body(request)).get("source") or "")
     return await run_in_threadpool(_act, request, lambda: get_manager().start_import(preset))
 
 
@@ -167,8 +179,7 @@ async def api_recording_obs_password(request: Request):
     ולא חוזרת לדפדפן. אחרי השמירה החיבור ל-OBS נפתח מחדש, עם הסיסמה החדשה."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
-    password = str((payload if isinstance(payload, dict) else {}).get("password") or "")
+    password = str((await _body(request)).get("password") or "")
     if not password:
         return JSONResponse({"error": "הסיסמה ריקה. מעתיקים אותה מ-OBS: Tools > WebSocket Server Settings > Show Connect Info."},
                             status_code=400)
@@ -185,6 +196,5 @@ async def api_recording_obs_password(request: Request):
 
 @router.post("/api/recording/obs/scene")
 async def api_recording_obs_scene(request: Request):
-    payload = await request.json()
-    scene = str((payload or {}).get("scene") or "")
+    scene = str((await _body(request)).get("scene") or "")
     return await run_in_threadpool(_act, request, lambda: (get_manager().switch_scene(scene), get_manager().scenes())[1])

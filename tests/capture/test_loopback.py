@@ -88,3 +88,103 @@ def test_clearing_the_pacer_drops_what_was_queued_and_restarts_its_clock():
     assert pacer.pull() == b""                                   # השעון התחיל מחדש: עוד לא עבר זמן
     clock.now += 0.01
     assert pacer.pull() == bytes(1920)                           # 10ms של שקט - מה שהיה בתור נזרק
+
+
+def test_a_new_device_is_converted_to_the_format_the_recording_started_with():
+    import struct
+
+    from utils.capture import loopback
+    assert loopback.convert(b"\x01\x02\x03\x04", 2, 48000, 2, 48000) == b"\x01\x02\x03\x04"
+    assert struct.unpack("<4h", loopback.convert(struct.pack("<2h", 10, 20), 1, 48000, 2, 48000)) == (10, 10, 20, 20)
+    second = struct.pack("<2h", 700, -700) * 44100
+    out = loopback.convert(second, 2, 44100, 2, 48000)
+    assert len(out) == 48000 * 4 and struct.unpack("<2h", out[:4]) == (700, -700) == struct.unpack("<2h", out[-4:])
+
+
+class _FakePyAudio:
+    """שני התקנים: "a" (48kHz) ו-"b" (44.1kHz). כל התקן שולח ערך אחד קבוע."""
+    default, opened, broken = "a", [], False
+    paInt16, paContinue = 8, 0
+
+    class PyAudio:
+        def get_default_wasapi_loopback(self):
+            if _FakePyAudio.broken:
+                raise OSError("no device")
+            return {"index": 1, "maxInputChannels": 2, "defaultSampleRate": 48000 if _FakePyAudio.default == "a" else 44100}
+
+        def open(self, rate, stream_callback, **kwargs):
+            import struct
+            import threading
+            name = _FakePyAudio.default
+            _FakePyAudio.opened.append((name, rate))
+            stop = threading.Event()
+            sample = struct.pack("<2h", *((1000, 1000) if name == "a" else (2000, 2000))) * (rate // 100)
+
+            def feed():
+                while not stop.wait(0.01):
+                    stream_callback(sample, 0, None, 0)
+            threading.Thread(target=feed, daemon=True).start()
+
+            class Stream:
+                def is_active(self):
+                    return not stop.is_set()
+
+                def stop_stream(self):
+                    stop.set()
+
+                def close(self):
+                    stop.set()
+            return Stream()
+
+        def terminate(self):
+            pass
+
+
+def test_a_changed_playback_device_keeps_the_game_audio(monkeypatch):
+    # קודם: אוזניות שנותקו באמצע = שקט עד סוף ההקלטה, בלי שום הודעה
+    import socket
+    import struct
+    import sys
+    import time
+
+    from utils.capture import loopback
+    monkeypatch.setitem(sys.modules, "pyaudiowpatch", _FakePyAudio)
+    monkeypatch.setattr(_FakePyAudio, "opened", [])
+    monkeypatch.setattr(loopback, "default_device_id", lambda: _FakePyAudio.default)
+    monkeypatch.setattr(loopback, "DEVICE_CHECK_SECONDS", 0.05)
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        sender = loopback.LoopbackSender(server.getsockname()[1], 48000, 2)
+        sender.start()
+        conn, _ = server.accept()
+        conn.settimeout(5)
+
+        def hears(value, seconds=10):
+            deadline = time.monotonic() + seconds
+            while time.monotonic() < deadline:
+                data = conn.recv(4096)
+                if struct.pack("<h", value) in data:
+                    return True
+            return False
+
+        assert hears(1000)
+        monkeypatch.setattr(_FakePyAudio, "broken", True)          # נותק, ועוד אין התקן אחר
+        monkeypatch.setattr(_FakePyAudio, "default", "b")
+        deadline = time.monotonic() + 10
+        while sender.error is None and time.monotonic() < deadline:
+            conn.recv(4096)
+        assert sender.error == loopback.DEVICE_LOST
+        monkeypatch.setattr(_FakePyAudio, "broken", False)
+        assert hears(2000) and sender.error is None
+        assert _FakePyAudio.opened == [("a", 48000), ("b", 44100)]
+        sender.stop()
+        conn.close()
+
+
+def test_windows_tells_which_device_is_the_default():
+    import os
+
+    from utils.capture import loopback
+    ids = {loopback.default_device_id() for _ in range(20)}       # שוב ושוב: בלי קריסה ובלי דליפה של COM
+    assert len(ids) == 1
+    found = ids.pop()
+    assert found is None or (os.name == "nt" and found.startswith("{"))

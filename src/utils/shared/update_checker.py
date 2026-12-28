@@ -35,14 +35,14 @@ def install_kind(base_dir):
     """16.11.2026 (2.0): scoop / winget / portable (ה-zip) / git / unknown - כדי להציג את דרך העדכון הנכונה."""
     # 17.11.2026: גם התקנות בתיקייה לא רגילה (winget --location, Scoop בשורש אחר) - utils/shared/install_where.py
     from utils.shared import install_where
+    if os.path.exists(os.path.join(base_dir, ".git")):   # קודם: שכפול שיושב תחת scoop\\apps או WinGet\\Packages מתעדכן ב-git
+        return "git"
     if install_where.is_scoop(base_dir):
         return "scoop"
     if install_where.is_winget(base_dir):
         return "winget"
     if is_portable(base_dir):
         return "portable"
-    if os.path.isdir(os.path.join(base_dir, ".git")):
-        return "git"
     return "unknown"
 
 

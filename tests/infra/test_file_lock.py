@@ -112,3 +112,43 @@ def test_release_retries_while_a_waiter_has_the_file_open(tmp_path, monkeypatch)
     with file_lock(lock_path, timeout=0.2):   # הבא נכנס מיד, בלי לחכות שהמנעול "יתיישן"
         pass
 
+
+def test_a_lock_that_is_being_written_is_not_taken(tmp_path):
+    lock_path = str(tmp_path / "test.lock")
+    open(lock_path, "w").close()                       # נוצר, וה-PID עוד לא נכתב
+    with pytest.raises(TimeoutError):
+        with file_lock(lock_path, timeout=0.2, poll_interval=0.02):
+            pass
+    old = time.time() - 5
+    os.utime(lock_path, (old, old))                    # ריק כבר חמש שניות: מי שיצר אותו מת
+    with file_lock(lock_path, timeout=1.0):
+        assert os.path.exists(lock_path)
+
+
+@pytest.mark.parametrize("times", [3, None])
+def test_a_lock_mid_deletion_is_waited_for_and_a_folder_without_permission_is_an_error(tmp_path, monkeypatch, times):
+    lock_path = str(tmp_path / "test.lock")
+    real_open, denied = os.open, []
+
+    def _open(path, flags, *args, **kwargs):
+        if path == lock_path and flags & os.O_EXCL and (times is None or len(denied) < times):
+            denied.append(1)
+            raise PermissionError(13, "Access is denied", path)
+        return real_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(file_lock_module.os, "open", _open)
+    if times is None:
+        with pytest.raises(PermissionError):
+            with file_lock(lock_path, timeout=0.2, poll_interval=0.02):
+                pass
+    else:
+        with file_lock(lock_path, timeout=5, poll_interval=0.01):
+            assert os.path.exists(lock_path)
+
+
+def test_leaving_does_not_remove_a_lock_someone_else_took(tmp_path):
+    lock_path = str(tmp_path / "test.lock")
+    with file_lock(lock_path):
+        with open(lock_path, "w", encoding="utf-8") as f:
+            f.write("4242")                            # התיישן, ותהליך אחר תפס אותו בינתיים
+    assert os.path.exists(lock_path)
