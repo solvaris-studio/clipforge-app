@@ -235,7 +235,9 @@ def build_hybrid_gpu_prefix(
         if cover < HYBRID_PRESCALE_MAX_RATIO:
             width = max(output_width, _even_ceil(source_width * cover))
             height = max(output_height, _even_ceil(source_height * cover))
-            gpu.append(f"scale_cuda=w={width}:h={height}:interp_algo=lanczos")
+            # 28.12.2026: scale_cuda של ffmpeg 9.0 מחזיר תמונה ריקה כשרק ממד אחד משתנה - אז משאירים את ההקטנה ל-CPU
+            if width != source_width and height != source_height:
+                gpu.append(f"scale_cuda=w={width}:h={height}:interp_algo=lanczos")
     return gpu, orientation_on_gpu, deinterlace_on_gpu
 
 

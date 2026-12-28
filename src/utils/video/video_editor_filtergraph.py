@@ -70,6 +70,20 @@ def build_drawtext_filter(text_file_path: str, position: str, font: str, font_si
     return f"drawtext=textfile='{_escape_ffmpeg_filter_path(text_file_path)}':font={font}:fontsize={font_size}:fontcolor={color}:expansion=none:{pos_expr}"
 
 
+def _align32(size: int) -> int:
+    return -(-size // 32) * 32
+
+
+# 28.12.2026: פריים אחד בשרשרת של 9.0 (overlay_cuda -> crop -> scale_cuda בלי ריפוד), על משטח בגובה לא מיושר (180).
+# ffmpeg 9.1 נכשל בה, ואז צריך overlay_cuda_pad. בודקים את ההתנהגות ולא את מספר הגרסה, כי בבנייה מ-git אין מספר.
+OVERLAY_CUDA_PROBE = [
+    "-hide_banner", "-loglevel", "error", "-init_hw_device", "cuda", "-f", "lavfi", "-i", "color=black:s=640x384:d=0.1",
+    "-f", "lavfi", "-i", "color=white:s=16x16:d=0.1", "-filter_complex",
+    "[0:v]format=nv12,hwupload_cuda,scale_cuda=w=320:h=180[b];[1:v]format=nv12,hwupload_cuda[w];"
+    "[b][w]overlay_cuda=0:0,crop=320:180:0:0,scale_cuda=w=320:h=180:passthrough=0,hwdownload,format=nv12[o]",
+    "-map", "[o]", "-frames:v", "1", "-f", "null", "-"]
+
+
 def build_edit_filter_complex(
     scale_chain: str,
     output_fps: Union[int, str],
@@ -113,6 +127,8 @@ def build_edit_filter_complex(
     text_color: str = "#FFFFFF",
     replace_audio_input_index: Optional[int] = None,
     hwaccel_decode_only: bool = False,
+    hwdownload_format: str = "nv12",
+    overlay_cuda_pad: bool = False,
     subtitle_filter: Optional[str] = None,
     deinterlace: bool = False,
     orientation_filters: Optional[List[str]] = None,
@@ -166,11 +182,13 @@ def build_edit_filter_complex(
     לא כאן) ושscale_chain הוא כבר אחד מ-utils/media/timelapse.py's *_CUDA. delogo
     (removal_region) אין לו מקבילת CUDA בכלל - יורד ל-CPU רק לשלב הזה
     (hwdownload/format=nv12) ועולה חזרה (format=nv12/hwupload_cuda) מיד
-    אחריו, כדי שהמשך השרשרת (scale_cuda/pad_cuda) ימשיך על ה-GPU. אחרי
-    overlay_cuda יש scale_cuda נוסף עם passthrough=0 - נבדק ידנית מול GPU
-    NVIDIA אמיתי: overlay_cuda מדליף בפועל (לא רק במטא-דאטה) גובה מיושר-16
-    (1088 במקום 1080 למשל) בלי זה, וה-scale_cuda הבא לא היה מתקן את זה כי
-    ברירת המחדל שלו (passthrough=true) מדלגת על עיבוד כשה-w כבר תואם.
+    אחריו, כדי שהמשך השרשרת (scale_cuda/pad_cuda) ימשיך על ה-GPU. overlay_cuda
+    מוציא פריים בגודל מיושר ל-32 (1088 שורות במקום 1080), ו-8 השורות העודפות הן זבל.
+    28.12.2026: crop מסמן את החלק הטוב ו-scale_cuda (passthrough=0) כותב אותו לפריים בגודל
+    הנכון. קודם scale_cuda לבדו כיווץ את כל 1088 השורות ל-1080, ונשאר פס ירוק בתחתית.
+    overlay_cuda_pad=True (ffmpeg 9.1 ומעלה): scale_cuda דורש שגודל הפריים יתאים למה שהגרף
+    הצהיר, אז מרפדים מראש לגודל המיושר. ב-9.0 אסור לרפד - scale_cuda שם מחזיר תמונה ריקה
+    כשרק ממד אחד משתנה. מי שבוחר: overlay_cuda_needs_pad ב-my_scripts/video/video_editor.py.
 
     watermark_opacity (item: watermark opacity) מיושם רק בנתיב ה-CPU
     (format=rgba,colorchannelmixer=aa=X לפני scale ה-watermark, זהה בדיוק
@@ -327,7 +345,7 @@ def build_edit_filter_complex(
         # use_hwaccel=False הרגיל.
         # גל 10: gpu_prefix (build_hybrid_gpu_prefix) - deinterlace/סיבוב/הקטנה
         # מוקדמת על ה-GPU *לפני* ההורדה, כשהפריים עדיין בפורמט CUDA.
-        video_chain_parts += [*(gpu_prefix or []), "hwdownload", "format=nv12"]
+        video_chain_parts += [*(gpu_prefix or []), "hwdownload", f"format={hwdownload_format}"]
     if deinterlace and not use_hwaccel:
         video_chain_parts.append("bwdif")  # item 89: deinterlace - לפני כל ניתוח/סינון
     if privacy:
@@ -439,9 +457,13 @@ def build_edit_filter_complex(
         if use_hwaccel:
             if not output_width or not output_height:
                 raise ValueError("output_width/output_height נדרשים כש-use_hwaccel=True עם watermark_geometry")
+            surface = current_label
+            if overlay_cuda_pad:
+                surface = "padded"
+                parts.append(f"[{current_label}]pad_cuda=width={_align32(output_width)}:height={_align32(output_height)}:x=0:y=0[{surface}]")
             parts += [
                 f"[{watermark_input_index}:v]format=nv12,hwupload_cuda,scale_cuda=w={target_w}:h={target_h}[wm]",
-                f"[{current_label}][wm]overlay_cuda={x}:{y},scale_cuda=w={output_width}:h={output_height}:passthrough=0[outv]",
+                f"[{surface}][wm]overlay_cuda={x}:{y},crop={output_width}:{output_height}:0:0,scale_cuda=w={output_width}:h={output_height}:passthrough=0[outv]",
             ]
         else:
             opacity_prefix = ""

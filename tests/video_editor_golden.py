@@ -178,6 +178,8 @@ def run_scenario(scenario: Dict[str, Any], tmp: str, index: int = 0, stderr: str
     module.estimate_required_bytes = lambda path: 1
     module.has_enough_disk_space = lambda folder, needed: True
     module.available_cuda_filters = lambda: {"scale_cuda", "transpose_cuda", "bwdif_cuda"}
+    module.overlay_cuda_needs_pad = lambda: False
+    module.gpu_decodes_high_bit_depth = lambda path: bool(scenario.get("gpu_ten_bit"))   # 28.12.2026
     module._compute_current_signature = lambda path, overrides=None: None
     module.maybe_generate_thumbnail = lambda *a, **k: None
     module.maybe_burn_captions = lambda *a, **k: None

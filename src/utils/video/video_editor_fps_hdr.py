@@ -78,8 +78,12 @@ def is_hdr_source(color_transfer: Optional[str]) -> bool:
 _HIGH_BIT_DEPTH = re.compile(r"p01[026]|1[026](le|be)$")
 
 
+# 28.12.2026: הורדה מהכרטיס של פריימים ב-10 ביט; yuv420p10le הוא מה שהפענוח במעבד נתן, אז שאר השרשרת לא משתנה
+HIGH_BIT_DOWNLOAD = "p010le,format=yuv420p10le"
+
+
 def is_high_bit_depth(pix_fmt: Optional[str]) -> bool:
-    """True למקור של יותר מ-8 ביט לערוץ (yuv420p10le, p010le, yuv444p12le...) - גם SDR. נתיב ה-CUDA בפרויקט 8 ביט
+    """True למקור של יותר מ-8 ביט לערוץ (yuv420p10le, p010le, yuv444p12le...) - גם SDR. נתיב ה-CUDA המלא 8 ביט
     בלבד: hwdownload ל-nv12 נכשל על פריימים כאלה מיד ("Invalid output format nv12 for hwframe download") והקובץ לא
     רונדר בכלל (נמצא בהרצה אמיתית, 16.10: 3 מ-23 הקלטות משחק בפרויקט אמיתי הן 10 ביט SDR)."""
     return bool(pix_fmt and _HIGH_BIT_DEPTH.search(pix_fmt.strip().lower()))

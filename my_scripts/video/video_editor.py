@@ -85,6 +85,8 @@ from utils.video.video_editor import (
     get_vidstabdetect_filter,
     is_hdr_source,
     is_high_bit_depth,
+    HIGH_BIT_DOWNLOAD,
+    OVERLAY_CUDA_PROBE,
     parse_fps_value,
     parse_region_fractions,
     parse_silence_intervals,
@@ -395,6 +397,33 @@ def available_cuda_filters():
         except (OSError, subprocess.SubprocessError):
             _CUDA_FILTERS_CACHE = []
     return _CUDA_FILTERS_CACHE
+
+
+_OVERLAY_CUDA_PAD = None
+
+
+def _ffmpeg_accepts(arguments):
+    """האם ffmpeg מסיים את הפקודה בלי שגיאה."""
+    try:
+        return subprocess.run([FFMPEG_EXE, *arguments], capture_output=True, timeout=30, creationflags=NO_WINDOW_FLAGS).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def overlay_cuda_needs_pad():
+    """האם ה-ffmpeg הזה צריך ריפוד לפני הלוגו על ה-GPU (9.1 ומעלה) - נבדק פעם אחת לריצה."""
+    global _OVERLAY_CUDA_PAD
+    if _OVERLAY_CUDA_PAD is None:
+        _OVERLAY_CUDA_PAD = not _ffmpeg_accepts(OVERLAY_CUDA_PROBE)
+    return _OVERLAY_CUDA_PAD
+
+
+def gpu_decodes_high_bit_depth(video_path):
+    """האם הכרטיס מפענח את הקובץ הזה ב-10 ביט: פריים אחד בפועל, כי זה תלוי גם בדור הכרטיס וגם בקודק (H.264 ב-10 ביט - לא)."""
+    return _ffmpeg_accepts(["-hide_banner", "-loglevel", "error", "-hwaccel", "cuda", "-hwaccel_output_format", "cuda", "-i", video_path,
+                            "-map", "0:v:0", "-vf", f"hwdownload,format={HIGH_BIT_DOWNLOAD}", "-frames:v", "1", "-f", "null", "-"])
+
+
 if args.hwaccel_decode and USE_HWACCEL:
     print("[INFO] --hwaccel-decode מתעלם - --hwaccel כבר פעיל וכולל פענוח מואץ כחלק מהצינור המלא שלו.")
     sys.stdout.flush()
@@ -1724,24 +1753,32 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
     # (bit-depth/מטא-דאטת HDR אמיתיים), לא על גרסה שכבר ירדה ל-nv12 8-bit
     # דרך hwdownload.
     use_hwaccel_decode_for_file = cfg.HWACCEL_DECODE
+    # 28.12.2026: יותר מ-8 ביט (HDR או SDR) - הפענוח וההקטנה על הכרטיס ב-p010, ושאר השרשרת במעבד. קודם גם הפענוח חזר למעבד
+    high_bit = is_hdr or is_high_bit_depth(probe_info.get("pix_fmt"))
+    high_bit_gpu = bool(high_bit and not preview_mode and (use_hwaccel_for_file or use_hwaccel_decode_for_file) and gpu_decodes_high_bit_depth(video_path))
     if is_hdr:
-        if use_hwaccel_decode_for_file:
-            use_hwaccel_decode_for_file = False
-            print(f"[INFO] {filename}: מקור HDR מזוהה - מתעלם מ---hwaccel-decode לקובץ הזה (נתיב ה-CUDA תומך רק ב-8-bit, היה משבש שימור HDR/tone-mapping).")
+        use_hwaccel_decode_for_file = high_bit_gpu
         if cfg.CODEC in ("hevc", "av1"):
             hdr_passthrough = True
             if use_hwaccel_for_file:
                 use_hwaccel_for_file = False
-                print(f"[INFO] {filename}: מקור HDR מזוהה - מתעלם מ---hwaccel לקובץ הזה כדי לשמר HDR מלא (נתיב ה-CUDA הקיים תומך רק ב-8-bit).")
             print(f"[INFO] {filename}: מקור HDR מזוהה ({probe_info.get('color_transfer')}) - שומר HDR מלא בפלט (10-bit + מטא-דאטת צבע).")
         else:
             tonemap_to_sdr = True
+            use_hwaccel_for_file = False
             print(f"[INFO] {filename}: מקור HDR מזוהה אבל --codec {cfg.CODEC} לא תומך בשימור HDR (דורש hevc/av1) - ממיר ל-SDR עם tone-mapping נכון במקום תמונה שטופה.")
         sys.stdout.flush()
-    elif is_high_bit_depth(probe_info.get("pix_fmt")) and (use_hwaccel_for_file or use_hwaccel_decode_for_file):
+        if high_bit_gpu:
+            print(f"[INFO] {filename}: הפענוח ב-10 ביט רץ על הכרטיס.")
+        sys.stdout.flush()
+    elif high_bit and high_bit_gpu:
+        use_hwaccel_for_file, use_hwaccel_decode_for_file = False, True
+        print(f"[INFO] {filename}: מקור {probe_info.get('pix_fmt')} (יותר מ-8 ביט) - מפענח ב-10 ביט על הכרטיס, והסינון במעבד.")
+        sys.stdout.flush()
+    elif high_bit and (use_hwaccel_for_file or use_hwaccel_decode_for_file):
         # 10/12 ביט גם בלי HDR - אותה סיבה: נתיב ה-CUDA 8 ביט בלבד, ו-hwdownload ל-nv12 נכשל מיד (הקובץ לא רונדר בכלל)
         use_hwaccel_for_file = use_hwaccel_decode_for_file = False
-        print(f"[INFO] {filename}: מקור {probe_info.get('pix_fmt')} (יותר מ-8 ביט) - מפענח ב-CPU (נתיב ה-CUDA תומך רק ב-8-bit).")
+        print(f"[INFO] {filename}: מקור {probe_info.get('pix_fmt')} (יותר מ-8 ביט) - מפענח ב-CPU (הכרטיס לא מפענח את הקובץ הזה).")
         sys.stdout.flush()
     if preview_mode:
         # תצוגה מקדימה: תמיד CPU (פריים PNG, לא קידוד NVENC), ותמיד SDR - היא
@@ -1875,7 +1912,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
     )
     if (custom_geometry or cpu_only_filters) and use_hwaccel_for_file:
         use_hwaccel_for_file = False
-        use_hwaccel_decode_for_file = (cfg.HWACCEL_DECODE or cfg.HWACCEL_REQUESTED) and not is_hdr  # HDR: נתיב ה-CUDA 8-bit בלבד
+        use_hwaccel_decode_for_file = cfg.HWACCEL_DECODE or cfg.HWACCEL_REQUESTED  # לכאן מגיע רק מקור 8 ביט (הנתיב המלא כבוי לשאר)
         reason = "יחס-רוחב/fit מותאם" if custom_geometry else "פילטרי CPU (סיבוב/צבע/טקסט/שכבות/fade)"
         print(f"[INFO] {filename}: {reason} - הסינון רץ ב-CPU (פענוח נשאר מואץ).")
         sys.stdout.flush()
@@ -2018,6 +2055,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         fade_in_seconds=cfg.FADE_IN_SECONDS, fade_out_seconds=cfg.FADE_OUT_SECONDS, output_duration_seconds=output_seconds,
         text_file_path=cfg.TEXT_FILE_PATH, text_position=cfg.TEXT_POSITION, text_font=cfg.TEXT_FONT, text_font_size=cfg.TEXT_FONT_SIZE, text_color=cfg.TEXT_COLOR,
         replace_audio_input_index=replace_audio_input_index, hwaccel_decode_only=use_hwaccel_decode_for_file,
+        hwdownload_format=HIGH_BIT_DOWNLOAD if high_bit_gpu else "nv12", overlay_cuda_pad=bool(use_hwaccel_for_file and watermark_geometry) and overlay_cuda_needs_pad(),
         subtitle_filter=preview_subtitle_filter,
         deinterlace=cfg.DEINTERLACE and not deinterlace_on_gpu, orientation_filters=[] if orientation_on_gpu else cfg.ORIENTATION_FILTERS,
         gpu_prefix=gpu_prefix,

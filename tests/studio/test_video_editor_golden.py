@@ -37,14 +37,28 @@ def test_process_video_reads_settings_only_from_cfg():
     assert leaked == [], leaked
 
 
-@pytest.mark.parametrize("pix_fmt, gpu", [("yuv420p", True), ("yuv420p10le", False), ("p010le", False)])
-def test_more_than_8_bit_sdr_decodes_on_the_cpu(pix_fmt, gpu):
-    # הרצה אמיתית (16.10): 10 ביט SDR עם --hwaccel ופילטר CPU נכשל מיד ב-"hwdownload ... nv12" - נתיב ה-CUDA 8 ביט בלבד
-    scenario = {"name": "ten_bit", "flags": ["--codec", "hevc", "--hwaccel", "--eq-contrast", "1.2"], "probe": dict(golden.SDR, pix_fmt=pix_fmt)}
+@pytest.mark.parametrize("pix_fmt, card, expected", [("yuv420p", False, "format=nv12"), ("yuv420p10le", False, None), ("p010le", False, None),
+                                                     ("yuv420p10le", True, "format=p010le,format=yuv420p10le")])
+def test_more_than_8_bit_sdr_decodes_in_ten_bit_or_on_the_cpu(pix_fmt, card, expected):
+    # הרצה אמיתית (16.10): 10 ביט SDR עם --hwaccel ופילטר CPU נכשל מיד ב-"hwdownload ... nv12". 28.12.2026: כשהכרטיס מפענח
+    # 10 ביט הפענוח נשאר עליו, וההורדה היא ב-p010
+    scenario = {"name": "ten_bit", "flags": ["--codec", "hevc", "--hwaccel", "--eq-contrast", "1.2"], "probe": dict(golden.SDR, pix_fmt=pix_fmt),
+                "gpu_ten_bit": card}
     with tempfile.TemporaryDirectory(prefix="ve_golden_") as tmp:
         commands = golden.run_scenario(scenario, tmp, 990)
     render = " ".join(commands[-1])
-    assert ("-hwaccel" in render and "hwdownload" in render) is gpu, render
+    assert ("-hwaccel" in render) is (expected is not None), render
+    assert expected is None or f"hwdownload,{expected}," in render, render
+
+
+@pytest.mark.parametrize("codec", ["hevc", "h264"])
+def test_an_hdr_source_is_decoded_on_the_card_and_keeps_its_ten_bits(codec):
+    scenario = {"name": "hdr", "flags": ["--codec", codec, "--hwaccel-decode"], "gpu_ten_bit": True,
+                "probe": dict(golden.SDR, pix_fmt="yuv420p10le", color_transfer="smpte2084", color_primaries="bt2020", color_space="bt2020nc")}
+    with tempfile.TemporaryDirectory(prefix="ve_golden_") as tmp:
+        render = " ".join(golden.run_scenario(scenario, tmp, 991)[-1])
+    assert "hwdownload,format=p010le,format=yuv420p10le" in render, render
+    assert ("tonemap=" in render) is (codec == "h264") and ("-pix_fmt p010le" in render) is (codec == "hevc"), render
 
 
 def test_a_file_can_get_other_settings_without_touching_the_globals():
