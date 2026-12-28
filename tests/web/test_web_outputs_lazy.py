@@ -16,6 +16,6 @@ def test_the_outputs_screen_is_not_in_the_main_page():
 def test_its_html_arrives_with_the_screen():
     page = fa.assemble_page()
     html = "".join(fa.lazy_html_fragments("outputs"))
-    for element in ('id="outputsList"', 'id="outputsFilterTool"', 'id="outputsFilterDate"', 'id="outputsStudioBtn"', 'id="outputsTiktokBtn"'):
+    for element in ('id="outputsList"', 'id="outputsFilterTool"', 'id="outputsFilterDate"', 'id="outputsStudioBtn"', 'id="publishPlatforms"'):
         assert element in html and element not in page, element
     assert 'data-tab="outputs"' in page and 'data-lazy-html="outputs"' in page

@@ -200,24 +200,19 @@ async def api_publish_package(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     from utils.bot import upload_package
-    from utils.media.ffprobe_cache import probe_video
+    from entrypoints.web.routes import publish
     payload = await request.json()
     validated = W._validate_publishable_path(payload.get("path", ""))
     if not validated:
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)
-    tags = payload.get("tags") or []
-    if isinstance(tags, str):
-        tags = [t for t in tags.replace(",", " ").split() if t]
-    thumb = os.path.splitext(validated)[0] + "_thumb.jpg"
+    title, description, tags = publish.form_text(payload)
+    ready = os.path.splitext(validated)[0] + "_thumb.jpg"
 
     def build():
-        try:
-            probe = probe_video(validated) or {}
-        except Exception:
-            probe = {}
-        return upload_package.build(validated, str(payload.get("platform") or ""), os.path.join(W.WORKSPACE_DIR, "upload_packages"),
-                                    title=str(payload.get("title") or ""), description=str(payload.get("description") or ""),
-                                    tags=[str(t) for t in tags][:30], thumbnail=thumb if os.path.isfile(thumb) else None, probe=probe)
+        with publish.chosen_thumbnail(validated, payload) as chosen:
+            return upload_package.build(validated, str(payload.get("platform") or ""), os.path.join(W.WORKSPACE_DIR, "upload_packages"),
+                                        title=title, description=description, tags=tags,
+                                        thumbnail=chosen or (ready if os.path.isfile(ready) else None), probe=publish.probe(validated))
 
     try:
         info = await run_in_threadpool(build)
@@ -236,12 +231,14 @@ async def api_publish_discord(request: Request):
     ב-/clip_channel (cogs/clip_share_cog.py). הבוט צריך לרוץ; קובץ גדול מהמגבלה - הבוט מסמן כשל עם הסבר."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    from utils.bot import discord_outbox
+    from entrypoints.web.routes import publish
+    from utils.bot import discord_outbox, publish_form
     payload = await request.json()
     validated = W._validate_publishable_path(payload.get("path", ""))
     if not validated:
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)
-    row_id = await run_in_threadpool(discord_outbox.enqueue, validated, str(payload.get("message") or ""))
+    message = str(payload.get("message") or "") or publish_form.discord_message(*publish.form_text(payload))
+    row_id = await run_in_threadpool(discord_outbox.enqueue, validated, message)
     channel = await run_in_threadpool(discord_outbox.get_channel)
     W.audit_log.record_action("web", "discord_share", details=os.path.basename(validated),
                               username=request.client.host if request.client else None)
@@ -295,7 +292,10 @@ async def api_clips_youtube_export(request: Request):
     except ValueError as e:
         return JSONResponse({"error": str(e) if "עבר" in str(e) else "זמן פרסום לא תקין."}, status_code=400)
 
-    seo = await run_in_threadpool(_seo_or_none, validated)
+    from entrypoints.web.routes import publish
+    from utils.bot import publish_form
+    form = publish.form_text(payload)
+    seo = None if any(form) else await run_in_threadpool(_seo_or_none, validated)   # טקסט מהטופס - לא שואלים את Gemini
 
     if not W.youtube_uploader.is_configured():
         return {"configured": False, "fallback_url": W.YOUTUBE_UPLOAD_FALLBACK_URL}
@@ -313,6 +313,10 @@ async def api_clips_youtube_export(request: Request):
         title = seo["youtube_title"]
         description = "\n\n".join(part for part in (seo["description"], " ".join(seo["hashtags"])) if part)
         tags = seo["youtube_tags"] or tags
+
+    if any(form):
+        fields = publish_form.youtube_fields(form[0] or title, form[1], form[2])
+        title, description, tags = fields["title"] or title, fields["description"], fields["tags"]
 
     def _progress(pct):
         with W._youtube_upload_lock:
@@ -340,11 +344,18 @@ async def api_clips_youtube_export(request: Request):
                 privacy_status="private", progress_callback=_progress, **schedule, **({"need_captions": True} if srt else {}),
             )
             warning = None
+            with publish.chosen_thumbnail(validated, payload) as chosen:
+                if chosen:
+                    try:
+                        W.youtube_uploader.set_thumbnail(video_id, chosen)
+                    except Exception as e:   # למשל חשבון בלי אימות טלפון - יוטיוב לא מקבל ממנו תמונה, והסרטון כבר עלה
+                        warning = "הסרטון עלה, אבל התמונה הממוזערת לא"
+                        W.worker.log_queue.put((f"⚠️ העלאת התמונה הממוזערת ליוטיוב נכשלה: {e}\n", "red"))
             if srt:
                 try:
                     youtube_extras.upload_captions(video_id, srt)
                 except Exception as e:   # הסרטון כבר עלה - כתוביות שנכשלו לא הופכות את ההעלאה לכישלון, אבל המשתמש רואה את זה
-                    warning = "הסרטון עלה, אבל הכתוביות לא"
+                    warning = "הסרטון עלה, אבל הכתוביות והתמונה הממוזערת לא" if warning else "הסרטון עלה, אבל הכתוביות לא"
                     W.worker.log_queue.put((f"⚠️ העלאת הכתוביות ליוטיוב נכשלה: {e}\n", "red"))
             W.youtube_publish_log.record_upload(video_id, os.path.basename(validated), title)
             W._generate_and_record_thumbnail_candidates(video_id, validated)

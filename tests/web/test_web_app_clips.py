@@ -943,7 +943,7 @@ def test_the_page_sends_the_schedule_with_its_time_zone():
     folder = os.path.join(PROJECT_ROOT, "src", "entrypoints", "web", "frontend", "js")
     for name in ("33-outputs-screen.js", "86-dataviz-publish.js"):
         with open(os.path.join(folder, name), encoding="utf-8") as f:
-            sent = [line for line in f if "{publish_at:" in line]
+            sent = [line for line in f if "publish_at:" in line and "new Date(" in line]
         assert sent and all("toISOString()" in line for line in sent), name
 
 

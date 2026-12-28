@@ -177,6 +177,7 @@ function selectClip(clip, cardEl) {
   document.getElementById("galleryStatus").textContent = "נבחר: " + clip.name;
   document.getElementById("galleryTiktokBtn").disabled = false;
   document.getElementById("galleryYoutubeBtn").disabled = false;
+  document.getElementById("galleryPublishBtn").disabled = false;
   const preview = document.getElementById("galleryPreview");
   preview.src = "/api/clips/stream?path=" + encodeURIComponent(clip.path);
   preview.hidden = false;
@@ -194,6 +195,11 @@ async function refreshYoutubeButtonState() {
   } catch (e) {
     // רמז מידע-בלבד - כשל רשת פשוט לא מציג אותו, בלי alert.
   }
+}
+
+function publishSelectedClip() {
+  switchTab("outputs");
+  uiLoadLazy("outputs").then(() => openPublishForm(_selectedClipPath)).catch((e) => uiToast(e.message, "warn"));
 }
 
 async function exportToTiktok() {

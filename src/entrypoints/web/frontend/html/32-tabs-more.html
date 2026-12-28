@@ -78,23 +78,32 @@
       <div class="tc-row">
         <button id="outputsFolderBtn" class="output-action" disabled onclick="openOutputFolder()">📂 פתח תיקייה</button>
         <button id="outputsStudioBtn" class="output-action" disabled onclick="openOutputInStudio()">🎬 פתח בסטודיו</button>
-        <button id="outputsTiktokBtn" class="output-action" disabled onclick="publishOutput('tiktok')">🎵 פרסם ב-TikTok</button>
-        <button id="outputsYoutubeBtn" class="output-action" disabled onclick="publishOutput('youtube')">📺 פרסם ביוטיוב</button>
+      </div>
+      <h4>📤 פרסום</h4>
+      <div class="hint u-block u-margin-bottom-8px">טקסט אחד לכל הפלטפורמות. טופס ריק: יוטיוב מקבל טקסט מוצע, והשאר את שם הקובץ.</div>
+      <div class="tc-row">
+        <label for="publishTitle">כותרת</label>
+        <input type="text" id="publishTitle" class="u-grow" oninput="publishFormChanged()">
+      </div>
+      <div class="tc-row">
+        <label for="publishDescription">תיאור</label>
+        <textarea id="publishDescription" rows="4" class="u-grow" oninput="publishFormChanged()"></textarea>
+      </div>
+      <div class="tc-row">
+        <label for="publishTags">תגיות</label>
+        <input type="text" id="publishTags" class="u-grow" placeholder="RocketLeague, goal" oninput="publishFormChanged()">
+      </div>
+      <div class="tc-row">
+        <button id="publishSuggestBtn" class="output-action btn-outline" disabled onclick="suggestPublishText()" title="Gemini כשיש מפתח, אחרת תבנית לפי המשחק">✨ הצע טקסט</button>
+        <button id="publishFrameBtn" class="output-action btn-outline" disabled onclick="pickPublishThumbnail()" title="עצור את הסרטון ברגע הרצוי ולחץ">🖼️ הפריים הזה כתמונה ממוזערת</button>
+        <canvas id="publishThumb" class="u-rounded" role="img" aria-label="התמונה הממוזערת שנבחרה" hidden></canvas>
+        <button id="publishFrameClear" class="btn-sm btn-outline" onclick="clearPublishThumbnail()" hidden>✖ הסר</button>
       </div>
       <div class="tc-row">
         <label for="outputsYoutubeAt" title="ריק = עולה עכשיו כפרטי. זמן עתידי = יוטיוב מפרסם בעצמו בזמן הזה.">תזמון ליוטיוב</label>
         <input type="datetime-local" id="outputsYoutubeAt">
       </div>
-      <div class="tc-row">
-        <select id="outputsPackagePlatform" aria-label="פלטפורמה לחבילת ההעלאה">
-          <option value="tiktok">TikTok</option>
-          <option value="reels">Instagram Reels</option>
-          <option value="twitch">Twitch</option>
-          <option value="kick">Kick</option>
-        </select>
-        <button id="outputsDiscordBtn" class="output-action" disabled onclick="sendOutputToDiscord()" title="הבוט שולח את הסרטון לערוץ שנקבע ב-/clip_channel">💬 שלח לדיסקורד</button>
-        <button id="outputsPackageBtn" class="output-action" disabled onclick="buildOutputPackage()" title="תיקייה עם הסרטון, הכיתוב והתמונה הממוזערת, ופתיחת דף ההעלאה">📦 חבילת העלאה</button>
-      </div>
+      <div id="publishPlatforms"></div>
     </div>
     <!-- /lazy-html:outputs -->
   </div>

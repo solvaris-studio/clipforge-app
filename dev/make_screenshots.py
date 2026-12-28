@@ -356,13 +356,19 @@ def shoot(browser, url, lang, demo, out_dir):
 
     # 17.11.2026 (2.0): חבילת העלאה ושליחה לדיסקורד - תוצר נבחר, עם הפלטפורמות והכפתורים
     page.evaluate("() => document.querySelector('#outputsList .output-card').click()")
-    page.wait_for_function("() => !document.getElementById('outputsPackageBtn').disabled", timeout=30000)
+    page.wait_for_function("() => !!document.querySelector('#publishPlatforms .publish-row')", timeout=30000)
     page.set_viewport_size({"width": 1440, "height": 1320})   # גבוה יותר: הנגן וכפתורי הפרסום שמתחתיו נכנסים יחד
     # פריים מהסרטון בלי פקדי הנגן - בדפדפן headless הם נשארים עם סמל טעינה
     page.evaluate("() => document.querySelectorAll('video').forEach(v => { v.muted = true; v.controls = false; v.preload = 'auto'; v.currentTime = 1; })")
     page.wait_for_function("() => [...document.querySelectorAll('video')].some(v => v.readyState >= 2 && !v.seeking)", timeout=30000)
-    page.evaluate("() => document.getElementById('outputsPackageBtn').scrollIntoView({block: 'end'})")
-    page.wait_for_function("() => { const r = document.getElementById('outputsPackageBtn').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }", timeout=10000)
+    title, about = {"en": ("Overtime winner", "The last ten seconds of the final"), "he": ("גול הניצחון בהארכה", "עשר השניות האחרונות של הגמר")}[lang]
+    page.fill("#publishTitle", title)
+    page.fill("#publishDescription", about)
+    page.fill("#publishTags", "RocketLeague, goal")
+    page.evaluate("() => pickPublishThumbnail()")
+    page.wait_for_function("() => document.querySelector('#publishPlatforms [data-platform=tiktok]').textContent.match(/[1-9][0-9]*[/]4,000/)", timeout=10000)
+    page.evaluate("() => document.getElementById('publishPlatforms').scrollIntoView({block: 'end'})")
+    page.wait_for_function("() => document.getElementById('publishPlatforms').getBoundingClientRect().bottom <= innerHeight + 1", timeout=10000)
     page.wait_for_load_state("networkidle")
     shot(page, "packages")
     page.set_viewport_size(DESKTOP)

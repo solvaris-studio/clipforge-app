@@ -4,4 +4,8 @@
     .output-card { display: block; width: 100%; padding: 0; text-align: start; font-size: inherit; font-weight: inherit; }
     .output-card:hover:not(:disabled) { background: var(--color-surface-1); }
     .output-card .hint { padding-top: 0; }
+    .publish-row { border-block-start: 1px solid var(--border); padding-block: var(--sp-2); }
+    .publish-row > strong { min-inline-size: 9rem; }
+    .publish-row > .hint { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); }
+    .publish-row > .over { color: var(--warn); }
   }
