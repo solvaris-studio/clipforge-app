@@ -1,10 +1,11 @@
 # Name: 🔐 העברת סודות ל-Credential Manager
 # Name (EN): 🔐 Migrate Secrets to Credential Manager
-# Description: מעביר את המפתחות הרגישים מקובץ .env ל-Windows Credential Manager (מוצפן ע"י המערכת).
-# Description (EN): Moves sensitive keys from the .env file to Windows Credential Manager (OS-encrypted).
+# Description: מעביר את המפתחות מ-.env ל-Windows Credential Manager, ומצפין את החיבור ליוטיוב ול-TikTok. חזרה: --restore.
+# Description (EN): Moves keys from .env to Windows Credential Manager and encrypts the YouTube and TikTok sign-ins. Undo: --restore.
 # Concurrency: light
-# Safety: read-only
+# Safety: modifies
 
+import argparse
 import os
 import sys
 
@@ -19,38 +20,48 @@ if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding != "utf-8":
     except Exception:
         pass
 
-from dotenv import dotenv_values
-from utils.shared.secrets_vault import set_secret, is_vault_available
+from utils.shared import install_files, protected_file, secrets_vault
 
 ENV_PATH = os.path.join(BASE_DIR, ".env")
+ACCOUNT_FILES = [os.path.join(BASE_DIR, name) for name in ("youtube_token.json", "tiktok_cookies.txt")]
 
 
-def main():
-    if not is_vault_available():
-        print("❌ החבילה 'keyring' אינה מותקנת. הרץ: pip install keyring")
-        return
+def protect():
+    if secrets_vault.is_vault_available():
+        result = secrets_vault.move_env_secrets(ENV_PATH)
+        for name in result["moved"]:
+            print(f"✅ הועבר ל-Credential Manager ורוקן מ-.env: {name}")
+        for name in result["different"]:
+            print(f"⚠️ {name}: בכספת שמור ערך אחר, והוא זה שבשימוש. הערך ב-.env לא שונה - מחק אותו בעצמך אם הוא ישן.")
+        if not result["moved"] and not result["different"]:
+            print("ℹ️ אין ב-.env מפתחות להעברה.")
+    else:
+        print("❌ החבילה 'keyring' אינה מותקנת, ולכן המפתחות נשארו ב-.env.")
+    for path in ACCOUNT_FILES:
+        if os.path.isfile(path):
+            protected_file.read_text(path)   # קובץ גלוי מוצפן בקריאה הראשונה
+            state = "מוצפן" if protected_file.is_protected(path) else "לא הוצפן"
+            print(f"🔐 {os.path.basename(path)}: {state}")
 
-    if not os.path.exists(ENV_PATH):
-        print(f"❌ לא נמצא קובץ .env בנתיב: {ENV_PATH}")
-        return
 
-    values = dotenv_values(ENV_PATH)
-    migrated = 0
+def restore():
+    """הדרך חזרה (למשל לפני מעבר לגרסה ישנה): הכל שוב בטקסט גלוי. הכספת לא נמחקת."""
+    for name in secrets_vault.restore_env_secrets(ENV_PATH):
+        print(f"↩️ נכתב בחזרה ל-.env: {name}")
+    for path in ACCOUNT_FILES:
+        if os.path.isfile(path) and protected_file.unprotect(path):
+            print(f"↩️ {os.path.basename(path)}: שוב קובץ רגיל")
+    print("הקבצים יוצפנו שוב בשימוש הבא, אלא אם מוגדר CLIPFORGE_PLAIN_SECRETS=1.")
 
-    for key, value in values.items():
-        if not value:
-            continue
-        set_secret(key, value)
-        print(f"✅ הועבר ל-Credential Manager: {key}")
-        migrated += 1
 
-    if migrated == 0:
-        print("ℹ️ לא נמצאו ערכים להעברה ב-.env.")
-        return
-
-    print(f"\n🎉 הועברו {migrated} מפתחות ל-Windows Credential Manager.")
-    print("הקוד קורא קודם מ-Credential Manager ורק אם לא נמצא נופל חזרה ל-.env,")
-    print("כך שאפשר להשאיר את .env כרגע כגיבוי, או לרוקן אותו ידנית אחרי שווידאת שהכל עובד.")
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--restore", action="store_true", help="מחזיר הכל לטקסט גלוי")
+    if parser.parse_args(argv).restore:
+        restore()
+    else:
+        protect()
+    install_files.sync_default()
 
 
 if __name__ == "__main__":

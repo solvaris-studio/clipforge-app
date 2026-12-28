@@ -1134,6 +1134,7 @@ async function openDiagnostics() {
   uiSkeleton(list, 4, "row");
   document.getElementById("diagnosticsModalBg").classList.add("show");
   loadCredentialRotationStatus();
+  loadPlainCredentialsNotice();
   try {
     const res = await fetch("/api/diagnostics");
     const rows = await res.json();
@@ -1224,6 +1225,43 @@ async function loadCredentialRotationStatus() {
     }
   } catch (e) {
     el.innerHTML = '<div class="empty-msg bad">שגיאה בטעינת גיל המפתחות.</div>';
+  }
+}
+
+// 28.12.2026 (2.5): מפתחות שכתובים בטקסט גלוי ב-.env - הצעה להעביר אותם ל-Credential Manager. קורה רק בלחיצה ואחרי אישור.
+async function loadPlainCredentialsNotice() {
+  const box = document.getElementById("credentialPlainNotice");
+  box.hidden = true;
+  let data;
+  try {
+    data = await (await fetch("/api/credentials/plain")).json();
+  } catch (e) { return; }
+  if (!data.available || !(data.names || []).length) return;
+  const text = document.createElement("div");
+  text.textContent = "🔓 מפתחות שכתובים בקובץ .env בלי הצפנה:";
+  const names = document.createElement("div");
+  names.dir = "ltr";
+  names.textContent = data.names.join(", ");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn-sm u-margin-top-6px";
+  button.textContent = "🔐 העבר לאחסון המוצפן של Windows";
+  button.addEventListener("click", protectPlainCredentials);
+  box.replaceChildren(text, names, button);
+  box.hidden = false;
+}
+
+async function protectPlainCredentials() {
+  if (!await veConfirm("המפתחות יישמרו ב-Windows Credential Manager ויימחקו מקובץ .env. ClipForge ימשיך לעבוד כרגיל. להעביר?", {okLabel: "העבר"})) return;
+  try {
+    const res = await fetch("/api/credentials/protect", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok || data.error) { uiToast(data.error || "ההעברה נכשלה.", "bad"); return; }
+    if (data.different.length) uiToast("חלק מהמפתחות נשארו ב-.env, כי באחסון המוצפן שמור להם ערך אחר.", "warn");
+    else uiToast("המפתחות הועברו לאחסון המוצפן.", "ok");
+    await Promise.all([loadPlainCredentialsNotice(), loadCredentialRotationStatus()]);
+  } catch (e) {
+    uiToast("ההעברה נכשלה.", "bad");
   }
 }
 

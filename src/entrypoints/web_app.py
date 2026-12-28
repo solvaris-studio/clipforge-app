@@ -38,6 +38,7 @@ import threading
 import time
 import webbrowser  # noqa: F401 - טסטים מחליפים את web_app.webbrowser.open (אותו מודול ש-web/server_startup.py קורא לו)
 from typing import Optional
+from urllib.parse import urlencode
 
 try:
     import psutil
@@ -52,7 +53,7 @@ if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding != "utf-8":
 
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -201,6 +202,7 @@ if __name__ == "__main__":
     # ישירה הוא __main__, אז השם מופנה אליו עצמו ולא נטען עותק שני עם מצב נפרד.
     sys.modules.setdefault("entrypoints.web_app", sys.modules[__name__])
 from entrypoints.web.frontend_assembly import assemble_page, build_assets
+from entrypoints.web.security_headers import apply_headers
 from utils.shared import db  # noqa: F401 - web/config_files.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
 from utils.shared.backup_sync import mirror_folder  # noqa: F401 - web/run_lifecycle.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
 from utils.shared.crash_supervisor import record_crash_and_check_giveup  # noqa: F401 - web/bot_process.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
@@ -293,6 +295,8 @@ _COMPUTER_TOKEN_PATHS = frozenset({"/api/access_token"})
 # רק מהמחשב עצמו: טוקן המחשב וגם בקשה מ-loopback (טלפון עם קישור הטוקן דרך Tailscale לא מצמד ולא מחליף טוקן)
 _LOCAL_ONLY_PATHS = frozenset({"/api/rotate_token"})
 _LOCAL_ONLY_PREFIX = "/api/devices"
+# דפים שנפתחים מקישור עם ?token= (ראו _require_access_token)
+_PAGE_PATHS = frozenset({"/", "/styleguide"})
 _WS_REVOKE_CHECK_SECONDS = 1.0
 
 
@@ -330,7 +334,8 @@ ARCHIVED_SCRIPTS = {
     "migrate_secrets_to_vault.py",
 }
 
-app = FastAPI(title="ClipForge - Web")
+# בלי /docs, /redoc ו-/openapi.json: הם טוענים קוד מ-CDN חיצוני, והממשק לא משתמש בהם
+app = FastAPI(title="ClipForge - Web", docs_url=None, redoc_url=None, openapi_url=None)
 
 # הגנה מפני הצפת בקשות - עד כה שום endpoint לא היה מוגבל בקצב בכלל, אז מי
 # שכבר יש לו טוקן תקין (או --lan, שהוא ברירת מחדל פתוחה יותר) יכול היה לשלוח
@@ -373,11 +378,32 @@ async def _require_access_token(request: Request, call_next):
     if (path in _LOCAL_ONLY_PATHS or path.startswith(_LOCAL_ONLY_PREFIX)) and not _is_local_computer(request):
         return JSONResponse({"error": "זמין רק מהמחשב עצמו (127.0.0.1)."}, status_code=403)
 
+    from_link = _same_token(request.query_params.get("token"), ACCESS_TOKEN)
+    if from_link and request.method == "GET" and path in _PAGE_PATHS:
+        # 28.12.2026 (2.5): מהקישור עם הטוקן עוברים מיד לאותה כתובת בלעדיו - הוא לא נשאר בשורת הכתובת ובהיסטוריה
+        rest = urlencode([(name, value) for name, value in request.query_params.multi_items() if name != "token"])
+        redirect = RedirectResponse(path + (f"?{rest}" if rest else ""), status_code=303, headers={"Cache-Control": "no-store"})
+        redirect.set_cookie(_AUTH_COOKIE_NAME, ACCESS_TOKEN, httponly=True, samesite="lax")
+        return redirect
+
     response = await call_next(request)
-    if _same_token(request.query_params.get("token"), ACCESS_TOKEN) and not _same_token(request.cookies.get(_AUTH_COOKIE_NAME), ACCESS_TOKEN):
+    if from_link and not _same_token(request.cookies.get(_AUTH_COOKIE_NAME), ACCESS_TOKEN):
         # קישור ה-URL עם ?token=... שימש רק כדי להיכנס בפעם הראשונה - מעכשיו
         # עוגייה דואגת להמשך, כדי שה-URL הנקי (בלי הטוקן בטקסט גלוי) יעבוד.
         response.set_cookie(_AUTH_COOKIE_NAME, ACCESS_TOKEN, httponly=True, samesite="lax")
+    return response
+
+
+@app.middleware("http")
+async def _security_headers(request: Request, call_next):
+    """החיצוני מכולם (נרשם אחרון): Host זר נדחה לפני בדיקת הטוקן, וכל תשובה - גם 401 - מקבלת את כותרות ההגנה."""
+    response: Response
+    if _is_trusted_host(request):
+        response = await call_next(request)
+    else:
+        response = JSONResponse({"error": "הכתובת הזו לא מוכרת ל-ClipForge. פתח את הקישור שהודפס בהפעלה, או הוסף את השם "
+                                          "למשתנה הסביבה CLIPFORGE_TRUSTED_HOSTS."}, status_code=421)
+    apply_headers(response.headers)
     return response
 
 
@@ -467,7 +493,9 @@ LAN_BASE_URL: Optional[str] = None
 # None = כמו קודם (רק Origin == Host); מוגדר = גם המארח חייב להיות loopback, כתובת ה-Tailscale או שם ה-MagicDNS שלה -
 # כך שאתר זר שהשם שלו מצביע על כתובת המחשב (DNS rebinding) לא עובר.
 TAILSCALE_BASE_URL: Optional[str] = None
+# 28.12.2026 (2.5): מוגדר בכל הפעלה של השרת (trust_hosts), לא רק ב-Tailscale, ונבדק בכל בקשה (_is_trusted_host).
 TRUSTED_HOSTS: Optional[set] = None
+TRUST_IP_HOSTS = False   # מצב --lan: כל כתובת IP מתקבלת (DNS rebinding צריך שם, לא כתובת)
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 QR_MAX_DATA_LENGTH = 2800
 
@@ -1064,7 +1092,9 @@ from entrypoints.web.config_files import (  # noqa: E402,F401 - אחרי המצ�
 )
 # 24.10.2026: מי רשאי (טוקן המחשב, מכשירים מצומדים, loopback, בדיקת ה-Origin) - ב-web/auth.py; השמות נשארים גם כאן
 from entrypoints.web.auth import (  # noqa: E402,F401 - אחרי המצב המשותף, כמו ה-routes
+    _is_trusted_host,
     _same_token,
+    trust_hosts,
     _bearer_token,
     _authenticate,
     _is_loopback_client,
@@ -1138,6 +1168,8 @@ if __name__ == "__main__":
         tailscale_dns = _tailscale.magicdns_name(tailscale_ip)
         trust_tailscale_hosts(tailscale_ip, tailscale_dns)
         TAILSCALE_BASE_URL = f"http://{tailscale_dns or tailscale_ip}:{port}"
+    else:
+        trust_hosts(lan=cli_args.lan)
     # item: גיבוי אוטומטי מסתובב - גם גיבוי אחד בכל הפעלה, לא רק לפני כתיבה:
     # כך קיים עותק של המצב "כפי שהיה כשהשרת עלה" גם אם הקובץ ייפגע מחוץ לאפליקציה.
     backup_video_editor_profiles_now()

@@ -388,6 +388,13 @@ def _watch_page_load(page):
                     f"requests still open: {sorted(open_requests.values()) or 'none'}")
 
 
+def _watch_blocked_by_policy(page):
+    """28.12.2026 (2.5): what the page's Content-Security-Policy blocked. editor_page checks it is empty after every browser test."""
+    blocked = []
+    page.on("console", lambda message: "Content Security Policy" in message.text and blocked.append(message.text))
+    return blocked
+
+
 @pytest.fixture
 def editor_page(editor_server, edge_browser):
     """דף חדש (context נקי - localStorage ריק) עם עורך-העל כבר נבחר."""
@@ -406,6 +413,7 @@ def editor_page(editor_server, edge_browser):
         context.add_init_script("try { if (localStorage.getItem('uiLang') === null) localStorage.setItem('uiLang', 'he'); } catch (e) {}")
         page = context.new_page()
         load_report = _watch_page_load(page)
+        blocked = _watch_blocked_by_policy(page)
         page.goto(f"{editor_server['base_url']}/?token={editor_server['web_app'].ACCESS_TOKEN}")
         # state מוגדר ב-let ברמה העליונה (לא window.state) - נגיש בשם ישיר בלבד.
         page.wait_for_function("() => typeof state !== 'undefined' && state.scripts && state.scripts.length > 0", timeout=20000)
@@ -425,6 +433,7 @@ def editor_page(editor_server, edge_browser):
         raise
     yield page
     context.close()
+    assert not blocked, f"blocked by the page security policy: {blocked[:3]}"
 
 
 def answer_ve_prompt(page, text, timeout=10000):

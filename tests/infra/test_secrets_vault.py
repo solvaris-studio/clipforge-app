@@ -102,3 +102,51 @@ def test_is_vault_available_reflects_keyring_presence(monkeypatch):
     assert secrets_vault.is_vault_available() is True
     monkeypatch.setattr(secrets_vault, "keyring", None)
     assert secrets_vault.is_vault_available() is False
+
+
+# ---------- 28.12.2026 (2.5): העברה מ-.env ודרך חזרה ----------
+ENV = "# my keys\nGEMINI_API_KEY=g-123\nSTEAM_ID=7656\nDISCORD_TOKEN='d.45#6'\n\nTWITCH_CLIENT_ID=\n"
+
+
+@pytest.fixture
+def env_file(tmp_path, monkeypatch):
+    fake = _FakeKeyring()
+    monkeypatch.setattr(secrets_vault, "keyring", fake)
+    path = tmp_path / ".env"
+    path.write_text(ENV, encoding="utf-8")
+    return path, fake.store
+
+
+def test_moving_env_secrets_empties_only_the_secret_lines(env_file):
+    path, store = env_file
+    assert secrets_vault.plain_secrets(str(path)) == ["GEMINI_API_KEY", "DISCORD_TOKEN"]
+    assert secrets_vault.move_env_secrets(str(path)) == {"moved": ["GEMINI_API_KEY", "DISCORD_TOKEN"], "different": []}
+    assert store == {(secrets_vault.SERVICE_NAME, "GEMINI_API_KEY"): "g-123", (secrets_vault.SERVICE_NAME, "DISCORD_TOKEN"): "d.45#6"}
+    text = path.read_text(encoding="utf-8")
+    assert "g-123" not in text and "d.45" not in text
+    assert "# my keys" in text and "STEAM_ID=7656" in text
+    assert secrets_vault.plain_secrets(str(path)) == []
+    assert [p.name for p in path.parent.iterdir() if p.name.startswith(".env")] == [".env"]
+
+
+def test_a_different_value_in_the_vault_is_reported_and_nothing_is_lost(env_file):
+    path, store = env_file
+    store[(secrets_vault.SERVICE_NAME, "GEMINI_API_KEY")] = "newer"
+    assert secrets_vault.move_env_secrets(str(path)) == {"moved": ["DISCORD_TOKEN"], "different": ["GEMINI_API_KEY"]}
+    assert store[(secrets_vault.SERVICE_NAME, "GEMINI_API_KEY")] == "newer" and "g-123" in path.read_text(encoding="utf-8")
+
+
+def test_a_value_the_vault_did_not_keep_stays_in_the_file(env_file, monkeypatch):
+    path, _store = env_file
+    monkeypatch.setattr(secrets_vault.keyring, "set_password", lambda *a: None)
+    assert secrets_vault.move_env_secrets(str(path))["moved"] == []
+    assert path.read_text(encoding="utf-8") == ENV
+
+
+def test_the_way_back_writes_the_same_values(env_file):
+    from dotenv import dotenv_values
+    path, _store = env_file
+    before = dotenv_values(str(path))
+    secrets_vault.move_env_secrets(str(path))
+    assert secrets_vault.restore_env_secrets(str(path)) == ["GEMINI_API_KEY", "DISCORD_TOKEN"]
+    assert dotenv_values(str(path)) == before

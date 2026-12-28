@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 
 import utils.bot.youtube_uploader as youtube_uploader
+from utils.shared import protected_file
 from utils.bot.youtube_uploader import _is_retryable_upload_error, is_configured
 
 
@@ -64,7 +65,7 @@ def _patch_google_auth(monkeypatch, cached_creds, flow_creds):
     import google.oauth2.credentials
     import google_auth_oauthlib.flow
 
-    monkeypatch.setattr(google.oauth2.credentials.Credentials, "from_authorized_user_file", staticmethod(lambda path, scopes: cached_creds))
+    monkeypatch.setattr(google.oauth2.credentials.Credentials, "from_authorized_user_info", staticmethod(lambda info, scopes: cached_creds))
     monkeypatch.setattr(google.auth.transport.requests, "Request", lambda: None)
 
     flow = SimpleNamespace(run_local_server=lambda port: flow_creds)
@@ -135,4 +136,16 @@ def test_get_credentials_writes_token_file_after_reauth(tmp_path, monkeypatch):
     youtube_uploader._get_credentials()
 
     assert token_path.exists()
-    assert json.loads(token_path.read_text())["scopes"] == youtube_uploader.SCOPES
+    assert json.loads(protected_file.read_text(str(token_path)))["scopes"] == youtube_uploader.SCOPES
+    assert "scopes" not in token_path.read_text()          # 2.5: מוצפן בדיסק
+
+
+def test_a_token_that_cannot_be_opened_asks_for_consent_again(tmp_path, monkeypatch):
+    """קובץ מוצפן שהועתק ממחשב אחר: מתחברים מחדש, בלי קריסה."""
+    token_path = tmp_path / "youtube_token.json"
+    token_path.write_text('{"clipforge_protected": 1, "data": "AAAA"}')
+    monkeypatch.setattr(youtube_uploader, "TOKEN_FILE", str(token_path))
+    flow_creds = _FakeCreds(valid=True, expired=False, refresh_token="rt", scopes=youtube_uploader.SCOPES)
+    _patch_google_auth(monkeypatch, None, flow_creds)
+    assert youtube_uploader._get_credentials() is flow_creds
+    assert protected_file.is_protected(str(token_path))

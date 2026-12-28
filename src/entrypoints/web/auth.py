@@ -7,8 +7,10 @@
 # כאן צריך לראות את ההחלפה. משתנים שמשתנים (ACCESS_TOKEN אחרי רוטציה, TRUSTED_HOSTS) נשארים מוגדרים ב-web_app ונכתבים דרך W.
 import ipaddress
 import secrets
+import socket
 
 from entrypoints import web_app as W
+from entrypoints.web import security_headers
 
 
 def _same_token(supplied, expected):
@@ -54,6 +56,8 @@ def _is_local_computer(conn):
 def _authorize_websocket(websocket):
     """אותה בדיקה כמו _require_access_token, שלא חל על WebSocket. שומר את מזהה המכשיר - _watch_ws_disconnect סוגר
     את החיבור כשמבטלים אותו."""
+    if not W._is_trusted_host(websocket):
+        return False
     auth = W._authenticate(websocket)
     if auth is None:
         return False
@@ -82,17 +86,26 @@ def _is_same_origin(request):
         return False
     if origin_host != request.headers.get("host", ""):
         return False
-    return W.TRUSTED_HOSTS is None or W._host_name(origin_host) in W.TRUSTED_HOSTS
+    return security_headers.host_allowed(origin_host, W.TRUSTED_HOSTS, W.TRUST_IP_HOSTS)
 
 
 def _host_name(host_and_port):
-    """'100.1.2.3:8878' -> '100.1.2.3', '[::1]:8878' -> '::1', 'Pc.Tail.ts.net' -> 'pc.tail.ts.net'."""
-    host = host_and_port.strip().lower()
-    if host.startswith("["):
-        return host[1:].split("]", 1)[0]
-    return host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+    return security_headers.host_name(host_and_port)
+
+
+def _is_trusted_host(conn):
+    """ה-Host של הבקשה הוא שם או כתובת שהשרת הזה באמת מוגש מהם (ראו security_headers.host_allowed)."""
+    return security_headers.host_allowed(conn.headers.get("host", ""), W.TRUSTED_HOSTS, W.TRUST_IP_HOSTS)
+
+
+def trust_hosts(lan=False):
+    """מצב רגיל: רק המחשב עצמו. --lan: גם כל כתובת IP ושם המחשב ברשת."""
+    names = {socket.gethostname().lower()} if lan else set()
+    W.TRUSTED_HOSTS = set(W.LOOPBACK_HOSTS) | names | {f"{name}.local" for name in names} | security_headers.extra_hosts()
+    W.TRUST_IP_HOSTS = bool(lan)
 
 
 def trust_tailscale_hosts(ip, dns_name=None):
     """מצב Tailscale: בדיקת ה-Origin מקבלת loopback, את כתובת ה-Tailscale ואת שם ה-MagicDNS שלה - ושום מארח אחר."""
-    W.TRUSTED_HOSTS = set(W.LOOPBACK_HOSTS) | {ip.lower()} | ({dns_name.lower().rstrip(".")} if dns_name else set())
+    W.TRUSTED_HOSTS = set(W.LOOPBACK_HOSTS) | {ip.lower()} | ({dns_name.lower().rstrip(".")} if dns_name else set()) | security_headers.extra_hosts()
+    W.TRUST_IP_HOSTS = False

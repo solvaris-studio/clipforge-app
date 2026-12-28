@@ -197,8 +197,8 @@ def test_cleaning_report_and_fixes_through_the_server(env, monkeypatch):
 
 def test_url_source_route_uses_the_network_only_when_asked(env, monkeypatch):
     net = _Net({SHEET_CSV: CSV})
-    import urllib.request
-    monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout=30: net(request.full_url))
+    from utils.shared import safe_fetch
+    monkeypatch.setattr(safe_fetch, "open_url", lambda url, headers=None, timeout=30: net(url))
     assert client.get("/api/dataviz/episodes/remote", params={"episode": "tiny"}).json()["sources"] == []
     assert net.calls == []
     resp = client.post("/api/dataviz/episodes/url_source", json={"episode": "tiny", **FORM})
@@ -245,3 +245,9 @@ def test_yaml_in_cache_dir_is_never_the_episode_folder(env):
     assert not os.path.commonpath([os.path.abspath(cache), os.path.abspath(env["folder"])]) == os.path.abspath(env["folder"])
     with open(os.path.join(env["folder"], "config.yaml"), encoding="utf-8") as f:
         assert "url" not in str(yaml.safe_load(f).get("sources"))
+
+
+def test_a_source_inside_the_home_network_is_refused(env):
+    """2.5: קובץ פרק שקיבלו ממישהו לא יכול לשלוח את השרת לנתב או לשירות מקומי."""
+    resp = client.post("/api/dataviz/episodes/url_source", json={"episode": "tiny", **FORM, "url": "http://127.0.0.1:1/data.csv"})
+    assert resp.status_code == 400 and "CLIPFORGE_ALLOW_PRIVATE_URLS" in resp.json()["error"]

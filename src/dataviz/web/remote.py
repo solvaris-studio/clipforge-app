@@ -104,11 +104,10 @@ def refresh_sources(data_dir: str, episode: str, opener: Optional[Callable[[str]
     folder = _ensure_cache_dir(data_dir, episode, config)
     config = dict(config, data=dict(config.get("data") or {}, cache_dir=folder))
     if opener is None:
-        import urllib.request
+        from utils.shared.safe_fetch import open_url
 
-        def opener(url: str) -> Any:
-            request = urllib.request.Request(url, headers={"User-Agent": "ClipForge dataviz"})
-            return urllib.request.urlopen(request, timeout=30)
+        def opener(url: str) -> Any:   # 28.12.2026: רק כתובות ציבוריות, גם אחרי הפניה
+            return open_url(url, headers={"User-Agent": "ClipForge dataviz"})
     state = load_state(data_dir, episode)
     results: List[Dict[str, Any]] = []
     for spec in remote:
@@ -122,7 +121,7 @@ def refresh_sources(data_dir: str, episode: str, opener: Optional[Callable[[str]
             if not raw.strip():
                 raise ValueError("הקובץ ריק")
         except (OSError, ValueError) as e:
-            entry.update({"changed": False, "error": str(e)[:200]})
+            entry.update({"changed": False, "error": str(getattr(e, "reason", None) or e)[:300]})
             results.append(entry)
             continue
         digest = hashlib.sha256(raw).hexdigest()

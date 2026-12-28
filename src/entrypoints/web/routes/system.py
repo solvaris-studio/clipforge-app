@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from utils.shared import docs_sections, encrypted_backup
 from utils.media.clip_stats import get_clips_captured_by_day
+from utils.shared import secrets_vault
 from utils.shared.credential_health import CREDENTIAL_NAMES
 from utils.shared.atomic_write import atomic_write_json
 from utils.shared.file_lock import file_lock
@@ -246,6 +247,29 @@ async def api_credentials_rotate(request: Request):
     W.set_vault_secret(name, value)
     W.audit_log.record_action("web", "credential_rotate", details=name, username=request.client.host if request.client else None)
     return {"ok": True}
+
+
+@router.get("/api/credentials/plain")
+def api_credentials_plain():
+    """שמות המפתחות שכתובים בטקסט גלוי ב-.env (הערכים לא יוצאים)."""
+    return {"names": secrets_vault.plain_secrets(), "available": W.is_vault_available()}
+
+
+@router.post("/api/credentials/protect")
+@W.limiter.limit("5/minute")
+async def api_credentials_protect(request: Request):
+    """מעביר את המפתחות מ-.env ל-Credential Manager, בלחיצה של המשתמש, ומרוקן אותם בקובץ (secrets_vault.move_env_secrets)."""
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    if not W.is_vault_available():
+        return JSONResponse({"error": "חבילת keyring אינה מותקנת - לא ניתן לשמור ל-Credential Manager."}, status_code=400)
+    try:
+        result = secrets_vault.move_env_secrets()
+    except Exception as e:   # שגיאות keyring לא יורשות ממחלקה אחת; שום ערך לא נמחק לפני שנקרא מהכספת
+        return JSONResponse({"error": f"ההעברה נכשלה, הקובץ לא השתנה: {type(e).__name__}"}, status_code=500)
+    W.audit_log.record_action("web", "credentials_protect", details=", ".join(result["moved"]),
+                              username=request.client.host if request.client else None)
+    return {"ok": True, **result}
 
 
 def _install_kind():

@@ -14,7 +14,10 @@ _LONG_UNC_PREFIX = "\\\\?\\UNC\\"   # \\?\UNC\
 
 def canonical(path: str) -> str:
     r"""realpath בצורה אחת: בלי \\?\, שיתוף admin מקומי (\\localhost\E$) חוזר לאות כונן, ו-normcase."""
-    real = os.path.realpath(path)
+    try:
+        real = os.path.realpath(path)
+    except OSError:                        # 28.12.2026: שם התקן כמו \\?\CON\ - realpath זורק, וה-route ענה 500
+        real = os.path.abspath(path)
     if real.startswith(_LONG_UNC_PREFIX):
         real = "\\\\" + real[len(_LONG_UNC_PREFIX):]
     elif real.startswith(_LONG_PREFIX):

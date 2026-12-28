@@ -56,7 +56,7 @@ from utils.media.ffmpeg_progress import run_ffmpeg_with_progress
 from utils.shared.render_lock import render_lock_if_needed
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
 from utils.shared.retry import call_with_retry
-from utils.shared import data_paths
+from utils.shared import data_paths, protected_file
 from utils.shared.atomic_write import atomic_write_json
 from utils.media import shorts_naming
 from utils.media.timelapse import VIDEO_EXTENSIONS
@@ -542,7 +542,8 @@ with render_lock_if_needed(on_wait=_log_waiting_for_render_lock):
             print(f"מעלה את {title_name} ל-TikTok...")
             sys.stdout.flush()
             def _run_tiktok_upload(tt_output=tt_output, title_name=title_name, cookies_path=cookies_path):   # קשירה מפורשת לאיטרציה (B023)
-                result = subprocess.run(["tiktok-uploader", "-v", tt_output, "-t", title_name, "-c", cookies_path], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, creationflags=NO_WINDOW_FLAGS)
+                with protected_file.plain_copy(cookies_path) as cookies:   # הקובץ עצמו מוצפן; התוכנה מקבלת עותק זמני
+                    result = subprocess.run(["tiktok-uploader", "-v", tt_output, "-t", title_name, "-c", cookies], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, creationflags=NO_WINDOW_FLAGS)
                 if result.returncode != 0:
                     # subprocess.run לא זורק על קוד יציאה שונה מ-0 - מעלים חריגה
                     # במפורש כדי ש-call_with_retry (שתופס Exception) יזהה כישלון בכלל.

@@ -125,7 +125,7 @@ ClipForge needs no account and has no analytics or telemetry of its own.
 **Kept on your PC**
 
 - Videos, outputs, projects and settings: `workspace/` and `data/` in the ClipForge folder (a winget install keeps them in `%LOCALAPPDATA%\ClipForge`), or an export folder you pick.
-- Keys and sign-ins for optional features: files in the ClipForge folder (`.env`, `client_secret.json`, `youtube_token.json`, `tiktok_cookies.txt`) or Windows Credential Manager. The speech-to-text model sits in the Hugging Face cache in your user folder.
+- Keys and sign-ins for optional features: files in the ClipForge folder (`.env`, `client_secret.json`, `youtube_token.json`, `tiktok_cookies.txt`) or Windows Credential Manager. The YouTube sign-in and TikTok cookies are encrypted for your Windows user. The speech-to-text model sits in the Hugging Face cache in your user folder.
 
 **Sent over the internet**
 
