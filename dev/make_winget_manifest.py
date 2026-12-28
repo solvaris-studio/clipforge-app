@@ -4,10 +4,13 @@
 # שב-Release. הפלט: build/winget/manifests/d/DrummingBird1/ClipForge/<גרסה>/ - בדיוק המבנה של microsoft/winget-pkgs.
 # לא שולח כלום: בדיקה ב-`winget validate <תיקייה>`, והגשת ה-PR ל-winget-pkgs ידנית (פומבית - רק באישור הבעלים).
 #
-#   uv run python dev/make_winget_manifest.py --version 2.0.0 --sha256 <hash>
+#   uv run python dev/make_winget_manifest.py --version 2.5.0 --zip ClipForge-2.5.0-win64.zip   # ה-zip שירד מה-Release
 import argparse
+import hashlib
 import os
+import re
 import sys
+import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKAGE_ID = "DrummingBird1.ClipForge"
@@ -45,17 +48,32 @@ def manifests(version, sha256):
     }
 
 
+def hash_of(path, version):
+    """ה-SHA-256 של ה-zip, אחרי שנבדק שיש בו ה-exe ש-winget מפעיל (בנייה מקומית בלי --launcher-exe יוצאת בלעדיו)."""
+    wanted = f"ClipForge-{version}-win64/ClipForge.exe"
+    with zipfile.ZipFile(path) as zf:
+        if wanted not in zf.namelist():
+            raise SystemExit(f"אין {wanted} ב-{path} - winget לא יוכל להתקין את החבילה הזו")
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="manifests של winget לגרסה שיצאה")
     parser.add_argument("--version", required=True)
-    parser.add_argument("--sha256", required=True, help="ה-SHA-256 של ה-zip (מ-SHA256SUMS.txt ב-Release)")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--zip", help="ה-zip שירד מה-Release: ה-hash מחושב ממנו, ונבדק שיש בו ClipForge.exe")
+    source.add_argument("--sha256", help="ה-SHA-256 של ה-zip (מ-SHA256SUMS.txt ב-Release), בלי בדיקת התוכן")
     parser.add_argument("--out", default=os.path.join(ROOT, "build", "winget"))
     args = parser.parse_args(argv)
-    if len(args.sha256) != 64 or any(c not in "0123456789abcdefABCDEF" for c in args.sha256):
+    if not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
+        raise SystemExit(f"גרסה לא תקינה: {args.version} (למשל 2.5.0, בלי v)")
+    sha256 = hash_of(args.zip, args.version) if args.zip else args.sha256
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", sha256):
         raise SystemExit("SHA-256 לא תקין")
     folder = os.path.join(args.out, "manifests", "d", "DrummingBird1", "ClipForge", args.version)
     os.makedirs(folder, exist_ok=True)
-    for name, text in manifests(args.version, args.sha256).items():
+    for name, text in manifests(args.version, sha256).items():
         with open(os.path.join(folder, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
     print(f"{folder}\n  winget validate \"{folder}\"")

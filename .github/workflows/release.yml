@@ -6,6 +6,7 @@ name: Release
 #  - ffmpeg: ה-build של gyan.dev, ‏GPLv3 essentials (libx264 ו-vidstab - הקוד צריך את שניהם), נעול ל-SHA-256 שמ-GitHub.
 #  - Python מ-actions/setup-python (הגרסה מ-.python-version); dev/build_portable.py מעתיק אותו לחבילה, והספריות מ-uv.lock
 #    בלי קבוצת dev. הסקריפט רץ ישירות עם python (בלי uv run) - אין צורך ב-.venv עם כל קבוצת dev.
+#  - 28.12.2026 (2.5): ה-Release נוצר כטיוטה. אף משתמש לא מקבל עדכון עד שמישהו מוריד את ה-zip, מפעיל אותו ומפרסם ביד.
 #  - הערות ה-Release: הפסקה של הגרסה מ-CHANGELOG.md.
 #  - 30.10.2026: attestation של מקור הבנייה (actions/attest-build-provenance) על ה-zip ועל SHA256SUMS.txt - מי שהוריד
 #    בודק עם `gh attestation verify <zip> --repo <הריפו>` שהקובץ נבנה כאן, מה-tag הזה. כל action מוצמד ל-SHA מלא.
@@ -36,6 +37,8 @@ jobs:
       attestations: write   # attestation: שמירה בריפו
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # כל ההיסטוריה של main - לבדיקה שה-tag יושב עליה
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -52,6 +55,11 @@ jobs:
         run: |
           version=$(python -c "import re; print(re.search(r'^APP_VERSION = \"([^\"]+)\"', open('src/utils/shared/version.py', encoding='utf-8').read(), re.M).group(1))")
           test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != APP_VERSION v$version"; exit 1; }
+
+      # 28.12.2026 (2.5): tag על commit שלא מוזג ל-main לא מפרסם - רק מה שעבר PR ובדיקות
+      - name: The tag is on main
+        shell: bash
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$GITHUB_REF_NAME is not on main"; exit 1; }
 
       - name: Download FFmpeg (pinned)
         shell: bash
@@ -70,6 +78,10 @@ jobs:
         shell: bash
         run: cd dist && sha256sum -c SHA256SUMS.txt
 
+      - name: The package starts from a clean folder
+        shell: bash
+        run: python dev/check_package.py dist/ClipForge-*-win64.zip --need-exe
+
       - name: Attest the build provenance of the zip and SHA256SUMS.txt
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -77,7 +89,7 @@ jobs:
             dist/ClipForge-*-win64.zip
             dist/SHA256SUMS.txt
 
-      - name: Create the Release with the zip and its SHA-256
+      - name: Create a draft Release with the zip and its SHA-256
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -99,4 +111,4 @@ jobs:
           print("\nClipForge was built with the help of AI and reviewed by the developer.")
           print(f"\n[Code signing policy](https://github.com/{os.environ['GITHUB_REPOSITORY']}/blob/main/docs/code_signing_policy.md)")
           EOF
-          gh release create "$GITHUB_REF_NAME" dist/ClipForge-*-win64.zip dist/SHA256SUMS.txt --title "ClipForge $GITHUB_REF_NAME" --notes-file release_notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag dist/ClipForge-*-win64.zip dist/SHA256SUMS.txt --title "ClipForge $GITHUB_REF_NAME" --notes-file release_notes.md

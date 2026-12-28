@@ -49,12 +49,19 @@ LIBRARY_TEST_DIRS = ("tests", "test")
 # NVIDIA's cuDNN (proprietary license) comes inside the ctranslate2 wheel. Captions run on the CPU (utils/media/captions.py),
 # and ctranslate2 loads and transcribes without it.
 EXCLUDED_LIBRARY_FILES = ("ctranslate2/cudnn64_9.dll",)
+# 28.12.2026 (2.5): כלי ההמרה של onnxruntime - הקוד רק מריץ מודלים, והנתיבים שם הארוכים ביותר בחבילה
+EXCLUDED_LIBRARY_DIRS = ("onnxruntime/tools",)
+# winget פותח את החבילה בתיקייה של כ-117-128 תווים (לפי אורך שם המשתמש), ו-Windows נעצר ב-260: נתיב בחבילה עד 130
+MAX_PATH_IN_PACKAGE = 130
 # מההתקנה של Python: רק זמן הריצה. site-packages מגיע מ-uv sync, לא מההתקנה של המפתח
 RUNTIME_SKIP_DIRS = {"site-packages", "test", "tests", "idlelib", "ensurepip", "turtledemo", "__pycache__", "Scripts", "Tools",
                      "Doc", "include", "libs"}
 # מה ש-ffmpeg חייב לכלול: הקוד מקודד ב-libx264 בלי NVENC, מייצב ב-vidstab, ממיר HDR ב-zscale וכותב טקסט ב-drawtext
 REQUIRED_ENCODERS = ("libx264",)
-REQUIRED_FILTERS = ("vidstabdetect", "vidstabtransform", "zscale", "drawtext")
+REQUIRED_FILTERS = ("vidstabdetect", "vidstabtransform", "zscale", "drawtext", "ddagrab")
+# 28.12.2026: ההקלטה (gdigrab, dshow, segment - utils/capture/command.py) והייבוא מ-Steam ‏(dash)
+REQUIRED_INPUTS = ("dash", "dshow", "gdigrab")
+REQUIRED_OUTPUTS = ("segment",)
 # 30.10.2026: ברירת המחדל של --ffmpeg - אותו build ש-.github/workflows/release.yml מוריד ובודק (gyan essentials, ‏GPLv3).
 # CLIPFORGE_FFMPEG גובר; אחרת media/tools/ffmpeg/<FFMPEG_DIR>/<FFMPEG_ZIP> (או media/ffmpeg/...) בתיקיית הריפו או באחת שמעליה
 FFMPEG_ZIP = "ffmpeg-9.1-essentials_build.zip"
@@ -129,7 +136,7 @@ def excluded_files(site_packages, dists=EXCLUDED_DISTS):
 
 
 def copy_site_packages(env_site, dest_site):
-    skip = excluded_files(env_site) | {os.path.normcase(os.path.normpath(p)) for p in EXCLUDED_LIBRARY_FILES}
+    skip = excluded_files(env_site) | {os.path.normcase(os.path.normpath(p)) for p in EXCLUDED_LIBRARY_FILES + EXCLUDED_LIBRARY_DIRS}
     discovery = os.path.normcase(GOOGLE_DISCOVERY_DIR)
     copied = 0
     for current, dirs, files in os.walk(env_site):
@@ -151,11 +158,25 @@ def copy_site_packages(env_site, dest_site):
     return copied
 
 
-def missing_ffmpeg_features(encoders_text, filters_text):
-    """מה שחסר ב-ffmpeg מתוך REQUIRED_* - לפי הפלט של -encoders ושל -filters."""
+def missing_ffmpeg_features(listing):
+    """מה שחסר ב-ffmpeg מתוך REQUIRED_*. listing(name) מחזיר את הפלט של `ffmpeg -<name>`."""
     def names(text):
-        return {parts[1] for parts in (line.split() for line in text.splitlines()) if len(parts) > 1}
-    return sorted(set(REQUIRED_ENCODERS) - names(encoders_text)) + sorted(set(REQUIRED_FILTERS) - names(filters_text))
+        # השם הוא העמודה השנייה, ובהתקני קלט יש עמודת "d" לפניו; כמה שמות לאותו פורמט מופרדים בפסיק
+        found = set()
+        for parts in (line.split() for line in text.splitlines()):
+            for part in parts[1:3]:
+                found.update(part.split(","))
+        return found
+    wanted = (("encoders", REQUIRED_ENCODERS), ("filters", REQUIRED_FILTERS), ("demuxers", REQUIRED_INPUTS), ("muxers", REQUIRED_OUTPUTS))
+    return [name for kind, required in wanted for name in sorted(set(required) - names(listing(kind)))]
+
+
+def too_long_paths(stage):
+    """קבצים שהנתיב שלהם בתוך החבילה ארוך מדי להתקנה דרך winget."""
+    found = []
+    for current, _dirs, files in os.walk(stage):
+        found += [rel for rel in (os.path.relpath(os.path.join(current, name), stage) for name in files) if len(rel) > MAX_PATH_IN_PACKAGE]
+    return sorted(found)
 
 
 def default_ffmpeg(root=ROOT, environ=None):
@@ -218,9 +239,8 @@ def copy_ffmpeg(source, dest, work):
         shutil.copy2(os.path.join(home, name), os.path.join(dest, name))
     exe = os.path.join(dest, "bin", "ffmpeg.exe")
     run = [exe, "-hide_banner"]
-    encoders = subprocess.run(run + ["-encoders"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
-    filters = subprocess.run(run + ["-filters"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
-    missing = missing_ffmpeg_features(encoders, filters)
+    missing = missing_ffmpeg_features(
+        lambda kind: subprocess.run(run + ["-" + kind], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout)
     if missing:
         raise SystemExit(f"ל-ffmpeg הזה חסר מה שהקוד צריך: {', '.join(missing)}. לבחור build עם libx264, vidstab ו-zscale.")
     return subprocess.run(run + ["-version"], capture_output=True, text=True).stdout.splitlines()[0]
@@ -250,6 +270,7 @@ def smoke_check(stage):
                 "from googleapiclient.discovery import build; "
                 "[build(s, v, developerKey='offline-check', static_discovery=True) for s, v in (('youtube', 'v3'), ('youtubeAnalytics', 'v2'))]; "
                 "print('google=ok'); "
+                "import pyaudiowpatch, utils.capture.manager; print('capture=ok'); "   # נטענים רק כשפותחים את מסך ההקלטה
                 "from utils.shared import update_checker as U; print('portable=' + str(U.is_portable(W.BASE_DIR)))")
         try:
             result = subprocess.run([os.path.join(stage, "python", "python.exe"), "-c", code], cwd=stage, env=env,
@@ -257,7 +278,7 @@ def smoke_check(stage):
             first_run_ok = "layout=True" in result.stdout   # data_paths.migrated() בתוך החבילה - data/ אומץ למבנה לפי נושא
         finally:
             shutil.rmtree(data_dir, ignore_errors=True)  # safe: the data/ this smoke run just created inside our own stage folder
-    if result.returncode != 0 or "portable=True" not in result.stdout or "google=ok" not in result.stdout or not first_run_ok:
+    if result.returncode != 0 or "portable=True" not in result.stdout or "google=ok" not in result.stdout or "capture=ok" not in result.stdout or not first_run_ok:
         raise SystemExit("בדיקת ההפעלה הראשונה בפייתון של החבילה נכשלה:\n" + (result.stderr or result.stdout)[-3000:])
 
 
@@ -336,6 +357,9 @@ def main(argv=None):
     with open(os.path.join(stage, release_info.PORTABLE_MARKER), "w", encoding="utf-8") as f:
         json.dump({"version": version, "built": datetime.date.today().isoformat(), "releases_url": release_info.RELEASES_PAGE_URL},
                   f, indent=2)
+    too_long = too_long_paths(stage)
+    if too_long:
+        raise SystemExit(f"נתיבים ארוכים מ-{MAX_PATH_IN_PACKAGE} תווים (winget עלול להיכשל בהתקנה): " + ", ".join(too_long[:5]))
     smoke_check(stage)
     print("[5/6] בדיקת ייבוא בפייתון של החבילה: עברה")
     zip_path = os.path.join(args.out, name + ".zip")

@@ -9,6 +9,8 @@ import socket
 import threading
 import time
 
+import pytest
+
 from tests import PROJECT_ROOT
 
 
@@ -66,12 +68,16 @@ def test_pyautogui_and_its_gpl_dependencies_stay_out_of_site_packages(tmp_path):
 
 
 def test_ffmpeg_must_have_what_the_code_uses():
-    encoders = " V....D libx264              libx264 H.264\n V....D h264_nvenc           NVIDIA NVENC H.264 encoder\n"
-    filters = " ... drawtext   V->V  Draw text\n ... zscale  V->V  zimg\n ... vidstabdetect V->V x\n ... vidstabtransform V->V x\n"
-    assert bp.missing_ffmpeg_features(encoders, filters) == []
-    lgpl_encoders = " V....D h264_nvenc           NVIDIA NVENC H.264 encoder\n"
-    lgpl_filters = " ... drawtext   V->V  Draw text\n ... zscale  V->V  zimg\n"
-    assert bp.missing_ffmpeg_features(lgpl_encoders, lgpl_filters) == ["libx264", "vidstabdetect", "vidstabtransform"]
+    good = {"encoders": " V....D libx264              libx264 H.264\n V....D h264_nvenc           NVIDIA NVENC H.264 encoder\n",
+            "filters": " ... drawtext   V->V  Draw text\n ... zscale  V->V  zimg\n ... vidstabdetect V->V x\n ... vidstabtransform V->V x\n"
+                       " .. ddagrab |->V Grab\n",
+            "demuxers": " D dash Dynamic\n D d dshow DirectShow capture\n D d gdigrab GDI\n", "muxers": " E segment segment\n"}
+    assert bp.missing_ffmpeg_features(good.get) == []
+    lgpl = {**good, "encoders": " V....D h264_nvenc           NVIDIA NVENC H.264 encoder\n",
+            "filters": " ... drawtext   V->V  Draw text\n ... zscale  V->V  zimg\n .. ddagrab |->V Grab\n"}
+    assert bp.missing_ffmpeg_features(lgpl.get) == ["libx264", "vidstabdetect", "vidstabtransform"]
+    # 28.12.2026: build בלי קלט ההקלטה עבר, וההקלטה נכשלה אצל המשתמש
+    assert bp.missing_ffmpeg_features({**good, "demuxers": " D dash Dynamic\n", "muxers": ""}.get) == ["dshow", "gdigrab", "segment"]
 
 
 def test_without_ffmpeg_the_pinned_zip_is_found_above_the_repo(tmp_path):
@@ -263,6 +269,7 @@ def test_the_release_builds_the_exe_and_puts_it_in_the_zip():
     workflow = open(os.path.join(PROJECT_ROOT, ".github", "workflows", "release.yml"), encoding="utf-8").read()
     assert "pyinstaller==" in workflow and "--launcher-exe build/launcher/ClipForge.exe" in workflow
 
+
 def test_winget_manifests_point_at_the_release_zip_and_its_exe(tmp_path):
     wm = _load("make_winget_manifest", "dev/make_winget_manifest.py")
     assert wm.main(["--version", "2.0.0", "--sha256", "ab" * 32, "--out", str(tmp_path)]) == 0
@@ -273,6 +280,50 @@ def test_winget_manifests_point_at_the_release_zip_and_its_exe(tmp_path):
     assert "RelativeFilePath: ClipForge-2.0.0-win64\\ClipForge.exe" in installer
     assert sorted(p.name for p in folder.iterdir()) == ["DrummingBird1.ClipForge.installer.yaml",
                                                         "DrummingBird1.ClipForge.locale.en-US.yaml", "DrummingBird1.ClipForge.yaml"]
+
+
+def test_winget_manifests_take_the_hash_from_a_zip_that_has_the_exe(tmp_path):
+    import hashlib
+    import zipfile
+    wm = _load("make_winget_manifest", "dev/make_winget_manifest.py")
+    good, bare = tmp_path / "good.zip", tmp_path / "bare.zip"
+    for path, name in ((good, "ClipForge.exe"), (bare, "ClipForge.vbs")):
+        with zipfile.ZipFile(path, "w") as zf:
+            zf.writestr(f"ClipForge-2.5.0-win64/{name}", "x")
+    assert wm.main(["--version", "2.5.0", "--zip", str(good), "--out", str(tmp_path)]) == 0
+    installer = next(tmp_path.rglob("*.installer.yaml")).read_text(encoding="utf-8")
+    assert "InstallerSha256: " + hashlib.sha256(good.read_bytes()).hexdigest().upper() in installer
+    for args in (["--version", "2.5.0", "--zip", str(bare)], ["--version", "v2.5.0", "--zip", str(good)]):
+        with pytest.raises(SystemExit):
+            wm.main([*args, "--out", str(tmp_path)])
+
+
+def test_long_paths_and_onnx_tools_stay_out_of_the_package(tmp_path):
+    env, dest = tmp_path / "env", tmp_path / "dest"
+    _touch(env / "onnxruntime" / "__init__.py")
+    _touch(env / "onnxruntime" / "tools" / "convert.py")
+    bp.copy_site_packages(str(env), str(dest))
+    assert [p.name for p in dest.rglob("*.py")] == ["__init__.py"]
+    _touch(dest / ("a" * 60) / ("b" * 60) / "ok.txt")
+    assert bp.too_long_paths(str(dest)) == []
+    _touch(dest / ("a" * 60) / ("b" * 60) / "too_long.txt")
+    assert len(bp.too_long_paths(str(dest))) == 1
+
+
+def test_the_package_check_runs_the_exe_on_a_clean_machine(tmp_path, monkeypatch):
+    cp = _load("check_package", "dev/check_package.py")
+    monkeypatch.setenv("CLIPFORGE_DATA_DIR", "C:/real/data")
+    monkeypatch.setenv("clipforge_workspace_dir", "C:/real/workspace")
+    env = cp.clean_env(str(tmp_path))
+    assert not [k for k in env if k.upper() in ("CLIPFORGE_DATA_DIR", "CLIPFORGE_WORKSPACE_DIR", "PYTHONPATH")]
+    assert env["BROWSER"].endswith("-c pass %s") and cp.PORT == launcher.PORT
+    assert cp.start_command(str(tmp_path))[-1].endswith("launcher.pyw")
+    with pytest.raises(SystemExit):
+        cp.start_command(str(tmp_path), need_exe=True)
+    _touch(tmp_path / "ClipForge.exe")
+    assert cp.start_command(str(tmp_path), need_exe=True) == [str(tmp_path / "ClipForge.exe")]
+    _touch(tmp_path / "data" / "logs" / "portable_launcher.log", "NameError: why it crashed")
+    assert "why it crashed" in cp.launcher_log(str(tmp_path))
 
 
 # ---- 2.0.1: מהבדיקה המעמיקה ----

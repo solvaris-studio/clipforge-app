@@ -71,3 +71,15 @@ def test_the_release_checks_and_attaches_sha256sums_and_puts_the_hash_in_the_not
     # 17.11.2026 (2.0.1): צילומי המסך של ה-changelog מקושרים בנתיב בתוך הריפו; בעמוד ה-Release הם מופנים לקבצים של ה-tag
     assert "![The screen](https://raw.githubusercontent.com/solvaris-studio/clipforge-app/v9.9.9/docs/images/recording.png)" in notes
     assert "[the docs](https://example.invalid/x)" in notes
+
+
+def test_nobody_gets_a_package_that_was_not_started():
+    """28.12.2026: ה-Release היה פומבי מיד, בלי שמישהו הפעיל את החבילה, ומ-tag על כל commit."""
+    steps = _workflow()["jobs"]["portable"]["steps"]
+    names = [step.get("name", "") for step in steps]
+    assert names.index("The tag is on main") < names.index("Build the portable package")
+    assert steps[0]["with"]["fetch-depth"] == 0
+    started = names.index("The package starts from a clean folder")
+    assert names.index("Build the portable package") < started < names.index("Create a draft Release with the zip and its SHA-256")
+    assert "check_package.py" in steps[started]["run"] and "--need-exe" in steps[started]["run"]
+    assert "--draft" in steps[-1]["run"].split("gh release create", 1)[1]

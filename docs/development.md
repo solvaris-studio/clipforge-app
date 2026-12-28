@@ -397,9 +397,10 @@ development repository and no export step.
    `--all` scans every tracked file. It also runs as a `pre-push` hook (`.pre-commit-config.yaml`).
 3. Open a pull request to `main`, wait for the checks, and merge it (squash).
 4. Tag the version on `main` and push the tag: `git tag v2.0.1` and `git push origin v2.0.1`. The tag starts
-   `.github/workflows/release.yml`, which checks that the tag matches the version, builds the portable zip with the
-   pinned FFmpeg (`dev/build_portable.py`), and creates the GitHub Release with the zip, `SHA256SUMS.txt` and the
-   `CHANGELOG.md` section, with the zip's SHA-256 in the notes.
+   `.github/workflows/release.yml`, which checks that the tag matches the version and is on `main`, builds the portable zip with the
+   pinned FFmpeg (`dev/build_portable.py`), starts it from a clean folder (`dev/check_package.py`), and creates a **draft**
+   GitHub Release with the zip, `SHA256SUMS.txt` and the `CHANGELOG.md` section, with the zip's SHA-256 in the notes.
+   Nobody is offered the update yet. Download the zip from the draft, run it, and then publish the draft by hand.
 5. Scoop bucket, [solvaris-studio/scoop-clipforge](https://github.com/solvaris-studio/scoop-clipforge): its
    **Update manifest** workflow checks every six hours for a newer Release (drafts and pre-releases are ignored). It
    downloads the zip, compares its SHA-256 with the Release's `SHA256SUMS.txt`, and opens a pull request that changes
@@ -412,18 +413,19 @@ development repository and no export step.
    manifest's `autoupdate`). After the merge, check it with `scoop update` (it fetches the bucket), then
    `scoop update clipforge`.
 6. winget (from 2.0.0): the zip has a `ClipForge.exe` (built in `release.yml` from `dev/portable/clipforge_exe.py`), which
-   is what winget needs to install a zip. Write the three manifests with the zip's SHA-256 from `SHA256SUMS.txt`:
+   is what winget needs to install a zip. Write the three manifests from the zip
+   downloaded from the published Release (the script takes the SHA-256 from it and checks that the exe is inside):
    ```bash
-   uv run python dev/make_winget_manifest.py --version 2.0.0 --sha256 <hash>
+   uv run python dev/make_winget_manifest.py --version 2.5.0 --zip ClipForge-2.5.0-win64.zip
    ```
-   Check them with `winget validate build\winget\manifests\d\DrummingBird1\ClipForge\2.0.0`, then open a pull request
+   Check them with `winget validate build\winget\manifests\d\DrummingBird1\ClipForge\2.5.0`, then open a pull request
    with that folder to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs). The `ClipForge.exe` is not
    code-signed, so SmartScreen may warn on the first run.
 
 `dev/build_portable.py` writes `dist/SHA256SUMS.txt` next to the zip (`sha256sum -c SHA256SUMS.txt` checks it). For a
 Release made by hand, upload `SHA256SUMS.txt` together with the zip.
 
-To try the zip before tagging, run `uv run python dev/build_portable.py`. Keep the checkout at a short path:
+To try the zip before tagging, run `uv run python dev/build_portable.py` and then `uv run python dev/check_package.py dist/<zip>`. Keep the checkout at a short path:
 the build's staging folder sits under it, and a deep one makes Windows fail to load the packaged Python's DLLs.
 
 Each Release also carries a build-provenance attestation for the zip and `SHA256SUMS.txt`
