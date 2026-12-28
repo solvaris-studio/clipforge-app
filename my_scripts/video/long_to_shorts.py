@@ -26,6 +26,7 @@ SRC_DIR = os.path.join(BASE_DIR, "src")
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
+from utils.capture import marks  # noqa: E402
 from utils.media import audio_tracks, face_track, follow_crop, moment_finder, shorts_layout  # noqa: E402
 from utils.media.ffprobe_cache import probe_video  # noqa: E402
 from utils.media.timelapse import find_video_files  # noqa: E402
@@ -105,17 +106,23 @@ def source_fps(info):
 
 
 def find_moments_in(path, args, ffmpeg_exe, duration):
+    marked = marks.read(path)
     try:
         samples = highlight_detect.decode_mono_samples(path, ffmpeg_exe)
     except ValueError as e:   # הפענוח נתקע - מדלגים על הקובץ הזה וממשיכים לשאר התיקייה
         print(f"⚠️ {os.path.basename(path)}: {e}")
         return []
+    if samples is None and marked and duration > 0:   # בלי שמע, אבל המשתמש סימן רגעים בזמן ההקלטה
+        return moment_finder.marked_moments(marked, [], 0.0, duration, args.length)
     if samples is None or duration <= 0:
         print(f"⚠️ {os.path.basename(path)}: אין שמע לניתוח - מדלג")
         return []
     levels, average = highlight_detect.chunk_levels_dbfs(samples, 8000)
     moments = moment_finder.find_moments(levels, average, duration, count=args.count, length=args.length,
                                          threshold_offset_db=args.threshold)
+    if marked:
+        print(f"📍 {os.path.basename(path)}: {len(marked)} רגעים סומנו בזמן ההקלטה")
+        moments = moment_finder.with_marked(moment_finder.marked_moments(marked, levels, average, duration, args.length), moments, args.count)
     if not moments:
         print(f"ℹ️ {os.path.basename(path)}: לא נמצאו רגעים חזקים (השמע אחיד מדי - אין שיאים שבולטים מעליו)")
     return moments

@@ -8,14 +8,14 @@ pytestmark = [pytest.mark.filterwarnings("ignore::DeprecationWarning")]
 
 FAKE = """() => {
   window.__posts = [];
-  let replay = false;
+  let replay = false, recording = false, marks = 0;
   const settings = {engine: 'ffmpeg', source: 'device', screen_index: 0, fps: 60, console: 'ps5', device_video: 'HD60 X',
                     device_audio: 'HD60 X Audio', game_audio: true, mic: '', facecam: '', codec: 'hevc', quality: 22,
-                    replay_seconds: 60, replay_max_gb: 8, hotkey_save_replay: 'ctrl+alt+s', hotkey_toggle_record: 'ctrl+alt+r'};
+                    replay_seconds: 60, replay_max_gb: 8, hotkey_save_replay: 'ctrl+alt+s', hotkey_toggle_record: 'ctrl+alt+r', hotkey_mark_moment: 'ctrl+alt+m'};
   const consoles = [{id: 'ps5', label: 'PlayStation 5', note: 'כבה HDCP'}, {id: 'switch', label: 'Nintendo Switch', note: 'בעגינה'}];
   const devices = {video: [{name: 'HD60 X', alternative: '@a'}, {name: 'Webcam', alternative: '@c'}],
                    audio: [{name: 'HD60 X Audio', alternative: '@b'}, {name: 'Mic', alternative: '@d'}]};
-  const status = () => ({engine: 'ffmpeg', recording: false, replay, replay_buffered_seconds: replay ? 24 : 0, error: null,
+  const status = () => ({engine: 'ffmpeg', recording, marks, replay, replay_buffered_seconds: replay ? 24 : 0, error: null,
                          last_saved: null, hotkeys: replay});
   const realFetch = window.fetch;
   const json = (body, code = 200) => Promise.resolve(new Response(JSON.stringify(body), {status: code, headers: {'Content-Type': 'application/json'}}));
@@ -25,6 +25,8 @@ FAKE = """() => {
       const body = JSON.parse(options.body || '{}');
       window.__posts.push([u, body]);
       if (u.endsWith('/replay/start')) replay = true;
+      if (u.endsWith('/record/start')) recording = true;
+      if (u.endsWith('/record/mark')) marks += 1;
       if (u.endsWith('/settings')) return json({settings: Object.assign(settings, body)});
       return json(status());
     }
@@ -126,7 +128,7 @@ def test_the_buttons_are_off_while_an_action_runs(editor_page):
     assert page.is_disabled("#recRecordStart") and page.is_disabled("#recReplayStart")
     page.evaluate("() => recAction('record/start')")
     page.evaluate("() => window.__finish()")
-    page.wait_for_function("() => !document.getElementById('recRecordStart').disabled")
+    page.wait_for_function("() => !document.getElementById('recReplayStart').disabled")
     assert page.evaluate("() => window.__starts") == 1
 
 
@@ -135,3 +137,13 @@ def test_choosing_obs_before_saving_asks_to_save(editor_page):
     _open(page)
     page.select_option("#recEngine", "obs")
     assert "שמור את ההגדרות" in page.inner_text("#recScenes")
+
+
+def test_a_moment_can_be_marked_only_while_recording(editor_page):
+    page = editor_page
+    _open(page)
+    assert page.is_disabled("#recMark") and page.input_value("#recHotkeyMark") == "ctrl+alt+m"
+    page.click("#recRecordStart")
+    page.wait_for_function("() => !document.getElementById('recMark').disabled")
+    page.click("#recMark")
+    page.wait_for_function("() => document.getElementById('recStatus').textContent.includes('סומנו 1 רגעים')")

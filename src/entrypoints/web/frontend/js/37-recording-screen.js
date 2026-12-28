@@ -85,6 +85,7 @@ function _fillRecForm(s) {
   document.getElementById("recReplaySeconds").value = s.replay_seconds;
   document.getElementById("recHotkeySave").value = s.hotkey_save_replay;
   document.getElementById("recHotkeyRecord").value = s.hotkey_toggle_record;
+  document.getElementById("recHotkeyMark").value = s.hotkey_mark_moment;
   recFormChanged();
 }
 
@@ -112,7 +113,7 @@ function _readRecForm() {
     game_audio: document.getElementById("recGameAudio").checked, console: value("recConsole"), card_prefer: value("recCardPrefer"),
     ..._readRecDevices(), codec: value("recCodec"), fps: Number(value("recFps")), quality: Number(value("recQuality")),
     replay_seconds: Number(value("recReplaySeconds")), hotkey_save_replay: value("recHotkeySave"),
-    hotkey_toggle_record: value("recHotkeyRecord"),
+    hotkey_toggle_record: value("recHotkeyRecord"), hotkey_mark_moment: value("recHotkeyMark"),
   };
 }
 
@@ -128,7 +129,7 @@ async function saveRecSettings() {
   }
 }
 
-const REC_BUTTONS = ["recReplayStart", "recReplaySave", "recReplayStop", "recRecordStart", "recRecordStop"];
+const REC_BUTTONS = ["recReplayStart", "recReplaySave", "recReplayStop", "recRecordStart", "recMark", "recRecordStop"];
 
 async function recAction(action) {
   if (_recBusy) return;
@@ -138,6 +139,7 @@ async function recAction(action) {
   try {
     status = await _recPost(`/api/recording/${action}`);
     if (action === "replay/save") uiToast("הקליפ נשמר", "ok");
+    if (action === "record/mark") uiToast("הרגע סומן", "ok");
   } catch (e) {
     uiToast(e.message, "warn");
   }
@@ -162,6 +164,7 @@ function _renderRecStatus(s) {
     box.appendChild(div);
   };
   if (s.recording) line("🔴 מקליט עכשיו", "rec-live");
+  if (s.recording && s.marks) line(`📍 סומנו ${s.marks} רגעים`);
   if (s.replay) line(s.replay_buffered_seconds == null ? "⏺ Replay פועל" : `⏺ Replay פועל - ${s.replay_buffered_seconds} שניות בזיכרון`, "rec-live");
   if (s.finishing) line("💾 שומר את ההקלטה...");
   else if (!s.recording && !s.replay) line("לא מקליט");
@@ -174,6 +177,7 @@ function _renderRecStatus(s) {
   document.getElementById("recReplaySave").disabled = _recBusy || !s.replay;
   document.getElementById("recReplayStop").disabled = _recBusy || !s.replay;
   document.getElementById("recRecordStart").disabled = _recBusy || !!s.recording;
+  document.getElementById("recMark").disabled = _recBusy || !s.recording;
   document.getElementById("recRecordStop").disabled = _recBusy || !s.recording;
 }
 

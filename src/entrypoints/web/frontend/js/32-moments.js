@@ -26,7 +26,7 @@ function _momentsPlay(row, file) {
   row.classList.add("playing");
 }
 
-function _momentsRow(file, [start, end, peak, score], picked, best) {
+function _momentsRow(file, [start, end, peak, score], picked, best, marked) {
   const row = document.createElement("div");
   row.className = "moment-row";
   row.dataset.peak = peak;
@@ -42,6 +42,7 @@ function _momentsRow(file, [start, end, peak, score], picked, best) {
   const meter = Object.assign(document.createElement("meter"), {min: 0, max: Math.max(best, 1), value: score});
   meter.setAttribute("aria-label", "ציון");
   const label = Object.assign(document.createElement("span"), {className: "ve-field-msg", dir: "ltr", textContent: `+${Math.round(score)} dB`});
+  if (marked) Object.assign(label, {className: "ve-field-msg moment-marked", dir: "auto", textContent: "📍 סימנת בהקלטה", title: label.textContent});
   row.append(pick, play, time("moment-start", start, "התחלה"), time("moment-end", end, "סיום"), meter, label);
   return row;
 }
@@ -58,8 +59,9 @@ function _momentsFile(file, data, saved, count) {
   const found = data.moments.filter(m => !saved.some(s => s[0] < m[1] && m[0] < s[1]));
   const all = [...saved, ...found].sort((a, b) => a[0] - b[0]);
   const best = Math.max(0, ...all.map(m => m[3]));
-  const top = new Set([...found].sort((a, b) => b[3] - a[3]).slice(0, count));
-  for (const moment of all) box.append(_momentsRow(file, moment, saved.length ? saved.includes(moment) : top.has(moment), best));
+  const marks = new Set(data.marked || []), isMarked = (m) => marks.has(m[0]), free = found.filter(m => !isMarked(m));
+  const top = new Set([...found.filter(isMarked), ...free.sort((a, b) => b[3] - a[3]).slice(0, Math.max(0, count - marks.size))]);
+  for (const moment of all) box.append(_momentsRow(file, moment, saved.length ? saved.includes(moment) : top.has(moment), best, isMarked(moment)));
   if (!all.length) box.append(Object.assign(document.createElement("div"), {className: "hint", textContent: data.error || (data.no_audio ? "אין שמע לניתוח" : "לא נמצאו רגעים שבולטים. אפשר להעלות את הרגישות.")}));
   return box;
 }

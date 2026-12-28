@@ -9,8 +9,10 @@ import time
 import pytest
 
 from tests.media_support import needs_ffmpeg
+from utils.capture import marks
 from utils.capture.command import CaptureSpec
 from utils.capture.engine import CaptureError, FfmpegEngine, FfmpegProcess, ObsEngine
+from utils.media.ffprobe_cache import probe_video
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
 
 
@@ -41,6 +43,50 @@ def test_a_recording_stops_cleanly_and_becomes_an_mp4(tmp_path):
     assert final.endswith("rec_1.mp4") and os.path.getsize(final) > 0 and not os.path.exists(mkv)
     assert clips == [(final, "recording")]
     assert not engine.status()["recording"]
+
+
+@needs_ffmpeg
+def test_marked_moments_are_saved_next_to_the_recording(tmp_path):
+    engine = _engine(tmp_path, [])
+    with pytest.raises(CaptureError):
+        engine.mark()
+    mkv = engine.start_record(CaptureSpec(fps=10, video_args=["-c:v", "x"]), "rec_1")
+    time.sleep(2)
+    assert engine.mark() == 1 and engine.status()["marks"] == 1
+    assert len(marks.read(mkv)) == 1                       # כבר בזמן ההקלטה - גם אם הכול נסגר באמצע
+    time.sleep(1)
+    final = engine.stop_record()
+    duration = probe_video(final)["duration"]
+    assert marks.read(final) == [pytest.approx(duration - 1, abs=0.3)] and engine.status()["marks"] == 0
+
+
+def test_obs_marks_use_the_time_obs_counts_and_follow_the_file(tmp_path):
+    class Recording(FakeObs):
+        async def call(self, request):
+            response = await super().call(request)
+            if request.requestType == "GetRecordStatus":
+                response.responseData["outputDuration"] = 42500
+            if request.requestType == "StopRecord":
+                response.responseData["outputPath"] = str(tmp_path / "rec.mkv")
+            return response
+    engine = ObsEngine("ws://localhost:4455", "pw", client_factory=Recording)
+    try:
+        with pytest.raises(CaptureError):
+            engine.mark()
+        engine.start_record()
+        assert engine.mark() == 1 and engine.status()["marks"] == 1
+        engine.stop_record()
+        assert marks.read(str(tmp_path / "rec.mp4")) == [42.5] and engine._marks == []
+    finally:
+        engine.shutdown()
+
+
+def test_a_broken_marks_file_is_ignored(tmp_path):
+    video = str(tmp_path / "a.mp4")
+    assert marks.read(video) == []
+    for text in ("{broken", "[1]", '{"marks": "x"}', '{"marks": [-1, null, true, "5", 1e999]}'):
+        (tmp_path / "a.marks.json").write_text(text, encoding="utf-8")
+        assert marks.read(video) == []
 
 
 @needs_ffmpeg

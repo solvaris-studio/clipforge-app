@@ -13,6 +13,7 @@ SECONDS_PER_CHAPTER = 150.0
 MIN_CHAPTERS, MAX_CHAPTERS = 3, 12
 QUIET_BELOW_AVERAGE_DB = 12.0
 QUIET_SECONDS = 1.5
+MARK_LEAD_SECONDS = 25.0     # רגע שסומן במקש: הפרק מתחיל בגבול טבעי עד כאן לפניו
 NEAR_SECONDS = 3.0           # שקט וחילוף סצנה קרובים הם אותו גבול
 
 
@@ -48,8 +49,9 @@ def kept_timeline(levels: Sequence[float], cuts: Sequence[float], trim_start: fl
     return out, moved
 
 
-def suggest(levels: Sequence[float], cuts: Sequence[float], speed: float = 1.0) -> List[Dict[str, Any]]:
-    """[{"start": שניות בפלט, "kind": "start" / "moment" / "part"}], או [] כשאין לפי מה לחלק."""
+def suggest(levels: Sequence[float], cuts: Sequence[float], speed: float = 1.0, marked: Sequence[float] = ()) -> List[Dict[str, Any]]:
+    """[{"start": שניות בפלט, "kind": "start" / "moment" / "part"}], או [] כשאין לפי מה לחלק.
+    marked: רגעים שסומנו בזמן ההקלטה - לכל אחד יש פרק, גם מעבר למספר הרגיל."""
     step = CHUNK_MS / 1000.0 / (speed or 1.0)
     duration = len(levels) * step
     if duration < MIN_DURATION:
@@ -74,6 +76,11 @@ def suggest(levels: Sequence[float], cuts: Sequence[float], speed: float = 1.0) 
         else:
             marks.append([moment.start, 2.0, "moment"])
     chosen: List[List[Any]] = [[0.0, 0.0, "start"]]
+    for at in sorted(m / (speed or 1.0) for m in marked):
+        before = [m for m in marks if at - MARK_LEAD_SECONDS <= m[0] <= at]
+        start = max(before, key=lambda m: m[1])[0] if before else max(0.0, at - MIN_GAP)
+        if start - chosen[-1][0] >= MIN_GAP and duration - start >= MIN_GAP:
+            chosen.append([start, 10.0, "moment"])
     while len(chosen) < target:
         free = [m for m in marks if duration - m[0] >= gap and all(abs(m[0] - c[0]) >= gap for c in chosen)]
         if not free:

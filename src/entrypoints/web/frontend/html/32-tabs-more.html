@@ -112,6 +112,7 @@
         </div>
         <div class="rec-actions">
           <button id="recRecordStart" class="rec-btn" onclick="recAction('record/start')">🎥 התחל הקלטה</button>
+          <button id="recMark" class="rec-btn" onclick="recAction('record/mark')" title="הרגע הופך להצעה לפרק ול-Short" disabled>📍 סמן רגע</button>
           <button id="recRecordStop" class="rec-btn rec-danger" onclick="recAction('record/stop')" disabled>🛑 עצור הקלטה</button>
         </div>
         <div class="hint u-block">קליפ Replay נשמר לתיקיית ה-Import וממשיך לשרשור האוטומטי של Shorts. הקלטה מלאה נשמרת ב-workspace/recordings.</div>
@@ -162,6 +163,7 @@
         <div class="tc-row"><label for="recReplaySeconds">אורך Replay בשניות</label><input id="recReplaySeconds" type="number" min="10" max="600"></div>
         <div class="tc-row"><label for="recHotkeySave">מקש לשמירת קליפ</label><input id="recHotkeySave" dir="ltr"></div>
         <div class="tc-row"><label for="recHotkeyRecord">מקש להתחלה/עצירה של הקלטה</label><input id="recHotkeyRecord" dir="ltr"></div>
+        <div class="tc-row"><label for="recHotkeyMark">מקש לסימון רגע בזמן הקלטה</label><input id="recHotkeyMark" dir="ltr"></div>
         <div class="tc-row">
           <button type="button" class="u-grow" onclick="saveRecSettings()">💾 שמור הגדרות</button>
           <button type="button" onclick="loadRecDevices(true)">🔍 רענן התקנים</button>

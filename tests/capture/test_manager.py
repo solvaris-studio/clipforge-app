@@ -97,7 +97,7 @@ def test_full_recordings_go_to_workspace_recordings_and_replays_to_import(tmp_pa
     engine.on_clip("during.mp4", "replay")                 # replay שנשמר באמצע הקלטה מלאה נכנס לשרשור
     assert clips == [("during.mp4", "replay")]
     clips.clear()
-    assert set(keyboard.keys) == {"ctrl+alt+s", "ctrl+alt+r"}
+    assert set(keyboard.keys) == {"ctrl+alt+s", "ctrl+alt+r", "ctrl+alt+m"}
     manager.stop_record()
     assert clips == []                                     # הקלטה מלאה לא נכנסת לשרשור
     assert engine.output_dir().replace("\\", "/").endswith("/imports")
@@ -180,7 +180,7 @@ def test_a_held_hotkey_saves_once_and_stopping_replay_keeps_the_record_hotkey(tm
     assert len(fake.saved) == 1
     fake.recording = True
     manager.stop_replay()
-    assert set(keyboard.keys) == {"ctrl+alt+s", "ctrl+alt+r"}     # הקלטה מלאה עדיין רצה - המקש שעוצר אותה נשאר
+    assert set(keyboard.keys) == {"ctrl+alt+s", "ctrl+alt+r", "ctrl+alt+m"}     # הקלטה מלאה עדיין רצה - המקש שעוצר אותה נשאר
     fake.recording = False
     manager.start_replay()
     manager.stop_replay()

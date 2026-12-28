@@ -33,6 +33,12 @@ class FakeManager:
         self.calls.append("record/stop")
         return self.status()
 
+    def mark_moment(self):
+        if "record/start" not in self.calls:
+            raise CaptureError("אפשר לסמן רגע רק בזמן הקלטה")
+        self.calls.append("record/mark")
+        return self.status()
+
     def start_replay(self):
         raise CaptureError("ה-replay כבר פועל")
 
@@ -138,3 +144,10 @@ def test_a_disconnected_drive_is_explained_and_odd_bodies_are_not_a_500(manager,
     assert client.post("/api/recording/replay/save").status_code == 200              # בלי גוף: האורך שבהגדרות
     assert client.post("/api/recording/replay/save", json=[1, 2]).status_code == 200
     assert client.post("/api/recording/obs/password", content=b"not json").status_code == 400
+
+
+def test_a_moment_is_marked_only_while_recording(manager):
+    assert client.post("/api/recording/record/mark").status_code == 400
+    client.post("/api/recording/record/start")
+    assert client.post("/api/recording/record/mark").status_code == 200 and manager.calls[-1] == "record/mark"
+    assert client.post("/api/recording/record/mark", headers={"Origin": "http://evil.example"}).status_code == 403

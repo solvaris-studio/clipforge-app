@@ -56,6 +56,38 @@ def find_moments(chunk_dbfs: Sequence[float], average_dbfs: float, duration: flo
     return sorted(chosen, key=lambda m: m.start)
 
 
+MARK_POSITION = 0.8   # לוחצים על המקש אחרי שהרגע קרה - רוב הקליפ לפני הסימון
+
+
+def marked_moments(marks: Sequence[float], chunk_dbfs: Sequence[float], average_dbfs: float, duration: float, length: float = 30.0,
+                   chunk_ms: int = CHUNK_MS) -> List[Moment]:
+    """קליפ לכל רגע שסומן בזמן ההקלטה (utils/capture/marks.py). השיא הוא הנתח החזק בקליפ; בלי שמע - הסימון עצמו.
+    סימון שהקליפ שלו חופף לקודם מדולג."""
+    if duration <= 0:
+        return []
+    length = min(length, duration)
+    chosen: List[Moment] = []
+    for mark in sorted(m for m in marks if 0 <= m <= duration):
+        start = min(max(0.0, mark - length * MARK_POSITION), duration - length)
+        if chosen and start < chosen[-1].end:
+            continue
+        first = int(start * 1000 / chunk_ms)
+        window = chunk_dbfs[first:int((start + length) * 1000 / chunk_ms)]
+        peak, score = mark, 0.0
+        if window:
+            top = max(range(len(window)), key=window.__getitem__)
+            peak, score = (first + top) * chunk_ms / 1000.0, max(0.0, window[top] - average_dbfs)
+        chosen.append(Moment(round(start, 2), round(start + length, 2), round(min(max(peak, start), start + length), 2), round(score, 1)))
+    return chosen
+
+
+def with_marked(marked: Sequence[Moment], found: Sequence[Moment], count: int) -> List[Moment]:
+    """כל מה שסומן, ועוד הרגעים החזקים שלא חופפים לו עד count."""
+    free = [m for m in found if not any(m.start < k.end and k.start < m.end for k in marked)]
+    extra = sorted(free, key=lambda m: -m.score)[:max(0, count - len(marked))]
+    return sorted([*marked, *extra], key=lambda m: m.start)
+
+
 MAX_PICKS = 200
 
 

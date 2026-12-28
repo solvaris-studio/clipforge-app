@@ -128,6 +128,11 @@ def api_recording_record_stop(request: Request):
     return _act(request, lambda: get_manager().stop_record())
 
 
+@router.post("/api/recording/record/mark")
+def api_recording_record_mark(request: Request):
+    return _act(request, lambda: get_manager().mark_moment())
+
+
 @router.post("/api/recording/replay/start")
 def api_recording_replay_start(request: Request):
     return _act(request, lambda: get_manager().start_replay())

@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from entrypoints import web_app as W
 from entrypoints.web.routes import pro
+from utils.capture import marks
 from utils.media import auto_chapters, moment_finder
 from utils.media.ffprobe_cache import probe_video
 from utils.media.timelapse import find_video_files
@@ -49,11 +50,12 @@ def api_long_shorts_moments(folder: str = "", file: str = "", length: float = 30
     except (OSError, ValueError) as e:
         return JSONResponse({"error": str(e) if isinstance(e, ValueError) else "ffmpeg לא נמצא."}, status_code=503)
     duration = float((probe_video(path) or {}).get("duration") or 0)
-    if not data["levels"]:
-        return {"duration": duration, "moments": [], "no_audio": True}
-    found = moment_finder.find_moments(data["levels"], data["average"], duration, count=MAX_CANDIDATES,
-                                       length=max(5.0, min(180.0, length)), threshold_offset_db=max(3.0, min(40.0, threshold)))
-    return {"duration": duration, "moments": [list(moment) for moment in found]}
+    length = max(5.0, min(180.0, length))
+    marked = moment_finder.marked_moments(marks.read(path), data["levels"], data["average"] or 0.0, duration, length)
+    found = moment_finder.find_moments(data["levels"], data["average"], duration, count=MAX_CANDIDATES, length=length,
+                                       threshold_offset_db=max(3.0, min(40.0, threshold))) if data["levels"] else []
+    return {"duration": duration, "moments": [list(moment) for moment in moment_finder.with_marked(marked, found, MAX_CANDIDATES)],
+            "marked": [moment.start for moment in marked], **({} if data["levels"] else {"no_audio": True})}
 
 
 @router.post("/api/video_editor/suggest_chapters")
@@ -77,6 +79,7 @@ def api_video_editor_suggest_chapters(payload: dict):
     levels = data["levels"]
     if not levels:   # בלי שמע - רק לפי הסצנות, על ציר זמן "שטוח"
         levels = [0.0] * int(float((probe_video(path) or {}).get("duration") or 0) * 1000 / highlight_detect.CHUNK_MS)
-    levels, cuts = auto_chapters.kept_timeline(levels, cuts, W._clamped_float(payload.get("trim_start"), 0.0, 1e6) or 0.0,
-                                               W._clamped_float(payload.get("trim_duration"), 0.0, 1e6) or 0.0, removed)
-    return {"chapters": auto_chapters.suggest(levels, cuts, W._clamped_float(payload.get("speed"), 0.1, 20.0) or 1.0)}
+    kept = (W._clamped_float(payload.get("trim_start"), 0.0, 1e6) or 0.0, W._clamped_float(payload.get("trim_duration"), 0.0, 1e6) or 0.0, removed)
+    _, marked = auto_chapters.kept_timeline(levels, marks.read(path), *kept)
+    levels, cuts = auto_chapters.kept_timeline(levels, cuts, *kept)
+    return {"chapters": auto_chapters.suggest(levels, cuts, W._clamped_float(payload.get("speed"), 0.1, 20.0) or 1.0, marked)}

@@ -34,6 +34,7 @@ DEFAULTS: Dict[str, Any] = {
     "replay_max_gb": 8,
     "hotkey_save_replay": "ctrl+alt+s",
     "hotkey_toggle_record": "ctrl+alt+r",
+    "hotkey_mark_moment": "ctrl+alt+m",
 }
 CHOICES = {"engine": ("ffmpeg", "obs"), "source": ("screen", "device"), "codec": ("h264", "hevc", "av1"), "card_prefer": ("resolution", "fps"),
            "console": ("",) + tuple(p.id for p in dv.CONSOLE_PROFILES)}
@@ -265,6 +266,13 @@ class RecorderManager:
     def toggle_record(self) -> Dict[str, Any]:
         return self.stop_record() if self.engine().status().get("recording") else self.start_record()
 
+    def mark_moment(self) -> Dict[str, Any]:
+        """מסמן את הרגע הזה בהקלטה שרצה (מקש קיצור או כפתור)."""
+        engine = self.engine()
+        engine.last_error = None
+        engine.mark()
+        return self.status()
+
     def start_replay(self) -> Dict[str, Any]:
         settings = self.settings()
         engine = self.engine()
@@ -392,7 +400,8 @@ class RecorderManager:
             return run
 
         for key, action in ((settings["hotkey_save_replay"], lambda: self.save_replay()),
-                            (settings["hotkey_toggle_record"], self.toggle_record)):
+                            (settings["hotkey_toggle_record"], self.toggle_record),
+                            (settings["hotkey_mark_moment"], self.mark_moment)):
             if key:
                 try:
                     self._hotkey_handles.append((keyboard, keyboard.add_hotkey(key, safe(action))))
