@@ -312,6 +312,7 @@ function _veRebuildLive() {
   if (opts.chromakey) skipped.push("כרומה-קי");
   if (opts.auto_levels || (Number(opts.eq_gamma) || 1) !== 1) skipped.push("גמא/רמות");
   if ((opts.remove_watermark_region || "").trim()) skipped.push("מחיקת לוגו ישן");
+  if (opts.blur_faces || _veParseRangesText(opts.blur_regions).length) skipped.push("טשטוש פרטיות");
   if (opts.trim_silence || opts.remove_mid_silence) skipped.push("הסרת שקט אוטומטית");
   if (_veAudioFxActive(opts) && _veHasAudioOut(opts)) skipped.push("EQ/קומפרסור/הפחתת רעש בשמע");
   if ((opts._layers || []).some(l => l.type === "video" && l.audio && l.audio !== "mute")) skipped.push("השמע של ה-B-roll");

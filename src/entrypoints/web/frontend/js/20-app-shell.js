@@ -717,6 +717,7 @@ async function runScript() {
     alert('כל הקבצים בתור העיבוד בוטלו - סמן לפחות קובץ אחד, או רענן/סגור את "📋 תור עיבוד".');
     return;
   }
+  if ((state.selectedId || "").endsWith("video_editor.py") && !await vePrivacyGate(runOptions)) return;
   const res = await fetch("/api/run", {
     method: "POST", headers: {"Content-Type": "application/json"},
     // גל 8: פעולות סוף-ריצה/פרסום הן העדפות-ריצה (לא הגדרות פרופיל) - רק בגוף הבקשה

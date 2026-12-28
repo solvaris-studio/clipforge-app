@@ -528,6 +528,7 @@ function _veBuildSummaryChips(o) {
   if ((o.watermark_path || "").trim()) chips.push("🖼️ watermark " + (o.watermark_x !== null && o.watermark_x !== undefined ? "מיקום מותאם" : _veSelectText("veWatermarkPosition")));
   if ((o.remove_watermark_region || "").trim()) chips.push("🧽 מחיקת לוגו (אזור מותאם)");
   else if (o.remove_watermark_position) chips.push("🧽 מחיקת לוגו ישן");
+  if (o.blur_faces || _veParseRangesText(o.blur_regions).length) chips.push("🕶️ טשטוש פרטיות");
   if (o.include_subfolders === false) chips.push("📁 בלי תתי-תיקיות");
   if ((o.pip_path || "").trim()) chips.push("📺 PiP");
   if ((o.text || "").trim()) chips.push(`🔤 "${o.text.trim().slice(0, 18)}"`);

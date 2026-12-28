@@ -1040,6 +1040,7 @@ from entrypoints.web.routes import (  # noqa: E402 - חייב לבוא אחרי 
     workspace as _routes_workspace,
     player as _routes_player,
     pro as _routes_pro,
+    privacy as _routes_privacy,
     editor as _routes_editor,
     clips as _routes_clips,
     dataviz as _routes_dataviz,
@@ -1055,7 +1056,7 @@ from entrypoints.web.routes import (  # noqa: E402 - חייב לבוא אחרי 
     page as _routes_page,
 )
 
-ROUTE_MODULES = (_routes_workspace, _routes_player, _routes_pro, _routes_editor_profiles, _routes_editor, _routes_clips, _routes_dataviz, _routes_dataviz_plus, _routes_runs, _routes_bot, _routes_automation, _routes_system, _routes_devices, _routes_recording, _routes_outputs, _routes_notifications, _routes_page)
+ROUTE_MODULES = (_routes_workspace, _routes_player, _routes_pro, _routes_privacy, _routes_editor_profiles, _routes_editor, _routes_clips, _routes_dataviz, _routes_dataviz_plus, _routes_runs, _routes_bot, _routes_automation, _routes_system, _routes_devices, _routes_recording, _routes_outputs, _routes_notifications, _routes_page)
 for _routes_module in ROUTE_MODULES:
     app.include_router(_routes_module.router)
     # תאימות: פונקציות ה-endpoint נשארות נגישות גם כ-web_app.<שם> (טסטים/קוד ישן)

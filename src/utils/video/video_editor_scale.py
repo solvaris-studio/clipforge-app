@@ -204,6 +204,7 @@ def build_hybrid_gpu_prefix(
     output_height: Optional[int],
     allow_prescale: bool = True,
     available_filters: Optional[Any] = None,
+    source_coordinates: bool = False,
 ) -> Tuple[List[str], bool, bool]:
     """-> (פילטרי CUDA לפני ה-hwdownload, הסיבוב עבר ל-GPU?, ה-deinterlace עבר ל-GPU?).
 
@@ -212,14 +213,16 @@ def build_hybrid_gpu_prefix(
     הקצרה-יחסית נוגעת בפלט) - כך גם קרופ וגם שוליים ב-CPU ממשיכים מאותה נקודה
     והפלט זהה בגיאומטריה. allow_prescale=False כשיש פילטר CPU שעובד בקואורדינטות
     המקור (delogo/ייצוב/כרומה-קי/רקע מטושטש). הקטנה לא נעשית אם הסיבוב או
-    ה-deinterlace נשארו ב-CPU (אחרת הם היו רצים על פריים מוקטן/לא-מסובב)."""
+    ה-deinterlace נשארו ב-CPU (אחרת הם היו רצים על פריים מוקטן/לא-מסובב).
+    28.12.2026: source_coordinates=True - יש פילטר CPU במיקום על פריים המקור (מחיקת לוגו, טשטוש פרטיות, חיתוך שעוקב),
+    אז הסיבוב והמראה נשארים אחריו ב-CPU. קודם הם עברו ל-GPU ורצו לפניו, והאזור נמחק במקום הלא נכון."""
     available = set(available_filters) if available_filters is not None else {"transpose_cuda", "bwdif_cuda", "scale_cuda"}
     gpu: List[str] = []
     deinterlace_on_gpu = bool(deinterlace) and "bwdif_cuda" in available
     if deinterlace_on_gpu:
         gpu.append("bwdif_cuda")
     orientation = list(orientation_filters or [])
-    orientation_on_gpu = bool(orientation) and "transpose_cuda" in available and all(f in CUDA_ORIENTATION_DIRS for f in orientation)
+    orientation_on_gpu = bool(orientation) and "transpose_cuda" in available and not source_coordinates and all(f in CUDA_ORIENTATION_DIRS for f in orientation)
     if orientation_on_gpu:
         dirs = [CUDA_ORIENTATION_DIRS[f] for f in orientation]
         if dirs[:2] == ["hflip", "vflip"]:  # 180° = חצי-סיבוב במעבר אחד

@@ -52,6 +52,7 @@ from utils.media.nvenc_probe import DEFAULT_MAX_TO_TRY as NVENC_PROBE_MAX_TO_TRY
 from utils.media.nvenc_probe import probe_max_concurrent_nvenc_sessions
 from utils.shared.render_lock import render_lock_if_needed
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
+from utils.media.privacy_blur import PrivacyError, parse_regions
 from utils.media.timelapse import compute_speed_factor, find_video_files_by_folder
 from utils.video.video_editor import BATCH_OVERRIDE_ALLOWED_FIELDS as SHARED_BATCH_OVERRIDE_ALLOWED_FIELDS
 from utils.video.video_editor import (
@@ -441,6 +442,13 @@ SMART_CROP_FACE = args.smart_crop_face and SMART_CROP
 if args.smart_crop_face and not SMART_CROP_FACE:
     print("[INFO] --smart-crop-face מתעלם - רלוונטי רק עם --smart-crop פעיל בפועל.")
     sys.stdout.flush()
+
+BLUR_FACES = args.blur_faces
+try:
+    BLUR_REGIONS = parse_regions(args.blur_regions)
+except PrivacyError as e:
+    print(f"[ERROR] {e} - עוצר, כדי שלא ייצא סרטון בלי הטשטוש.")
+    sys.exit(1)
 
 SMART_CROP_FOLLOW = args.smart_crop_follow and SMART_CROP
 if args.smart_crop_follow and not SMART_CROP_FOLLOW:
@@ -1029,6 +1037,35 @@ def resolve_smart_crop_offset(video_path):
 FOLLOW_PREVIEW_MAX_SECONDS = 600.0
 
 
+def resolve_privacy(video_path, start, duration, probe_info, regions, speed=1.0, removed_seconds=0.0):
+    """קטע הגרף של טשטוש הפרטיות ("" כשלא ביקשו). PrivacyError = אסור לייצא את הקליפ."""
+    if not BLUR_FACES and not regions:
+        return ""
+    from utils.media import privacy_blur
+    folder = tempfile.mkdtemp(prefix="ve_privacy_")
+    atexit.register(shutil.rmtree, folder, True)
+    window = None
+    if PREVIEW_FRAME_SECONDS is not None:          # תצוגה מקדימה לא מחכה לזיהוי בכל הסרטון, רק סביב הפריים שלה
+        begin = min(PREVIEW_FRAME_SECONDS * speed, max(0.0, duration - 1.0))
+        window = (max(0.0, start + begin - 1.5), min(duration, PREVIEW_CLIP_SECONDS * speed + removed_seconds + 3.0))
+    chain, faces = privacy_blur.prepare(
+        video_path, start, duration, probe_info.get("width") or 0, probe_info.get("height") or 0, FFMPEG_EXE, folder,
+        faces=BLUR_FACES, regions=regions, style=args.blur_style, high_bit_depth=is_high_bit_depth(probe_info.get("pix_fmt")), face_window=window)
+    name = os.path.basename(video_path)
+    if BLUR_FACES:
+        print(f"[INFO] {name}: טשטוש פרטיות - {faces} רצפים של פנים, {len(regions)} אזורים. הזיהוי יכול לפספס, כדאי לבדוק את הפלט.")
+    else:
+        print(f"[INFO] {name}: טשטוש פרטיות - {len(regions)} אזורים.")
+    sys.stdout.flush()
+    return chain
+
+
+def _privacy_key(overrides=None):
+    """מה מוסתר בקליפ, לחתימת הדילוג החכם: פלט ישן בלי הטשטוש לא נחשב "כבר קיים"."""
+    regions = (overrides or {}).get("blur_regions", BLUR_REGIONS)
+    return {"privacy": [BLUR_FACES, args.blur_style, regions]} if BLUR_FACES or regions else {}
+
+
 def resolve_follow_crop(video_path, start, duration, probe_info, edited_path=None):
     """מסלול החיתוך של הקטע בזמן המקור (utils/media/follow_crop.py), או None. מסלול שהמשתמש תיקן לקליפ הזה גובר על הניתוח."""
     from utils.media import follow_crop
@@ -1176,7 +1213,7 @@ def maybe_notify_per_file(filename, success, detail=""):
         print(f"  ⚠️ שליחת התראה פר-קובץ נכשלה (לא עוצר את הפייפליין): {e}")
 
 
-def _compute_current_signature(video_path):
+def _compute_current_signature(video_path, overrides=None):
     """חתימת "smart re-encode skip" (item) - כוללת *רק* את זהות קובץ המקור
     עצמו (mtime+size מהדיסק), לא אף הגדרה של הריצה הנוכחית (watermark/קידוד/
     חיתוך/וכו'). שינוי הגדרות בין ריצה לריצה כבר לא גורם רינדור-מחדש של קובץ
@@ -1199,7 +1236,7 @@ def _compute_current_signature(video_path):
         source_fingerprint = f"{stat.st_mtime_ns}:{stat.st_size}"
     except OSError:
         return None
-    return compute_render_signature(source_fingerprint, {})
+    return compute_render_signature(source_fingerprint, _privacy_key(overrides))
 
 
 # יעדים זהים (הרצה מקצה לקצה, 16.10): Shorts, TikTok ו-Reels הם ריצות נפרדות עם אותן הגדרות בדיוק - רק תת-תיקיית הפלט
@@ -1296,7 +1333,7 @@ def _reuse_identical_target_render(output_path, output_dir, variant, key):
     return None
 
 
-def _check_smart_skip_signature(sig_path, filename, video_path, no_sig_message):
+def _check_smart_skip_signature(sig_path, filename, video_path, no_sig_message, overrides=None):
     """item: smart re-encode skip - הלוגיקה המשותפת של "יש sig_path מתאים
     לבדוק, מה עושים" (process_video קורא לזה משני מקומות - מסלול רגיל דרך
     output_path, ומסלול --number-videos דרך זהות יציבה, ראו שם). no_sig_message
@@ -1308,7 +1345,7 @@ def _check_smart_skip_signature(sig_path, filename, video_path, no_sig_message):
         print(no_sig_message)
         sys.stdout.flush()
         return False
-    current_signature = _compute_current_signature(video_path)
+    current_signature = _compute_current_signature(video_path, overrides)
     stored_signature = None
     if current_signature is not None:
         try:
@@ -1323,7 +1360,7 @@ def _check_smart_skip_signature(sig_path, filename, video_path, no_sig_message):
     if current_signature is None:
         print(f"[INFO] {filename}: לא הצלחתי לקרוא את קובץ המקור כדי לחשב חתימה - מריץ רינדור מלא (לא לוקח סיכון של דילוג שגוי).")
     else:
-        print(f"[INFO] {filename}: קובץ המקור השתנה מאז הרינדור האחרון (mtime/גודל שונים מהחתימה השמורה) - לא מדלג, מריץ רינדור מלא.")
+        print(f"[INFO] {filename}: קובץ המקור או טשטוש הפרטיות השתנו מאז הרינדור האחרון (שונים מהחתימה השמורה) - לא מדלג, מריץ רינדור מלא.")
     sys.stdout.flush()
     return False
 
@@ -1467,7 +1504,7 @@ def persist_final_counter_value():
 # בגלובלים המשותפים. המעבר נבדק מול "פקודות זהב" (tests/studio/test_video_editor_golden.py): פקודות ffmpeg זהות
 # בייט-בבייט ל-48 צירופי דגלים, מה שמבטיח סרטונים זהים - בלי לרנדר.
 RENDER_CONFIG_NAMES = (
-    "AUDIO_FX_FILTERS", "AUDIO_TRACK", "MIC_TRACK", "MIC_GAIN", "MIC_DENOISE", "DUCK_GAME", "AUTO_LEVELS", "BLUR_BACKGROUND", "CAPTIONS", "CAPTION_COLOR",
+    "AUDIO_FX_FILTERS", "AUDIO_TRACK", "MIC_TRACK", "MIC_GAIN", "MIC_DENOISE", "DUCK_GAME", "AUTO_LEVELS", "BLUR_BACKGROUND", "BLUR_REGIONS", "CAPTIONS", "CAPTION_COLOR",
     "CAPTION_FONT", "CAPTION_FONT_SIZE", "CAPTION_MAX_CHARS", "CAPTION_POSITION", "CHROMAKEY", "CHROMAKEY_BG_COLOR", "CHROMAKEY_BLEND",
     "CHROMAKEY_COLOR", "CHROMAKEY_SIMILARITY", "CODEC", "CODEC_QUALITY", "ENCODER_BACKEND", "CONTAINER", "DEINTERLACE", "DENOISE",
     "DENOISE_FILTER_OVERRIDE", "EFFECTIVE_OUTPUT_TEMPLATE", "EFFORT", "EQ_FILTER", "FADE_IN_SECONDS",
@@ -1571,6 +1608,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         if not cfg.FORCE and _check_smart_skip_signature(
             sig_path, filename, video_path,
             no_sig_message=f"[INFO] {filename}: אין חתימה שמורה מריצה קודמת (item: מספור סרטונים) - מריץ רינדור מלא.",
+            overrides=overrides,
         ):
             _bump(results, "skipped")
             _manifest_record(filename, "skipped", reason="כבר קיים פלט מריצה קודמת (--force כדי לרנדר מחדש)")
@@ -1621,6 +1659,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
     elif _check_smart_skip_signature(
         sig_path, filename, video_path,
         no_sig_message=f"[INFO] {filename}: יש פלט קודם אבל בלי קובץ .sig.json שלו (item: smart re-encode skip) - אי אפשר להשוות, מריץ רינדור מלא.",
+        overrides=overrides,
     ):
         _bump(results, "skipped")
         _manifest_record(filename, "skipped", reason="כבר קיים פלט מריצה קודמת (--force כדי לרנדר מחדש)", output=output_path)
@@ -1639,7 +1678,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
     if reused_from:
         print(f"[APPROVED] נוצר: {os.path.basename(output_path)} - מקושר מ-{os.path.basename(os.path.dirname(reused_from))}/ (אותן הגדרות בדיוק, בלי רינדור נוסף)")
         _bump(results, "files_created")
-        current_signature = _compute_current_signature(video_path)
+        current_signature = _compute_current_signature(video_path, overrides)
         if current_signature is not None:
             try:
                 os.makedirs(os.path.dirname(sig_path), exist_ok=True)
@@ -1791,6 +1830,17 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         sys.stdout.flush()
 
     crop_variant = (cfg.FIT == "crop") or (cfg.FIT == "auto" and variant["orientation"] in ("vertical", "square"))
+    try:
+        privacy_filter = resolve_privacy(video_path, trim_start_seconds, duration, probe_info, overrides.get("blur_regions", cfg.BLUR_REGIONS),
+                                         speed=speed_factor or 1.0, removed_seconds=removed_silence_seconds)
+    except PrivacyError as e:
+        print(f"[ERROR] {filename}: {e}. הקליפ לא יוצא, כדי שלא ייצא בלי הטשטוש.")
+        sys.stdout.flush()
+        if preview_mode:
+            raise SystemExit(1) from e
+        _bump(results, "errors")
+        _file_failed(filename, f"טשטוש הפרטיות נכשל: {e}")
+        return
     follow_filter = ""
     if crop_variant and not cfg.BLUR_BACKGROUND and cfg.ROTATE in (0, 180):
         from utils.media import follow_crop
@@ -1818,7 +1868,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         bool(cfg.ORIENTATION_FILTERS) or cfg.DEINTERLACE or bool(cfg.EQ_FILTER) or bool(cfg.TEXT_FILE_PATH)
         or cfg.FADE_IN_SECONDS > 0 or cfg.FADE_OUT_SECONDS > 0 or bool(cfg.LAYERS) or cfg.PROGRESS_BAR is not None
         or cfg.FRAME_BORDER is not None or bool(cfg.VIGNETTE_FILTER) or cfg.KEN_BURNS > 0 or cfg.WATERMARK_MOVE_SECONDS > 0
-        or bool(follow_filter)
+        or bool(follow_filter) or bool(privacy_filter)
     )
     if (custom_geometry or cpu_only_filters) and use_hwaccel_for_file:
         use_hwaccel_for_file = False
@@ -1938,8 +1988,8 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
     if use_hwaccel_decode_for_file and cfg.GPU_HYBRID and not preview_mode:
         gpu_prefix, orientation_on_gpu, deinterlace_on_gpu = build_hybrid_gpu_prefix(
             cfg.ORIENTATION_FILTERS, cfg.DEINTERLACE, source_width, source_height, output_width, output_height,
-            allow_prescale=bool(scale_chain) and not (removal_region or stabilize_transform_path or cfg.CHROMAKEY or cfg.BLUR_BACKGROUND),
-            available_filters=available_cuda_filters(),
+            allow_prescale=bool(scale_chain) and not (removal_region or stabilize_transform_path or cfg.CHROMAKEY or cfg.BLUR_BACKGROUND or privacy_filter),
+            available_filters=available_cuda_filters(), source_coordinates=bool(removal_region or privacy_filter or follow_filter),
         )
         if gpu_prefix:
             print(f"[INFO] {filename}: GPU היברידי - {', '.join(f.split('=')[0] for f in gpu_prefix)} על ה-GPU לפני הסינון ב-CPU.")
@@ -1971,7 +2021,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         progress_bar=cfg.PROGRESS_BAR, frame_border=cfg.FRAME_BORDER, frame_radius=cfg.FRAME_RADIUS,
         vignette_filter=cfg.VIGNETTE_FILTER, ken_burns_filter=ken_burns_filter,
         watermark_cycle_positions=watermark_cycle_positions, watermark_cycle_seconds=cfg.WATERMARK_MOVE_SECONDS,
-        pip_audio_input_index=pip_audio_input_index, pip_duck=cfg.PIP_DUCK, follow_crop=follow_filter,
+        pip_audio_input_index=pip_audio_input_index, pip_duck=cfg.PIP_DUCK, follow_crop=follow_filter, privacy=privacy_filter,
     )
 
     total_frames = max(1, int(output_seconds * output_fps_value))
@@ -2173,7 +2223,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         _remember_render_key(output_path, render_key)
         if numbering_active:
             _mark_number_used_successfully(reserved_number)
-        current_signature = _compute_current_signature(video_path)
+        current_signature = _compute_current_signature(video_path, overrides)
         if current_signature is not None:
             try:
                 os.makedirs(os.path.dirname(sig_path), exist_ok=True)
@@ -2297,6 +2347,9 @@ def run_concat_mode():
     רלוונטיים כאן (ראו --concat-files's help), רק scale למידות-פלט משותפות
     (VERTICAL קובע), קידוד (CODEC/CONTAINER), ואם KEEP_AUDIO - כל עוד לכל
     הקטעים באמת יש אודיו (אחרת נופל בחזרה בלי אודיו במקום להיכשל)."""
+    if BLUR_FACES or BLUR_REGIONS:
+        print("[ERROR] טשטוש פרטיות לא פועל במצב איחוד קטעים. מייצאים קודם את הקטעים עם הטשטוש, ואז מאחדים את התוצרים.")
+        raise SystemExit(1)
     started_at_iso = time.strftime("%Y-%m-%dT%H:%M:%S")
     resolved_paths = []
     for name_or_path in CONCAT_FILES:

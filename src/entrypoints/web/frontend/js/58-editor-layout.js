@@ -323,6 +323,7 @@ const VE_LAYER_CARDS = {
   progress: {active: () => _veIsChecked("veProgressBar"), focus: "veProgressBarColor", fields: ["veProgressBar", "veProgressBarColor", "veProgressBarPosition", "veProgressBarHeight"], onAdd: {veProgressBar: true}},
   frame: {active: () => (parseInt(_veValue("veFrameThickness"), 10) || 0) > 0, focus: "veFrameThickness", fields: ["veFrameThickness", "veFrameColor", "veFrameRadius"], onAdd: {veFrameThickness: "8"}},
   removal: {active: () => _veHasText("veRemoveWatermarkRegion") || _veHasText("veRemoveWatermarkPosition"), focus: "veRemovalCorner", fields: ["veRemoveWatermarkRegion", "veRemoveWatermarkPosition", "veRemoveWatermarkWidthFraction", "veRemoveWatermarkHeightFraction"]},
+  privacy: {active: () => _veIsChecked("veBlurFaces") || _veHasText("veBlurRegions"), focus: "vePrivacyOpen", fields: ["veBlurFaces", "veBlurRegions", "veBlurStyle"]},
 };
 const _veCardsOpened = new Set();
 
@@ -331,6 +332,8 @@ function _veSyncLayerCards() {
     const el = document.querySelector(`.ve-layer-card[data-card="${kind}"]`);
     if (el) el.hidden = !(card.active() || _veCardsOpened.has(kind));
   }
+  const hidden = _veParseRangesText(_veValue("veBlurRegions")).length;
+  _veEl("veBlurRegionsText").textContent = hidden ? `${hidden} אזורים מוסתרים` : "";
 }
 
 function addVeLayerCard(kind) {

@@ -509,4 +509,9 @@ def build_parser():
         help="item: בחירת אזור מחיקת-watermark בגרירת מלבן - \"x,y,w,h\" כשברים (0-1) של פריים המקור. גובר על "
              "--remove_watermark_position/fractions ומפעיל מחיקה גם בלעדיהם."
     )
+    # 28.12.2026: טשטוש פרטיות (utils/media/privacy_blur.py). קליפ שהטשטוש שלו נכשל לא מיוצא.
+    parser.add_argument("--blur-faces", action="store_true", help="מטשטש כל פנים שזוהו, לאורך כל הסרטון. הזיהוי יכול לפספס - בודקים לפני פרסום.")
+    parser.add_argument("--blur-regions", type=str, default="",
+                        help='אזורים שמוסתרים (צ\'אט, שמות): JSON של [{"x","y","w","h","start","end"}] - שברים (0-1) של פריים המקור, start/end בשניות ולא חובה.')
+    parser.add_argument("--blur-style", choices=["blur", "solid"], default="blur", help="blur = טשטוש חזק, solid = מלבן שחור.")
     return parser

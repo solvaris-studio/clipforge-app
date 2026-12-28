@@ -134,6 +134,7 @@ const VE_CLIP_GROUPS = {
   logo_scale: {label: "גודל הלוגו", fields: {watermark_scale: "veWatermarkScale"}},
   logo_opacity: {label: "שקיפות הלוגו", fields: {watermark_opacity: "veWatermarkOpacity"}},
   crop_path: {label: "מסלול החיתוך", fields: {crop_path: "veCropPath"}},   // 28.12.2026: רק לקליפ אחד (setVeClipCropPath)
+  blur_regions: {label: "אזורי טשטוש", fields: {blur_regions: "veBlurRegions"}},
 };
 const VE_CLIP_TIME_FIELDS = VE_CLIP_GROUPS.time.fields;
 const VE_CLIP_FIELD_GROUP = {};  // מזהה שדה -> קבוצה
@@ -236,6 +237,7 @@ function _veCompactClipEdits() {
       }
     }
     if (_veClipHasGroup(edit, "crop_path")) compact.crop_path = _veParseRangesText(edit.crop_path);
+    if (_veClipHasGroup(edit, "blur_regions")) compact.blur_regions = _veParseRangesText(edit.blur_regions);   // [] = בלי אזורים בקליפ הזה
     if (_veClipHasGroup(edit, "logo_scale")) compact.watermark_scale = (parseFloat(edit.watermark_scale) || 15) / 100;
     if (_veClipHasGroup(edit, "logo_opacity") && !("watermark_opacity" in compact)) {
       const opacity = parseFloat(edit.watermark_opacity);
@@ -335,6 +337,20 @@ function openVeCropPath() {
   const file = _veClipScopeFile || _veEl("vePreviewFile").value;
   if (!file) { uiToast("בחר קודם תיקייה וקובץ בתצוגה המקדימה", "warn"); return; }
   uiLoadLazy("crop_path").then(() => showCropPath(file)).catch((e) => uiToast(e.message, "warn"));
+}
+
+// 28.12.2026: טשטוש פרטיות (46-privacy.js)
+function openVePrivacy(file) {
+  file = file || _veClipScopeFile || _veEl("vePreviewFile").value;
+  if (!file) { uiToast("בחר קודם תיקייה וקובץ בתצוגה המקדימה", "warn"); return; }
+  uiLoadLazy("privacy").then(() => showPrivacyDialog(file)).catch((e) => uiToast(e.message, "warn"));
+}
+
+// false = לא להריץ (privacyRunCheck ב-46 שואל כשיש קליפים שהפנים בהם לא נבדקו)
+async function vePrivacyGate(options) {
+  if (!options.blur_faces || options.validate_only) return true;
+  await uiLoadLazy("privacy");
+  return privacyRunCheck(options);
 }
 
 function setVeClipCropPath(file, keys) {

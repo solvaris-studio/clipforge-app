@@ -107,6 +107,37 @@
     </div>
   </div>
   <!-- /lazy-html:crop_path -->
+  <!-- lazy-html:privacy -->
+  <div class="modal-bg" id="privacyModalBg">
+    <div class="modal crop-path-modal" aria-labelledby="privacyTitle">
+      <h3 id="privacyTitle">🕶️ טשטוש פרטיות</h3>
+      <div class="hint"><span id="privacyName" dir="ltr"></span></div>
+      <div id="privacyStatus" class="hint" role="status"></div>
+      <div class="crop-path-stage" dir="ltr">
+        <video id="privacyVideo" muted playsinline preload="auto" aria-label="הקליפ"></video>
+        <div id="privacyBoxes" class="privacy-boxes"></div>
+      </div>
+      <div class="crop-path-track" dir="ltr"><input type="range" id="privacySeek" min="0" max="0" step="0.01" value="0" aria-label="זמן בקליפ"></div>
+      <div class="ve-row u-wrap">
+        <button type="button" id="privacyPlay">▶️ נגן / עצור</button>
+        <span id="privacyTime" class="ve-field-msg" dir="ltr"></span>
+        <input type="text" id="privacyWords" placeholder="שם משתמש, שם אמיתי..." aria-label="מילים להסתרה, מופרדות בפסיק">
+        <button type="button" id="privacyFind" title="מחפש את המילים על המסך (צריך Tesseract) ומוסיף אזור לכל מקום שנמצא">🔎 מצא על המסך</button>
+      </div>
+      <div id="privacyList"></div>
+      <div class="ve-row u-wrap">
+        <select id="privacySets" aria-label="ערכות אזורים שמורות"></select>
+        <button type="button" id="privacySetSave" title="שומר את האזורים האלה בשם, למשל לכל משחק">💾 שמור כערכה</button>
+        <button type="button" id="privacySetDelete" disabled>🗑️ מחק ערכה</button>
+      </div>
+      <div class="hint" id="privacyScope"></div>
+      <div class="actions">
+        <button type="button" id="privacyClose">ביטול</button>
+        <button type="button" class="btn-run" id="privacySave">✅ בדקתי, שמור</button>
+      </div>
+    </div>
+  </div>
+  <!-- /lazy-html:privacy -->
   <div class="modal-bg modal-top" id="modalBg">
     <div class="modal">
       <div class="path" id="modalPath"></div>

@@ -374,6 +374,11 @@ def _ve_args_watermark(payload, args, batch_overrides_path=None, layers_path=Non
             pass
 
 
+def _clip_regions(payload):
+    edits = payload.get("clip_edits")
+    return any(isinstance(edit, dict) and edit.get("blur_regions") for edit in (edits.values() if isinstance(edits, dict) else []))
+
+
 def _ve_args_remove_watermark_and_pip(payload, args, batch_overrides_path=None, layers_path=None):
     remove_watermark_position = str(payload.get("remove_watermark_position", "")).strip()
     if remove_watermark_position in WATERMARK_POSITIONS:
@@ -387,6 +392,16 @@ def _ve_args_remove_watermark_and_pip(payload, args, batch_overrides_path=None, 
             fraction = _clamped_float(payload.get(key), 0.01, 1.0)
             if fraction is not None and abs(fraction - default) >= 0.0001:
                 args += [flag, _fmt_num(fraction)]
+    # 28.12.2026: טשטוש פרטיות. טקסט אזורים שלא נקרא עובר לסקריפט כמו שהוא - הוא עוצר עם שגיאה ולא מייצא בלי הטשטוש
+    regions = payload.get("blur_regions") or ""
+    regions = (regions if isinstance(regions, str) else json.dumps(regions)).strip()
+    has_regions = regions not in ("", "[]")
+    if payload.get("blur_faces"):
+        args += ["--blur-faces"]
+    if has_regions:
+        args += ["--blur-regions", regions]
+    if payload.get("blur_style") == "solid" and (payload.get("blur_faces") or has_regions or _clip_regions(payload)):
+        args += ["--blur-style", "solid"]
     pip_path = str(payload.get("pip_path", "")).strip()
     if pip_path:
         args += ["--pip", pip_path, "--pip-position", payload.get("pip_position", "bottom-right")]

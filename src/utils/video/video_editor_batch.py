@@ -8,6 +8,7 @@ import os
 import re
 
 from utils.media.follow_crop import clean_path
+from utils.media.privacy_blur import clean_regions
 from utils.video.video_editor_naming import WATERMARK_POSITIONS
 
 
@@ -45,7 +46,9 @@ BATCH_OVERRIDE_ALLOWED_FIELDS = ("watermark_path", "watermark_position", "waterm
                                  # גל 30: מיקום לוגו שנגרר בנגן לקליפ אחד (מרכז, שבר 0-1 מהפלט)
                                  "watermark_x", "watermark_y",
                                  # 28.12.2026: מסלול חיתוך לאורך שהמשתמש תיקן, [[שניות בזמן המקור, מרכז x], ...]
-                                 "crop_path")
+                                 "crop_path",
+                                 # 28.12.2026: אזורי טשטוש של הקליפ. [] = בקליפ הזה אין אזורים, גם אם לכל הקבצים יש
+                                 "blur_regions")
 
 
 def sanitize_batch_overrides(raw: Any) -> Dict[str, Dict[str, Any]]:
@@ -91,6 +94,9 @@ def sanitize_batch_overrides(raw: Any) -> Dict[str, Dict[str, Any]]:
                                 ranges.append([start, end])
                     if ranges:
                         clean[field] = ranges
+                elif field == "blur_regions":
+                    if isinstance(value, list):
+                        clean[field] = clean_regions(value)
                 elif field == "crop_path":
                     keys = clean_path(value)
                     if keys:

@@ -69,6 +69,7 @@ PROFILE_FIELDS = (
     "concat_mode", "concat_transition", "concat_transition_duration", "concat_output_name",
     # גל 4: תצוגה מקדימה ומשוב
     "silence_threshold_db", "silence_min_duration", "remove_watermark_region",
+    "blur_faces", "blur_regions", "blur_style",
     # גל 5: תור העיבוד
     "include_subfolders", "queue_files",
     # גל 7א: עריכה ותוכן

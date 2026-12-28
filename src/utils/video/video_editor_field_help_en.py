@@ -168,6 +168,9 @@ FIELD_HELP_EN: Dict[str, Tuple[str, str]] = {
     "export_audio": ("Audio-only export", "Also saves the output's soundtrack as MP3/M4A/WAV."),
     "targets": ("Targets", "Where the videos go (Shorts/TikTok/YouTube/Discord...) - each target sets format, quality and safe zones, with its own output folder."),
     "brand_kit": ("Brand kit", "Shared logo, caption style, colors and intro/outro - linked, so updating the kit updates every recipe using it."),
+    "blur_faces": ("Blur faces", "Finds faces and hides them through the whole video. It can miss some (profile, mask, small faces), so check with \"Mark and check\" before exporting."),
+    "blur_regions": ("Blur areas", "Rectangles hidden in the video, such as chat or player names. Each area can have a start and an end time."),
+    "blur_style": ("How to hide", "A strong blur that destroys the details, or a black box."),
     "remove_watermark_region": ("Custom removal area", "An exact rectangle (dragged on the frame) whose old logo is removed."),
 }
 

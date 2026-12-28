@@ -1965,6 +1965,7 @@ function veConfirm(message, options) {
     okBtn.style.background = opts.danger ? "var(--fail)" : "";
     okBtn.style.color = opts.danger ? "#fff" : "";
     const cancelBtn = document.getElementById("veConfirmCancelBtn");
+    cancelBtn.textContent = opts.cancelLabel || "ביטול";
     const restore = uiOverModal(bg);
     const finish = (value) => {
       bg.classList.remove("show");

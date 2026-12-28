@@ -142,6 +142,7 @@ def build_edit_filter_complex(
     audio_fx_filters: Optional[List[str]] = None,
     broll_audio_sources: Optional[List[Dict[str, Any]]] = None,
     follow_crop: str = "",
+    privacy: str = "",
 ) -> Tuple[str, List[str]]:
     """בונה filter_complex יחיד לכל שילוב אפשרי של הפעולות (מהירות/watermark/סקייל) -
     מקביל ל-utils/media/timelapse.py.build_filter_complex, עם ענף watermark אופציונלי
@@ -329,6 +330,11 @@ def build_edit_filter_complex(
         video_chain_parts += [*(gpu_prefix or []), "hwdownload", "format=nv12"]
     if deinterlace and not use_hwaccel:
         video_chain_parts.append("bwdif")  # item 89: deinterlace - לפני כל ניתוח/סינון
+    if privacy:
+        # 28.12.2026: טשטוש פרטיות - על פריים המקור ובזמן המקור, לפני כל מה שמזיז, מסובב או מאיץ
+        if use_hwaccel:
+            raise ValueError("טשטוש פרטיות רץ רק בלי נתיב ה-CUDA המלא")
+        video_chain_parts.append(privacy)
     if stabilize_transform_path and not use_hwaccel:
         video_chain_parts.append(get_vidstabtransform_filter(stabilize_transform_path))
     if tonemap_to_sdr and not use_hwaccel:

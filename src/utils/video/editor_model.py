@@ -49,7 +49,8 @@ for _area, _fields in {
                "watermark_position_vertical", "watermark_move_seconds", "pip_path", "pip_position", "pip_scale", "pip_opacity",
                "pip_x", "pip_y", "layers", "text", "text_position", "text_font", "text_font_size", "text_color", "timestamp_overlay",
                "progress_bar", "progress_bar_color", "progress_bar_position", "progress_bar_height", "frame_thickness", "frame_color",
-               "frame_radius", "remove_watermark_position", "remove_watermark_width_fraction", "remove_watermark_height_fraction", "remove_watermark_region"),
+               "frame_radius", "remove_watermark_position", "remove_watermark_width_fraction", "remove_watermark_height_fraction", "remove_watermark_region",
+               "blur_faces", "blur_regions", "blur_style"),
     "sound": ("keep_audio", "replace_audio_path", "audio_track", "mic_track", "mic_gain", "mic_denoise", "duck_game", "loudnorm", "loudnorm_target", "noise_gate", "pip_audio", "pip_duck",
               "captions", "captions_translate", "captions_language", "captions_model", "caption_style", "caption_font", "caption_font_size",
               "caption_color", "caption_position", "caption_max_chars", "captions_export", "captions_no_burn",
@@ -95,6 +96,7 @@ SECTIONS: Dict[str, Tuple[Tuple[str, str, bool, Tuple[str, ...]], ...]] = {
         ("frame", "🖼️ מסגרת", True, ("frame_thickness", "frame_color", "frame_radius")),
         ("removal", "🧽 מחיקת לוגו ישן", True, ("remove_watermark_region", "remove_watermark_position",
                                                   "remove_watermark_width_fraction", "remove_watermark_height_fraction")),
+        ("privacy", "🕶️ טשטוש פרטיות", True, ("blur_faces", "blur_regions", "blur_style")),
     ),
     "sound": (
         ("audio-fx", "🎚️ עיבוד שמע", False,
@@ -277,6 +279,8 @@ def compile_clip_edit(edit: Any) -> Dict[str, Any]:
     for key in CLIP_KEPT_FIELDS:
         if edit.get(key) not in (None, "", []):
             out[key] = edit[key]
+    if isinstance(edit.get("blur_regions"), list):                 # גם []: בקליפ הזה אין אזורים מוסתרים
+        out["blur_regions"] = edit["blur_regions"]
     layers = edit.get("layers")
     if isinstance(layers, list) and layers:
         out["layers"] = layers[:20]

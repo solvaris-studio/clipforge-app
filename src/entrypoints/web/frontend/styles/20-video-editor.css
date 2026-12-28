@@ -474,3 +474,12 @@
   .crop-path-track svg { display: block; width: 100%; height: 36px; background: var(--color-sunken); border-radius: var(--r-sm); }
   .crop-path-track polyline { fill: none; stroke: var(--color-accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .crop-path-track input { width: 100%; }
+  .privacy-boxes { position: absolute; inset: 0; cursor: crosshair; touch-action: none; overflow: hidden; }
+  .privacy-boxes div { position: absolute; pointer-events: none; background: var(--media-scrim); }
+  .privacy-region { box-shadow: inset 0 0 0 2px var(--color-accent); }
+  .privacy-region.selected { outline: 2px solid var(--media-text); }
+  .privacy-face { border-radius: 50%; box-shadow: inset 0 0 0 2px var(--color-warning); }
+  .privacy-row.selected { background: var(--color-sunken); border-radius: var(--r-sm); }
+  #privacyList { max-height: 22vh; overflow: auto; }
+  .privacy-time { width: 80px; }
+  #privacyModalBg .ve-row { gap: var(--sp-2); margin-top: var(--sp-2); }

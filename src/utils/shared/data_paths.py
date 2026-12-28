@@ -51,6 +51,7 @@ EDITOR_COUNTER = "video_editor_counter.txt"
 EDITOR_RUNS = "video_editor_runs.json"        # ליד הפרופילים (web_app._editor_runs_path)
 EDITOR_PROJECTS = "editor_projects"           # utils/video/editor_projects.py, ליד הפרופילים
 EDITOR_ASSETS = "editor_assets"
+PRIVACY_SETS = "privacy_sets.json"           # routes/privacy.py: אזורי טשטוש שמורים, ליד הפרופילים
 # --- עורך הגרפים (שמות יחסיים ל-data_dir שהוא מקבל) ---
 DATAVIZ_EPISODES = "dataviz_episodes"
 DATAVIZ_OVERRIDES = "dataviz_overrides"
@@ -89,7 +90,7 @@ FOLDERS = {
     **dict.fromkeys((WEB_TOKEN, TLS_CERT, TLS_KEY, PAIRED_DEVICES, CREDENTIAL_ROTATION), "security"),
     **dict.fromkeys((BOT_DB, SCHEDULER_STATE, WAKE_TIMER, BACKUP_STATE, ROCKET_COUNTER), "bot"),
     **dict.fromkeys((EDITOR_PROFILES, EDITOR_PROFILE_META, EDITOR_PROFILE_HISTORY, EDITOR_COUNTER, EDITOR_RUNS, EDITOR_PROJECTS,
-                     EDITOR_ASSETS), "studio"),
+                     EDITOR_ASSETS, PRIVACY_SETS), "studio"),
     **dict.fromkeys((DATAVIZ_EPISODES, DATAVIZ_OVERRIDES, DATAVIZ_HIDDEN, DATAVIZ_TAGS, DATAVIZ_HISTORY, DATAVIZ_SMART, DATAVIZ_TRASH,
                      DATAVIZ_VARIANTS, DATAVIZ_CACHE, DATAVIZ_MAPS, DATAVIZ_KITS, DATAVIZ_QUEUE, DATAVIZ_RENDER_STATS,
                      DATAVIZ_TEMPLATES, DATAVIZ_FLAGS), "dataviz"),
@@ -105,7 +106,7 @@ BACKUP_SKIP_DIRS = frozenset(name.rsplit("/", 1)[-1] for name in (BACKUPS, LOGS)
 BACKUP_SKIP_FILES = frozenset(name.rsplit("/", 1)[-1] for name in (BOT_DB, RENDER_LOCK))
 # קובצי ה-JSON שהאבחון בודק, איפה שהם נמצאים (בנוסף לכל *.json בשורש data/)
 CHECKED_JSON = (CONFIG, ROCKET_SETTINGS, EXPORT_SETTINGS, ENCODER_SETTINGS, RECORDING_SETTINGS, REMOTE_ACCESS, SCHEDULED_TASKS, PAIRED_DEVICES, SCHEDULER_STATE,
-                EDITOR_PROFILES, EDITOR_PROFILE_META, EDITOR_PROFILE_HISTORY, DATAVIZ_HIDDEN, DATAVIZ_TAGS, DATAVIZ_KITS)
+                EDITOR_PROFILES, EDITOR_PROFILE_META, EDITOR_PROFILE_HISTORY, PRIVACY_SETS, DATAVIZ_HIDDEN, DATAVIZ_TAGS, DATAVIZ_KITS)
 
 
 def folder_of(name: str) -> Optional[str]:
