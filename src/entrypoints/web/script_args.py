@@ -773,6 +773,10 @@ def _args_long_to_shorts(payload, batch_overrides_path=None, layers_path=None):
             args.append(flag)
     if payload.get("ls_follow"):
         args.append("--follow-action")
+    if payload.get("ls_moments"):   # 28.12.2026: הרגעים שנבחרו במסך הבחירה (גם אם אף אחד מהם לא תקין - לא לרנדר אחרים במקומם)
+        from utils.media.moment_finder import parse_picks
+        picks = {name: [list(moment) for moment in items] for name, items in parse_picks(payload["ls_moments"]).items()}
+        args += ["--moments", json.dumps(picks, ensure_ascii=False)]
     return args
 
 

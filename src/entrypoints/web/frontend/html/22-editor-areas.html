@@ -800,6 +800,7 @@
                     <div class="ve-row u-items-start">
                       <label title="שורה לכל פרק: &quot;0:00 פתיחה&quot;, &quot;1:30 קרב בוס&quot;.">📑 פרקים:</label>
                       <textarea id="veChapters" rows="3" class="u-grow u-fs-sm" placeholder="0:00 פתיחה&#10;1:30 קרב בוס"></textarea>
+                      <button type="button" id="veChaptersSuggest" title="לפי קטעים שקטים, חילופי סצנה ורגעים חזקים בקובץ שבתצוגה המקדימה" onclick="uiLoadLazy('moments').then(() => suggestVeChapters()).catch(e => uiToast(e.message, 'warn'))">✨ הצע פרקים</button>
                     </div>
                   </div>
                 </div>

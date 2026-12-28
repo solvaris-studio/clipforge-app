@@ -6,7 +6,10 @@
 # 17.11.2026 (2.0.1): בהקלטה רועשת (ממוצע מעל -18dBFS) שום נתח לא יכול לעבור "ממוצע + 18dB", ולא נמצא אף רגע. כשהסף לא
 # מניב כלום - כל נתח שעובר את חצי הדרך (ב-dB) מהחציון לשיא החזק ביותר, בתנאי שהשיא בולט 6dB מעל החציון (קובץ שטוח נשאר
 # בלי רגעים). בשוויון - המוקדם קודם.
-from typing import List, NamedTuple, Sequence
+import json
+import math
+import os
+from typing import Any, Dict, List, NamedTuple, Sequence
 
 from utils.video.highlight_detect import CHUNK_MS, DEFAULT_THRESHOLD_OFFSET_DB
 
@@ -51,3 +54,30 @@ def find_moments(chunk_dbfs: Sequence[float], average_dbfs: float, duration: flo
         if len(chosen) == count:
             break
     return sorted(chosen, key=lambda m: m.start)
+
+
+MAX_PICKS = 200
+
+
+def parse_picks(value: Any) -> Dict[str, List[Moment]]:
+    """הרגעים שהמשתמש בחר לפני הרינדור: {"שם קובץ": [[התחלה, סוף, שיא, ציון], ...]} (או JSON שלו) -> Moment לכל קובץ.
+    פריט לא תקין מדולג; שם עם תיקייה לא מתקבל."""
+    try:
+        data = json.loads(value) if isinstance(value, str) else value
+    except ValueError:
+        return {}
+    picks: Dict[str, List[Moment]] = {}
+    count = 0
+    for name, items in (data.items() if isinstance(data, dict) else ()):
+        if not isinstance(name, str) or not name or name != os.path.basename(name) or not isinstance(items, list):
+            continue
+        for item in items:
+            try:
+                start, end, peak, score = (float(number) for number in item)
+            except (TypeError, ValueError):
+                continue
+            if not all(math.isfinite(n) for n in (start, end, peak, score)) or start < 0 or not 1 <= end - start <= 180 or count >= MAX_PICKS:
+                continue
+            count += 1
+            picks.setdefault(name, []).append(Moment(start, end, min(max(peak, start), end), score))
+    return {name: sorted(items) for name, items in picks.items()}

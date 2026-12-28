@@ -38,6 +38,7 @@ js/10-editor-core.js
 js/20-app-shell.js
 js/30-bot-settings-scheduler.js
 js/31-global-settings.js
+js/32-moments.js
 js/33-outputs-screen.js
 js/34-notification-center.js
 js/35-ui-frame.js

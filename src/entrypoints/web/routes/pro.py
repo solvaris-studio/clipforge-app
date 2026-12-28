@@ -199,18 +199,9 @@ def _run_ffmpeg(args, timeout):
                           errors="replace", timeout=timeout, creationflags=NO_WINDOW_FLAGS)
 
 
-# קובץ ארוך מזה: זיהוי הסצנות מפענח רק פריימי מפתח (דיוק של שניות בודדות). פענוח מלא של הקלטת משחק של שעה ב-4K
-# תפס את המעבד יותר מ-15 דק' - גם באמצע רינדור - ונפל על ה-timeout בלי מטמון, אז חזר בכל פתיחה (הרצה מקצה לקצה, 16.10)
-SCENE_FULL_DECODE_MAX_SECONDS = 600
-
-
 def compute_scene_cuts(path, threshold=0.3):
-    from utils.media.ffprobe_cache import probe_video
-    duration = (probe_video(path) or {}).get("duration") or 0
-    keyframes_only = ["-skip_frame", "nokey"] if duration > SCENE_FULL_DECODE_MAX_SECONDS else []
-    result = _run_ffmpeg([*keyframes_only, "-i", path, "-an", "-vf", f"scale=160:-2,select='gt(scene,{threshold})',showinfo", "-f", "null", "-"], timeout=900)
-    times = [round(float(m), 2) for m in re.findall(r"pts_time:([0-9.]+)", result.stderr or "")]
-    return {"cuts": times[:2000]}
+    from utils.media import scene_cuts
+    return {"cuts": scene_cuts.detect(path, _run_ffmpeg, threshold)}
 
 
 def parse_ebur128(stderr):

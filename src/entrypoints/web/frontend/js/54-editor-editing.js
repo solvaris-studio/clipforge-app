@@ -108,26 +108,6 @@ _veBuildSummaryChips = function (o) {
 };
 
 // --- item 70: עורך תמלול לפני שריפה (העורך עצמו: 48-transcript-editor.js, נטען בלחיצה) ---
-function _veTranscriptSourcePath() {
-  const name = _veValue("veTranscriptFile");
-  return name ? _veFolderPath(name) : "";
-}
-
-function _veSyncTranscriptFiles() {
-  const source = document.getElementById("vePreviewFile");
-  const target = document.getElementById("veTranscriptFile");
-  if (!source || !target) return;
-  const previous = target.value;
-  target.innerHTML = source.innerHTML;
-  if ([...target.options].some(o => o.value === previous)) target.value = previous;
-}
-
-const _vePopulatePreviewFilesBeforeWave7 = _vePopulatePreviewFiles;
-_vePopulatePreviewFiles = async function () {
-  await _vePopulatePreviewFilesBeforeWave7();
-  _veSyncTranscriptFiles();
-};
-
 // "00:01:02.50" / "1:02.5" / "62.5" -> שניות (null על טקסט לא תקין)
 function _veParseTimeText(text) {
   const clean = String(text || "").trim().replace(",", ".");

@@ -3,6 +3,36 @@
 
 let _veTranscriptJob = null;
 
+function _veTranscriptSourcePath() {
+  const name = _veValue("veTranscriptFile");
+  return name ? _veFolderPath(name) : "";
+}
+
+function _veSyncTranscriptFiles() {
+  const source = document.getElementById("vePreviewFile");
+  const target = document.getElementById("veTranscriptFile");
+  if (!source || !target) return;
+  const previous = target.value;
+  target.innerHTML = source.innerHTML;
+  if ([...target.options].some(o => o.value === previous)) target.value = previous;
+}
+
+const _vePopulatePreviewFilesBeforeWave7 = _vePopulatePreviewFiles;
+_vePopulatePreviewFiles = async function () {
+  await _vePopulatePreviewFilesBeforeWave7();
+  _veSyncTranscriptFiles();
+};
+
+function showVeTranscript() {
+  _veSyncTranscriptFiles();
+  if (!_veEl("veTranscriptFile").options.length) _vePopulatePreviewFiles();
+  _veEl("veTranscriptModalBg").classList.add("show");
+}
+function closeVeTranscriptDialog() { _veEl("veTranscriptVideo").pause(); _veEl("veTranscriptModalBg").classList.remove("show"); }
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !_veEl("veConfirmModalBg").classList.contains("show")) closeVeTranscriptDialog();
+});
+
 function _veTranscriptStatus(text) {
   document.getElementById("veTranscriptStatus").textContent = text;
 }

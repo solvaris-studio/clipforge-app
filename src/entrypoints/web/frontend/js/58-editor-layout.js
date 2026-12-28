@@ -434,15 +434,11 @@ function openVeProfileManager() {
 }
 function closeVeProfileManager() { _veEl("veProfileModalBg").classList.remove("show"); }
 async function openVeTranscriptDialog() {
-  try { await uiLoadLazy("transcript"); } catch (e) { uiToast(e.message, "warn"); return; }
-  _veSyncTranscriptFiles();
-  if (!_veEl("veTranscriptFile").options.length) _vePopulatePreviewFiles();
-  _veEl("veTranscriptModalBg").classList.add("show");
+  try { await uiLoadLazy("transcript"); showVeTranscript(); } catch (e) { uiToast(e.message, "warn"); }
 }
-function closeVeTranscriptDialog() { _veEl("veTranscriptVideo").pause(); _veEl("veTranscriptModalBg").classList.remove("show"); }
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  for (const id of ["veProfileModalBg", "veTranscriptModalBg"]) {
+  for (const id of ["veProfileModalBg"]) {
     const bg = _veEl(id);
     if (bg.classList.contains("show") && !_veEl("veConfirmModalBg").classList.contains("show")) bg.classList.remove("show");
   }

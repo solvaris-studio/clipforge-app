@@ -208,6 +208,10 @@
           <label><input type="checkbox" id="lsFace" checked> Facecam שעוקב אחרי הפנים</label>
           <label><input type="checkbox" id="lsFollow"> החיתוך עוקב אחרי הפעולה</label>
         </div>
+        <div class="ve-row">
+          <button type="button" onclick="openLsMoments()">🔎 הצג ובחר רגעים</button>
+          <span id="lsPicked" hidden><span id="lsPickedText"></span> <button type="button" onclick="state.lsPicks = null; updateRunEnabled()">↩ חזרה לבחירה אוטומטית</button></span>
+        </div>
       </div>
 
       <div class="options-card" id="superStreamerOptions" hidden>
