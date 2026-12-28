@@ -65,6 +65,7 @@ EMOJI_ICONS = {
     "🌘": ("aperture", None), "📦": ("package", None), "🔐": ("lock-keyhole", None), "🔒": ("lock", None), "🔑": ("key-round", None),
     "♻": ("recycle", None), "🆕": ("badge-plus", None), "🙂": ("smile", None), "👍": ("thumbs-up", None), "✨": ("sparkles", None),
     "🔢": ("list-ordered", None), "🚨": ("siren", "bad"), "💥": ("bomb", "hot"),
+    "🏠": ("house", None), "🧭": ("compass", None),
     "🏆": ("trophy", "star"), "📡": ("satellite-dish", None), "🛠": ("hammer", None), "🕵": ("scan-eye", None),
     "🎁": ("gift", None), "📸": ("camera", None), "☑": ("square-check", None), "☐": ("square", None),
     # נקודות צבע (צבעי פרופיל, סטטוסים) - נקודה מלאה בצבע המקורי

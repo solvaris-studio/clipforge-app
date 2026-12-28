@@ -27,10 +27,6 @@
 
     /* --- אנימציות כניסה --- */
     body > .layout:not([hidden]), body > .tab-content:not([hidden]) { animation: ui-fade-in var(--dur-3) var(--ease-out); }
-    .home:not([hidden]) .home-action { animation: ui-rise var(--dur-3) var(--ease-out) both; }
-    .home .home-action:nth-child(2) { animation-delay: 30ms; } .home .home-action:nth-child(3) { animation-delay: 60ms; }
-    .home .home-action:nth-child(4) { animation-delay: 90ms; } .home .home-action:nth-child(5) { animation-delay: 120ms; }
-    .home .home-action:nth-child(6) { animation-delay: 150ms; }
     #videoEditorOptions details.ve-category[open] > .ve-category-body { animation: ui-rise var(--dur-2) var(--ease-out); }
     .ve-menu:not([hidden]) { animation: ui-pop-in var(--dur-2) var(--ease-out); transform-origin: top; }
     @keyframes ui-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -62,13 +58,7 @@
     .undo-item.current .undo-dot { background: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-soft); }
     .undo-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
     .undo-time { font-size: var(--fs-2xs); color: var(--color-text-3); font-variant-numeric: tabular-nums; }
-
-    /* --- סיור מודרך --- */
-    .tour-spot {
-      position: fixed; z-index: calc(var(--z-toast) - 1); border-radius: var(--r-md); pointer-events: none;
-      box-shadow: 0 0 0 3px var(--color-accent), 0 0 0 9999px var(--color-overlay);
-      transition: top var(--dur-3) var(--ease-out), left var(--dur-3) var(--ease-out), width var(--dur-3) var(--ease-out), height var(--dur-3) var(--ease-out); /* ltr: מיקום פיקסלים מ-getBoundingClientRect */
-    }
+  }
     .tour-card {
       position: fixed; z-index: var(--z-toast); width: min(92vw, 340px); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2);
       background: var(--color-surface-1); border: 1px solid var(--color-border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-3);
@@ -85,13 +75,11 @@
     [data-density="compact"] body { font-size: var(--fs-xs); }
     [data-density="compact"] :where(button) { padding: 4px 9px; }
     [data-density="compact"] :where(input:not([type=checkbox]):not([type=radio]):not([type=range]), select) { padding-block: 3px; }
-    [data-density="compact"] .nav-rail .tab-btn { min-height: 48px; padding-block: 5px; }
+    [data-density="compact"] .nav-rail { --rail-btn-h: 34px; }
     [data-density="compact"] .script-btn { padding-block: 4px; }
     [data-density="compact"] .feed-item { padding-block: 5px; }
     [data-density="compact"] .main { padding: var(--sp-3) var(--sp-4); }
     [data-density="compact"] .tc-section { padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3); }
-    [data-density="compact"] .home { gap: var(--sp-3); }
-    [data-density="compact"] .home-action { padding: var(--sp-2) var(--sp-3); }
     [data-density="compact"] #videoEditorOptions .ve-category-body { padding: 6px 10px 8px; gap: 6px; }
     [data-density="compact"] #veCategories .ve-row { min-height: 26px; }
     [data-density="compact"] .topbar { min-height: 44px; }

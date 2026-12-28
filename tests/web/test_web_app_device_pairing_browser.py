@@ -27,8 +27,10 @@ def test_pair_a_device_from_the_settings_and_unpair_it(editor_page, editor_serve
     page.evaluate("() => { closeVeEditor(); switchTab('globalsettings'); }")
     page.wait_for_selector("#gsDevices h4")
     assert "אין מכשירים מצומדים" in page.inner_text("#gsDevices")
+    page.click("#topMoreBtn")
     assert page.is_visible("#rotateTokenBtn")   # במחשב עצמו "🔑 החלף טוקן" נשאר
 
+    page.keyboard.press("Escape")
     page.click("#gsDevices >> text=צמד מכשיר")
     page.fill("#vePromptInput", "טלפון")
     page.click("#vePromptOkBtn")
@@ -60,7 +62,8 @@ def test_a_paired_device_gets_no_token_tools(edge_browser, editor_server, device
         page.goto(f"{base}/")
         page.wait_for_function("() => typeof state !== 'undefined' && state.scripts && state.scripts.length > 0", timeout=20000)
         page.wait_for_function("() => document.getElementById('rotateTokenBtn').hidden")
-        assert not page.is_visible("#rotateTokenBtn")   # hidden לא נדרס ע"י ה-CSS של הכפתור
+        page.click("#topMoreBtn")
+        assert page.is_visible("#settingsBtn") and not page.is_visible("#rotateTokenBtn")   # hidden לא נדרס ע"י ה-CSS של הכפתור
         page.evaluate("() => selectScript(state.scripts.find(s => s.id.endsWith('video_editor.py')).id)")
         vep.save_profile("Shared from phone", {"codec": "av1"})
         page.evaluate("() => loadVideoEditorProfiles()")

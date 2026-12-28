@@ -1,0 +1,52 @@
+  /* 29-home.css - מסך הבית (29-home-screen.js, LAZY_CSS["home"]) והסיור המודרך */
+  @layer shell {
+    .home { flex-direction: column; gap: var(--sp-6); overflow-y: auto; padding: var(--sp-2) var(--sp-2) var(--sp-4); }
+    .home-title { margin: 0 0 var(--sp-3); font-size: var(--fs-2xl); font-weight: var(--fw-bold); }
+    .home-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--sp-4); }
+    .home-action {
+      display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--sp-2); padding: var(--sp-5); text-align: start; white-space: normal;
+      background: var(--color-surface-1); border: 1px solid var(--color-border); border-radius: var(--r-lg);
+    }
+    .home-action.home-main { background: var(--color-accent-soft); border-color: var(--color-accent-line); }
+    .home-action:hover:not(:disabled) { background: var(--color-surface-3); border-color: var(--color-accent-line); }
+    .ha-ico { color: var(--color-accent); }
+    .ha-ico .ei { width: 26px; height: 26px; }
+    .ha-title { font-size: var(--fs-lg); font-weight: var(--fw-bold); color: var(--color-text); }
+    .ha-desc { font-size: var(--fs-md); font-weight: var(--fw-regular); color: var(--color-text-2); }
+    .home-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+    .home-card { padding: var(--sp-5); background: var(--color-surface-1); border: 1px solid var(--color-border); border-radius: var(--r-lg); }
+    .home-card[hidden] { display: none; }
+    .home-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+    .home-card-head h3 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-bold); }
+    #homeProjects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); }
+    #homeProjects > :is(.empty-state, .skeleton) { grid-column: 1 / -1; }
+    .home-project { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; padding: 6px; text-align: start; background: transparent; border: 1px solid transparent; border-radius: var(--r-md); }
+    .home-project:hover:not(:disabled) { background: var(--color-surface-3); border-color: transparent; }
+    .home-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-md); background: var(--color-sunken); color: var(--color-text-3); }
+    .home-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .home-project-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-semibold); color: var(--color-text); }
+    .home-project-meta { font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--color-text-3); }
+    #homeNow { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+    #homeNow progress { width: 100%; height: 6px; accent-color: var(--color-accent); }
+    .home-now-row { display: flex; justify-content: space-between; gap: var(--sp-2); width: 100%; }
+    .home-idle, .home-now-pct { color: var(--color-text-2); }
+    .home-wait { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-top: 1px solid var(--color-border); }
+    .home-wait-ico .ei { width: 20px; height: 20px; color: var(--color-accent); }
+    .home-wait.warn .home-wait-ico .ei { color: var(--color-warning); }
+    .home-wait-main { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--color-text-2); }
+    .home-wait-main b { font-weight: var(--fw-semibold); color: var(--color-text); }
+    @media (max-width: 1000px) {
+      .home-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .home-actions, #homeProjects { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+      .home-action { padding: var(--sp-3); }
+    }
+  }
+  @layer components {
+    /* --- סיור מודרך --- */
+    .tour-spot {
+      position: fixed; z-index: calc(var(--z-toast) - 1); border-radius: var(--r-md); pointer-events: none;
+      box-shadow: 0 0 0 3px var(--color-accent), 0 0 0 9999px var(--color-overlay);
+      transition: top var(--dur-3) var(--ease-out), left var(--dur-3) var(--ease-out), width var(--dur-3) var(--ease-out), height var(--dur-3) var(--ease-out); /* ltr: מיקום פיקסלים מ-getBoundingClientRect */
+  }

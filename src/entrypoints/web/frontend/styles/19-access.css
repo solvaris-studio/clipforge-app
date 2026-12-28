@@ -58,8 +58,10 @@
     .gallery-card, .ve-job-card { content-visibility: auto; contain-intrinsic-size: auto 240px; }
     .approval-card { content-visibility: auto; contain-intrinsic-size: auto 420px; }
 
-    /* --- ממשק באנגלית (LTR): מילים לטיניות ארוכות לא נשברות באמצע בפס הצד --- */
-    :root[lang="en"] .nav-rail .tab-btn { word-break: normal; overflow-wrap: anywhere; hyphens: auto; }
+    /* --- תפריט "עוד" (popover): מוצג רק כשהוא פתוח --- */
+    .top-more { inset-block-end: auto; inset-inline-start: auto; margin: 0; gap: 2px; color: var(--color-text); }
+    .top-more:not(:popover-open) { display: none; }
+    .top-more button { justify-content: flex-start; min-block-size: 36px; }
   }
 
   /* --- ניגודיות גבוהה: קווי מתאר בכל מקום שבו ההבדל היה רק גוון רקע --- */

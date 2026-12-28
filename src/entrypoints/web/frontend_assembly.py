@@ -89,6 +89,9 @@ LAZY_JS: Dict[str, Tuple[str, ...]] = {
     "moments": ("js/32-moments.js",),
     # 28.12.2026 (2.5): עורך התמלול (openVeTranscriptDialog)
     "transcript": ("js/48-transcript-editor.js",),
+    # 29.12.2026 (2.5): מסך הבית והסיור המודרך (_uiRenderHome; גם ה-HTML שלו, lazy-html:home), וההפעלה הראשונה (startFirstRun)
+    "home": ("js/29-home-screen.js",),
+    "first_run": ("js/28-first-run.js",),
     # 24.10.2026: תוספות לסטודיו מסיור השימושיות (בחירת תיקייה ועוד) - נטען כשהסטודיו נפתח (setVeFocus), כדי לא להגדיל את הראשי
     "studio_more": ("js/89-studio-more.js",),
 }
@@ -102,6 +105,8 @@ LAZY_CSS: Dict[str, Tuple[str, ...]] = {
     "frame": ("styles/35-ui-frame.css",),
     "phone": ("styles/36-phone.css",),
     "recording": ("styles/37-recording.css",),
+    "home": ("styles/29-home.css",),
+    "first_run": ("styles/28-first-run.css",),
     "studio_more": ("styles/89-studio-more.css",),
 }
 

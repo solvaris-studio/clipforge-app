@@ -134,6 +134,34 @@
     </div>
   </div>
   <!-- /lazy-html:crop_path -->
+  <!-- lazy-html:first_run -->
+  <div class="modal-bg" id="firstRunBg">
+    <div class="modal first-run" aria-labelledby="firstRunTitle">
+      <h3 id="firstRunTitle">👋 ברוך הבא ל-ClipForge</h3>
+      <div class="hint" id="firstRunCount" role="status"></div>
+      <progress id="firstRunBar" max="3" value="1" aria-label="התקדמות ההגדרה"></progress>
+      <section data-step="language">
+        <h4>באיזו שפה נעבוד?</h4>
+        <p class="hint">אפשר לשנות בכל רגע מתפריט ערכת הנושא והשפה למעלה.</p>
+        <div id="firstRunLanguages" class="first-run-grid"></div>
+      </section>
+      <section data-step="folder" hidden>
+        <h4>איפה הסרטונים שלך?</h4>
+        <p class="hint">בחר תיקייה אחת. הקבצים המקוריים לא משתנים, ושום דבר לא עולה לאינטרנט.</p>
+        <div id="firstRunFolders" class="first-run-list"></div>
+      </section>
+      <section data-step="targets" hidden>
+        <h4>לאן הסרטונים מיועדים?</h4>
+        <p class="hint">אפשר לבחור כמה. כל יעד יוצא בגודל שמתאים לו.</p>
+        <div id="firstRunTargets" class="first-run-grid"></div>
+      </section>
+      <div class="actions">
+        <button type="button" id="firstRunBack" onclick="_firstRun.step ? firstRunMove(-1) : closeFirstRun()">לא עכשיו</button>
+        <button type="button" id="firstRunNext" class="btn-primary" onclick="firstRunMove(1)">המשך</button>
+      </div>
+    </div>
+  </div>
+  <!-- /lazy-html:first_run -->
   <!-- lazy-html:privacy -->
   <div class="modal-bg" id="privacyModalBg">
     <div class="modal crop-path-modal" aria-labelledby="privacyTitle">

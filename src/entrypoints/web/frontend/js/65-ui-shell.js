@@ -15,11 +15,13 @@ function openStudio() {
   if (!document.body.classList.contains("ve-focus")) setVeFocus(true);
 }
 
-// כפתור "סקריפטים" בסרגל. בתוך הסטודיו (שגם הוא על מסך הסקריפטים, עם סקריפט ה-editor נבחר) switchTab('scripts') לא משנה כלום
-// חוץ מסגירת הסרגל הפתוח (☰) - לכן נראה שהכפתור "רק סוגר את התפריט". כאן הכפתור מחזיר לרשימת הסקריפטים (goHome).
+// הבית והסקריפטים חולקים מסך: הבית לכל הרוחב, ו"סקריפטים" בסרגל מציג את הרשימה (2.5)
+let _uiScriptsList = false;
+
+// חוזר לסקריפט שנבחר, ומהסטודיו (שגם הוא סקריפט במסך הזה) - לרשימה
 function openScripts() {
-  const layout = _uiScriptsLayout();
-  if (layout && !layout.hidden && document.body.classList.contains("ve-focus")) { goHome(); return; }
+  if (_uiEditorIsSelected()) { goHome(true); return; }
+  _uiScriptsList = true;
   switchTab("scripts");
 }
 
@@ -48,7 +50,8 @@ function toggleRecentMenu(open) {
 }
 
 // מסך הבית = לשונית הסקריפטים בלי סקריפט נבחר (העדפת המסך המלא לא משתנה)
-function goHome() {
+function goHome(list = false) {
+  _uiScriptsList = list === true;
   switchTab("scripts");
   if (state.selectedId) {
     state.selectedId = null;
@@ -72,7 +75,12 @@ function _uiSyncShell() {
   const scriptsActive = !layout.hidden;
   const editorSelected = hasSelection && state.selectedId.endsWith("video_editor.py");
   document.querySelector(".nav-rail .rail-studio").classList.toggle("rail-active", scriptsActive && editorSelected);
-  document.querySelector('.nav-rail .tab-btn[data-tab="scripts"]').classList.toggle("active", scriptsActive && !editorSelected);
+  document.querySelector(".nav-rail .rail-home").classList.toggle("rail-active", scriptsActive && !hasSelection && !_uiScriptsList);
+  document.querySelector('.nav-rail .tab-btn[data-tab="scripts"]').classList.toggle("active", scriptsActive && !editorSelected && (hasSelection || _uiScriptsList));
+  layout.classList.toggle("scripts-list", _uiScriptsList);
+  const panel = document.querySelector("[data-tab-panel]:not([hidden])").dataset.tabPanel;
+  if (_UI_SCREEN_PARENT[panel]) document.querySelector(`.nav-rail .tab-btn[data-tab="${_UI_SCREEN_PARENT[panel]}"]`).classList.add("active");
+  _uiSyncScreenTitle();
   const drawer = document.getElementById("consoleDrawer");
   if (!hasSelection) drawer.classList.add("collapsed");
   else drawer.classList.toggle("collapsed", (editorSelected || !state.running) && _uiLoadConsolePref(editorSelected));   // 24.10: בסטודיו - לפי ההעדפה
@@ -84,7 +92,16 @@ function _uiSyncShell() {
   const dvzNav = document.getElementById("dvzNavBtn");
   if (dvzNav) dvzNav.setAttribute("aria-expanded", "false");
   if (typeof _veApplyFocus === "function") _veApplyFocus();
-  if (scriptsActive && !hasSelection) _uiRenderHome();
+  if (scriptsActive && !hasSelection && !_uiScriptsList) _uiRenderHome();
+}
+
+// הכותרת בסרגל העליון: שם המסך מהסרגל, במקור העברי (לפני התרגום) - כך היא מתחלפת עם השפה
+const _uiScreenNames = new Map([...document.querySelectorAll(".nav-rail .tab-btn")].map((btn) => [btn, btn.textContent.replace(/^[^\p{L}]+/u, "").trim()]));
+
+function _uiSyncScreenTitle() {
+  const btn = document.querySelector(".nav-rail :is(.tab-btn.active, .tab-btn.rail-active)");
+  const title = document.getElementById("screenTitle");
+  if (btn && title.dataset.screen !== _uiScreenNames.get(btn)) title.textContent = title.dataset.screen = _uiScreenNames.get(btn);
 }
 
 function dvzToggleNav() {
@@ -124,59 +141,33 @@ function _uiEmpty(icon, title, text) {
   return box;
 }
 
-async function _uiRenderHome(force) {
-  _uiRenderHomeRuns();
-  if (!force && Date.now() - _uiHomeFetchedAt < 4000) return;
-  _uiHomeFetchedAt = Date.now();
-  const box = document.getElementById("homeProjects");
-  let projects = [];
-  try {
-    projects = await fetch("/api/editor_projects").then(r => r.json()).then(d => d.projects || []);
-  } catch (e) {
-    box.replaceChildren(_uiEmpty("⚠️", "טעינת הפרויקטים נכשלה", "נסה לרענן את הדף."));
-    return;
-  }
-  _uiPaletteProjects = projects;
-  if (!projects.length) {
-    box.replaceChildren(_uiEmpty("📁", "עוד אין פרויקטים", "בחר תיקייה בסטודיו - כל מה שתעשה בה נשמר אוטומטית כפרויקט."));
-    return;
-  }
-  box.replaceChildren(...projects.slice(0, 5).map(project => {
-    const row = document.createElement("div");
-    row.className = "home-project";
-    const main = document.createElement("div");
-    main.className = "home-project-main";
-    const name = document.createElement("div");
-    name.className = "home-project-name";
-    name.textContent = "📁 " + (project.name || project.folder);
-    const meta = document.createElement("div");
-    meta.className = "home-project-meta";
-    meta.textContent = project.folder;
-    meta.title = project.folder;
-    main.append(name, meta);
-    const when = document.createElement("span");
-    when.className = "feed-time";
-    when.textContent = uiRelativeTime(project.updated_at);
-    const open = document.createElement("button");
-    open.type = "button";
-    open.className = "btn-sm";
-    open.textContent = "📂 פתח";
-    open.disabled = !project.folder_exists;
-    open.onclick = () => openProject(project.folder);
-    row.append(main, when, open);
-    return row;
-  }));
+// המסך עצמו (HTML, CSS ו-JS) הוא bundle עצל: 29-home-screen.js
+function _uiRenderHome(force) {
+  const reload = force || Date.now() - _uiHomeFetchedAt >= 4000;
+  if (reload) _uiHomeFetchedAt = Date.now();
+  uiLoadLazy("home").then(() => homeRender(reload)).catch((e) => uiToast(e.message, "warn"));
 }
 
 function _uiRenderHomeRuns() {
-  const box = document.getElementById("homeRuns");
-  if (!box) return;
-  if (!_uiLastHistoryRows.length) {
-    box.replaceChildren(_uiEmpty("🕘", "עוד לא בוצעו ריצות", "ריצה ראשונה תופיע כאן עם סיכום התוצאה."));
-    return;
-  }
-  box.replaceChildren(..._uiLastHistoryRows.slice(0, 5).map(_uiFeedItem));
+  if (window.__uiLazyLoaded && window.__uiLazyLoaded.home) homeRenderRuns();
 }
+
+// המונה ליד "גלריה ואישורים"
+async function refreshApprovalsBadge() {
+  let count = 0;
+  try { count = (await (await fetch("/api/approvals")).json()).length || 0; } catch (e) { return; }
+  const badge = document.getElementById("approvalsBadge");
+  badge.textContent = String(count);
+  badge.hidden = !count;
+}
+
+// תפריט "עוד" (popover): נסגר לפני שהפעולה רצה, כך שהמיקוד חוזר לכפתור שלו ולא לפריט שנעלם
+document.getElementById("topMoreMenu").addEventListener("click", (e) => {
+  if (e.target.closest("button")) e.currentTarget.hidePopover();
+}, true);
+
+// מסכים בתוך מסך: הגלריה והאישורים חולקים פריט אחד בסרגל
+const _UI_SCREEN_PARENT = {approvals: "gallery"};
 
 // --- פיד הפעילות: סיכום אנושי במקום "files_created: 24 | errors: 0 | ..." ---
 const _UI_RESULT_PARTS = [
@@ -368,12 +359,12 @@ let _uiPaletteProjects = [];
 uiPaletteProviders.push(() => {
   const extra = [];
   const add = (section, label, run) => extra.push({section, label, run});
-  add("🧭 מסכים", "🏠 מסך הבית", goHome);
+  add("🧭 מסכים", "🏠 מסך הבית", () => goHome());
   add("🧭 מסכים", "🎬 סטודיו (עורך-העל במסך מלא)", openStudio);
   add("🧭 מסכים", "📁 פרויקטים", openStudioJobs);
-  for (const btn of document.querySelectorAll(".nav-rail .tab-btn[data-tab]")) {
-    const label = btn.textContent.trim();
-    add("🧭 מסכים", label, () => switchTab(btn.dataset.tab));
+  for (const btn of document.querySelectorAll('.nav-rail .tab-btn[data-tab], [data-tab-panel="approvals"] .sub-tabs [data-tab="approvals"]')) {
+    const label = [...btn.childNodes].filter((node) => !(node.classList && node.classList.contains("badge"))).map((node) => node.textContent).join("").trim();
+    add("🧭 מסכים", label, () => btn.click());
   }
   for (const item of uiRecent.list().slice(0, 8)) add("🕘 נפתחו לאחרונה", `${item.icon} ${item.label}`, () => uiRecent.open(item));
   for (const project of _uiPaletteProjects.slice(0, 12)) {

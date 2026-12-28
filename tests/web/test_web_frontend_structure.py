@@ -178,8 +178,8 @@ def test_lazy_html_is_cut_from_the_served_page_and_loaded_before_the_screen_js()
     # סבב ייצוב: ה-HTML של עורך הגרפים (המסך ושני החלונות שלו) לא בדף שהשרת מגיש - רק <template> במקומו
     shell, page, inline = fa._html_shell(), fa.assemble_page(), fa.assemble_inline_page()
     # 23.10.2026: גם מסך "תוצרים", מרכז ההתראות ומסך "📱 בטלפון" (אזור אחד לכל אחד)
-    assert fa.lazy_html_names() == ["crop_path", "dataviz", "moments", "notifications", "outputs", "phone", "privacy", "recording", "transcript"]
-    assert shell.count("<!-- lazy-html:") == shell.count("<!-- /lazy-html:") == 10   # 28.12.2026: + מסלול החיתוך, טשטוש פרטיות, בחירת רגעים ועורך התמלול
+    assert fa.lazy_html_names() == ["crop_path", "dataviz", "first_run", "home", "moments", "notifications", "outputs", "phone", "privacy", "recording", "transcript"]
+    assert shell.count("<!-- lazy-html:") == shell.count("<!-- /lazy-html:") == 12   # 28.12.2026: + מסלול החיתוך, טשטוש פרטיות, בחירת רגעים ועורך התמלול
     assert "lazy-html:" not in page and page.count('<template data-lazy-html="dataviz"></template>') == 2
     assert page.count('<template data-lazy-html="outputs"></template>') == 1
     assert page.count('<template data-lazy-html="notifications"></template>') == 1

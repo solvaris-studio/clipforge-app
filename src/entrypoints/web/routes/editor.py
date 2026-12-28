@@ -637,19 +637,20 @@ def api_video_editor_probe_batch(payload: dict):
 
 
 @router.get("/api/video_editor/file_thumbnail")
-def api_video_editor_file_thumbnail(path: str = ""):
+def api_video_editor_file_thumbnail(path: str = "", size: str = ""):
     """תמונה ממוזערת לקובץ מקור בתור (item 51) - ממוטמנת לפי נתיב+גודל+mtime."""
     if not path or not os.path.isfile(path) or W._is_under_data_dir(path):
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=404)
     stat = os.stat(path)
     key = hashlib.sha1(f"{os.path.realpath(path)}|{stat.st_size}|{stat.st_mtime_ns}".encode("utf-8")).hexdigest()[:20]
     os.makedirs(W.PREVIEWS_DIR, exist_ok=True)
-    thumb = os.path.join(W.PREVIEWS_DIR, f"src_{key}.jpg")
+    width = 400 if size == "card" else 128   # 29.12.2026: כרטיס פרויקט במסך הבית גדול משורה בתור
+    thumb = os.path.join(W.PREVIEWS_DIR, f"src_{key}{'_card' if size == 'card' else ''}.jpg")
     # גל 24: אותה תמונה מהתור, ממסך העבודות ומהבית - ffmpeg אחד, והשאר מחכים לו
     with media_pool.single_flight(thumb):
         if not os.path.exists(thumb):
             for seek in ("1", "0"):
-                cmd = [W.get_ffmpeg_exe(), "-v", "error", "-ss", seek, "-i", path, "-frames:v", "1", "-vf", "scale=128:-2", thumb]
+                cmd = [W.get_ffmpeg_exe(), "-v", "error", "-ss", seek, "-i", path, "-frames:v", "1", "-vf", f"scale={width}:-2", thumb]
                 try:
                     media_pool.run(cmd, capture_output=True, timeout=30, creationflags=W.NO_WINDOW_FLAGS)
                 except (OSError, subprocess.TimeoutExpired):  # אין ffmpeg / קובץ תקוע - בלי תמונה, לא 500 לא מטופל

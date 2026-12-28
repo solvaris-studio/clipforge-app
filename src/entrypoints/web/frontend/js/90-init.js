@@ -20,13 +20,15 @@ loadQueueStatus();
 pollWhenVisible(loadQueueStatus, 5000);
 refreshNotificationBadge();
 pollWhenVisible(refreshNotificationBadge, 30000);
+refreshApprovalsBadge();
+pollWhenVisible(refreshApprovalsBadge, 30000);
 loadHardwareStats();
 pollWhenVisible(loadHardwareStats, 2000);
 connectWs();
 checkForUpdate();
 // 23.10.2026: קישור ישיר למסך (/?screen=phone - אחרי צימוד טלפון)
 const _uiStartScreen = new URLSearchParams(location.search).get("screen");
-if (_uiStartScreen && document.querySelector(`.nav-rail .tab-btn[data-tab="${CSS.escape(_uiStartScreen)}"]`)) switchTab(_uiStartScreen);
+if (_uiStartScreen && document.querySelector(`[data-tab-panel="${CSS.escape(_uiStartScreen)}"]`)) switchTab(_uiStartScreen);
 _captureVeFieldDefaults();
 _setupPerFieldResetButtons();
 _setupGlossaryKeyboardNav();

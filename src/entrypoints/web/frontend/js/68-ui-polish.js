@@ -162,86 +162,27 @@ for (const name of ["veUndo", "veRedo"]) {
   };
 }
 
-// --- סיור מודרך קצר (פעם אחת, או מ-Ctrl+K) ---
-const UI_TOUR_STEPS = [
-  {target: ".nav-rail", title: "כל המסכים במקום אחד", text: "הפס בצד מחליף את הלשוניות: סטודיו, סקריפטים, גלריה, אישור קליפים, פרסום, תזמון, בוט והגדרות."},
-  {target: ".topbar-search", title: "Ctrl+K מוצא הכל", text: "סקריפט, הגדרה בעורך, פרויקט, מסך או פעולה - מתחילים להקליד ו-Enter."},
-  {target: ".home-actions", title: "מסך הבית", text: "פעולות מהירות, הפרויקטים האחרונים והריצות האחרונות - בלחיצה אחת."},
-  {target: ".nav-rail .rail-studio", title: "הסטודיו", text: "עורך-העל במסך מלא: נגן חי, ציר-זמן עם מסלולים, סביבות עבודה ומפרידים נגררים. Esc או ⛶ יוצאים."},
-];
-let _uiTourIndex = -1;
-
-function _uiTourEls() {
-  let spot = document.getElementById("tourSpot");
-  let card = document.getElementById("tourCard");
-  if (!spot) {
-    spot = document.createElement("div"); spot.id = "tourSpot"; spot.className = "tour-spot";
-    card = document.createElement("div"); card.id = "tourCard"; card.className = "tour-card";
-    card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-labelledby", "tourTitle");
-    document.body.append(spot, card);
-  }
-  return {spot, card};
+// --- ההפעלה הראשונה (28-first-run.js) והסיור המודרך (29-home-screen.js) - bundles עצלים ---
+function startFirstRun() {
+  uiLoadLazy("first_run").then(() => openFirstRun()).catch((e) => uiToast(e.message, "warn"));
 }
 
 function startUiTour() {
   goHome();
-  _uiTourIndex = 0;
+  uiLoadLazy("home").then(() => { _uiTourIndex = 0; _uiShowTourStep(); }).catch((e) => uiToast(e.message, "warn"));
   // פעם אחת לדפדפן, גם בלי "דלג": קודם מי שעבר מסך או רענן באמצע קיבל את "1/4" מחדש בכל טעינה. חוזר מ-Ctrl+K
   try { localStorage.setItem("uiTourSeen", "1"); } catch (e) { /* לא קריטי */ }
-  _uiShowTourStep();
 }
 
-function endUiTour() {
-  _uiTourIndex = -1;
-  document.getElementById("tourSpot")?.remove();
-  document.getElementById("tourCard")?.remove();
-  try { localStorage.setItem("uiTourSeen", "1"); } catch (e) { /* לא קריטי */ }
-}
-
-function _uiShowTourStep() {
-  const step = UI_TOUR_STEPS[_uiTourIndex];
-  if (!step) { endUiTour(); return; }
-  const target = document.querySelector(step.target);
-  if (!target || !target.offsetParent) { _uiTourIndex++; _uiShowTourStep(); return; }
-  const {spot, card} = _uiTourEls();
-  const rect = target.getBoundingClientRect();
-  Object.assign(spot.style, {top: rect.top - 6 + "px", left: rect.left - 6 + "px", width: rect.width + 12 + "px", height: rect.height + 12 + "px"});
-  card.innerHTML = "";
-  const counter = document.createElement("div"); counter.className = "tour-step"; counter.textContent = `${_uiTourIndex + 1} / ${UI_TOUR_STEPS.length}`;
-  const title = document.createElement("h3"); title.className = "tour-title"; title.id = "tourTitle"; title.textContent = step.title;
-  const text = document.createElement("p"); text.className = "tour-text"; text.textContent = step.text;
-  const actions = document.createElement("div"); actions.className = "tour-actions";
-  const skip = document.createElement("button"); skip.type = "button"; skip.className = "btn-ghost"; skip.textContent = "דלג"; skip.onclick = endUiTour;
-  const next = document.createElement("button"); next.type = "button"; next.className = "btn-primary";
-  next.textContent = _uiTourIndex === UI_TOUR_STEPS.length - 1 ? "סיום" : "הבא";
-  next.onclick = () => { _uiTourIndex++; _uiShowTourStep(); };
-  actions.append(skip, next);
-  card.append(counter, title, text, actions);
-  // הכרטיס ליד היעד - מתחתיו אם יש מקום, אחרת מעליו; לא יוצא מהמסך
-  const cardWidth = Math.min(window.innerWidth * 0.92, 340);
-  const below = rect.bottom + 14 + 200 < window.innerHeight;
-  const top = below ? rect.bottom + 14 : Math.max(12, rect.top - 214);
-  const rtl = getComputedStyle(document.body).direction === "rtl";
-  let left = rtl ? rect.right - cardWidth : rect.left;
-  if (rect.width < 120) left = rtl ? rect.left - cardWidth - 16 : rect.right + 16;
-  left = Math.max(12, Math.min(window.innerWidth - cardWidth - 12, left));
-  Object.assign(card.style, {top: (rect.width < 120 ? Math.min(rect.top, window.innerHeight - 220) : top) + "px", left: left + "px"});
-  next.focus();
-}
-
-document.addEventListener("keydown", (e) => {
-  if (_uiTourIndex < 0) return;
-  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); endUiTour(); }
-  else if (e.key === "ArrowLeft" || e.key === "Enter") { if (e.target.closest && e.target.closest(".tour-card button")) return; _uiTourIndex++; _uiShowTourStep(); }
-}, true);
-
-window.addEventListener("resize", () => { if (_uiTourIndex >= 0) _uiShowTourStep(); });
-
-function _uiMaybeStartTour() {
+// בכניסה הראשונה: מי שעוד אין לו פרויקטים מקבל את האשף, והאחרים (עדכון מגרסה קודמת בדפדפן חדש) את הסיור
+async function _uiMaybeStartTour() {
   let seen = true;
   try { seen = localStorage.getItem("uiTourSeen") === "1"; } catch (e) { /* לא קריטי */ }
   // לא באוטומציה (טסטים) - navigator.webdriver
-  if (!seen && !navigator.webdriver && !state.selectedId) setTimeout(startUiTour, 900);
+  if (seen || navigator.webdriver || state.selectedId || document.querySelector("[data-tab-panel]:not([hidden])").dataset.tabPanel !== "scripts") return;
+  let projects = [1];
+  try { projects = (await (await fetch("/api/editor_projects")).json()).projects || []; } catch (e) { /* בלי תשובה - הסיור */ }
+  setTimeout(projects.length ? startUiTour : startFirstRun, 900);
 }
 
 // --- Ctrl+K: צפיפות, סיור והיסטוריית שינויים ---
@@ -249,6 +190,7 @@ uiPaletteProviders.push(() => {
   const extra = [
     {section: "🛠️ מערכת", label: "📏 צפיפות: נוחה/צפופה", run: toggleUiDensity},
     {section: "🛠️ מערכת", label: "🧭 סיור מודרך בממשק", run: startUiTour},
+    {section: "🛠️ מערכת", label: "👋 הגדרה ראשונית: שפה, תיקייה ויעדים", run: startFirstRun},
   ];
   if (_veIsActive()) extra.unshift({section: "⚡ פעולות", label: "🕘 היסטוריית שינויים (Undo)", run: () => toggleVeUndoPanel(true)});
   return extra;

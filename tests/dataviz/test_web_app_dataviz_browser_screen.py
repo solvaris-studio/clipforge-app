@@ -43,7 +43,8 @@ def test_nav_button_and_home_shortcut_open_the_screen(editor_page, screen):
     assert page.locator('[data-tab-panel="dataviz"]').is_visible()
     page.wait_for_selector(".dvz-card")
     page.evaluate("() => switchTab('scripts')")
-    shortcut = page.locator(".home-action", has_text="סרטוני נתונים")
+    page.wait_for_selector(".home-action")
+    shortcut = page.locator(".home-action", has_text="סרטון נתונים")
     assert shortcut.count() == 1
     shortcut.click()
     assert page.locator('[data-tab-panel="dataviz"]').is_visible()

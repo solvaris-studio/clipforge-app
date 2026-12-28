@@ -13,6 +13,8 @@ styles/20-video-editor.css
 styles/25-studio.css
 styles/27-dataviz-pro.css
 styles/28-dataviz-plus.css
+styles/28-first-run.css
+styles/29-home.css
 styles/33-outputs.css
 styles/34-notifications.css
 styles/35-ui-frame.css
@@ -36,6 +38,8 @@ js/07-ui-flow.js
 js/08-ui-frame.js
 js/10-editor-core.js
 js/20-app-shell.js
+js/28-first-run.js
+js/29-home-screen.js
 js/30-bot-settings-scheduler.js
 js/31-global-settings.js
 js/32-moments.js

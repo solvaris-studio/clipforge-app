@@ -1,0 +1,16 @@
+  /* 28-first-run.css - ההפעלה הראשונה (28-first-run.js, LAZY_CSS["first_run"]) */
+  @layer components {
+    .first-run { width: 640px; gap: var(--sp-3); }
+    .first-run progress { width: 100%; height: 6px; accent-color: var(--color-accent); }
+    .first-run h4 { margin: var(--sp-3) 0 var(--sp-1); font-size: var(--fs-2xl); font-weight: var(--fw-bold); }
+    .first-run p { margin: 0 0 var(--sp-4); font-size: var(--fs-md); }
+    .first-run-list { display: flex; flex-direction: column; gap: var(--sp-3); }
+    .first-run-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-3); }
+    .first-run-choice {
+      display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 64px; padding: var(--sp-3) var(--sp-4);
+      text-align: start; background: var(--color-surface-2); border: 2px solid var(--color-border); border-radius: var(--r-lg); white-space: normal;
+    }
+    .first-run-choice[aria-pressed="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); }
+    .first-run-choice span:not(.ei) { color: var(--color-text-2); font-weight: var(--fw-regular); overflow-wrap: anywhere; }
+    .first-run .actions { justify-content: space-between; margin-top: var(--sp-4); }
+  }
