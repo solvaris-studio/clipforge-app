@@ -85,10 +85,11 @@ async function _dvzSourcesView() {
     if (src.fill && src.fill !== "none") head.append(_dvzEdEl("span", "dvz-chip", src.fill === "step" ? "📶 מדרגות" : "📈 קו ישר"));
     head.append(_dvzEditMappingButton(src, card));
     head.append(_dvzEditGridButton(src, card));   // 20.10.2026
+    if ((src.categories || []).length) head.append(_dvzFilterButton(src, card));
     if (src.removable) head.append(_dvzRemoveSourceButton(src));
     if (src.weights) head.append(_dvzEdEl("span", "dvz-chip", `⚖️ משקלות: ${src.weights}`));
     if (src.weights_removable) head.append(_dvzRemoveWeightsButton(src));
-    const counts = _dvzEdEl("div", "hint", [`${src.total_rows} שורות`, `${src.valid_rows} תקינות`, src.dropped_rows ? `⚠️ ${src.dropped_rows} נזרקו` : ""].filter(Boolean).join(" · "));
+    const counts = _dvzEdEl("div", "hint", [`${src.total_rows} שורות`, `${src.valid_rows} תקינות`, src.filtered_rows ? `🔎 ${src.filtered_rows} סוננו` : "", src.dropped_rows ? `⚠️ ${src.dropped_rows} נזרקו` : ""].filter(Boolean).join(" · "));
     const scroll = _dvzEdEl("div", "dvz-table-scroll");
     scroll.append(_dvzTable(src.columns, src.rows));
     card.append(head, counts, scroll);
@@ -403,7 +404,7 @@ async function _dvzPreviewUpdate(result, how) {
       result.append(_dvzEdEl("p", "bad", "שגיאה: " + e.message));
     }
   };
-  result.replaceChildren(summary, extra, table, apply);
+  result.replaceChildren(summary, extra, table, _dvzChangesView(cmp.changes), apply);
 }
 
 // --- Excel / JSON / CSV, וגרירת קובץ למסך ---
@@ -665,6 +666,8 @@ async function _dvzRemoteView() {
       if (failed.length) throw new Error(failed[0].error);
       await _dvzDataChanged();
       _dvzDataNote(data.changed ? "✅ הנתונים השתנו - התצוגה מתעדכנת" : "✅ הנתונים לא השתנו מאז ההורדה הקודמת");
+      document.querySelector("#dvzDataStatus + .dvz-data-changes")?.remove();
+      if (data.changes) document.getElementById("dvzDataStatus").after(_dvzChangesView(data.changes));
     });
     box.append(refresh);
   }
@@ -997,6 +1000,7 @@ async function _dvzOpenGrid(src, card) {
       if (result.new.length) changes.push("חדשים: " + result.new.join(", "));
       if (result.gone.length) changes.push("נעלמו: " + result.gone.join(", "));
       status.textContent = changes.join(" · ");
+      status.append(_dvzChangesView(result.changes));
       save.disabled = false;
     } catch (e) {
       status.textContent = "שגיאה: " + e.message;

@@ -232,6 +232,34 @@ function _dvzFieldRow(field) {
   return row;
 }
 
+// 28.12.2026 (2.5): טווחי זמן מוכנים - ממלאים את "מתחיל ב-" ו"מסתיים ב-" לפי הנתונים עצמם
+function _dvzRangeButtons() {
+  const row = _dvzEdEl("div", "dvz-range-presets");
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", "טווח זמן מוכן");
+  for (const [id, label] of [["last_5", "5 שנים אחרונות"], ["last_10", "10 שנים אחרונות"], ["since_2000", "מאז 2000"], ["all", "כל הנתונים"]]) {
+    const button = _dvzEdEl("button", "btn-sm", label);
+    button.type = "button";
+    button.dataset.range = id;
+    button.onclick = async () => {
+      const status = document.getElementById("dvzEditorStatus");
+      try {
+        const resp = await fetch(`/api/dataviz/episodes/data?part=ranges&episode=${encodeURIComponent(dvzState.selected)}`);
+        const data = await _dvzJson(resp);
+        if (!resp.ok) throw new Error(data.error || "הטעינה נכשלה");
+        const range = data.data.presets[id];
+        if (!range) { status.textContent = `אין נתונים בטווח הזה - הנתונים הם מ-${data.data.first} עד ${data.data.last}.`; return; }
+        for (const edge of ["start", "end"]) _dvzStage("timeline." + edge, range[edge]);
+        _dvzRenderEditor();
+      } catch (e) {
+        status.textContent = "שגיאה: " + e.message;
+      }
+    };
+    row.append(button);
+  }
+  return row;
+}
+
 function _dvzFieldsTab() {
   const box = _dvzEdEl("div", "dvz-editor-groups");
   dvzEd.data.groups.forEach((group, i) => {
@@ -242,6 +270,7 @@ function _dvzFieldsTab() {
     const changed = group.fields.filter(f => f.overridden || f.path in dvzEd.draft).length;
     if (changed) summary.append(_dvzEdEl("span", "dvz-chip is-changed", `✏️ ${changed}`));
     details.append(summary, _dvzEdEl("p", "hint", group.about), ...group.fields.map(_dvzFieldRow));
+    details.querySelector('[data-path="timeline.start"]')?.before(_dvzRangeButtons());
     box.append(details);
   });
   return box;

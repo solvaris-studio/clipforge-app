@@ -109,6 +109,7 @@ def refresh_sources(data_dir: str, episode: str, opener: Optional[Callable[[str]
         def opener(url: str) -> Any:   # 28.12.2026: רק כתובות ציבוריות, גם אחרי הפניה
             return open_url(url, headers={"User-Agent": "ClipForge dataviz"})
     state = load_state(data_dir, episode)
+    before = _points(config)
     results: List[Dict[str, Any]] = []
     for spec in remote:
         url = _check_url(spec["url"])
@@ -132,7 +133,21 @@ def refresh_sources(data_dir: str, episode: str, opener: Optional[Callable[[str]
         entry.update({"changed": digest != previous, "bytes": len(raw), "at": at})
         results.append(entry)
     _write_atomic(_state_path(data_dir, episode), json.dumps(state, ensure_ascii=False, indent=1).encode("utf-8"))
-    return {"sources": results, "changed": any(r.get("changed") for r in results)}
+    result: Dict[str, Any] = {"sources": results, "changed": any(r.get("changed") for r in results)}
+    after = _points(config) if result["changed"] and before is not None else None
+    if before is not None and after is not None:   # 28.12.2026: מה נוסף, נמחק והשתנה בהורדה הזו
+        from dataviz.web.data_diff import table_changes
+        result["changes"] = table_changes(before, after)
+    return result
+
+
+def _points(config: Mapping[str, Any]) -> Any:
+    """נקודות הנתונים של הפרק, או None כשאי אפשר לקרוא אותן (עוד לא הורד עותק, או קובץ לא תקין) - הרענון עצמו לא תלוי בהן."""
+    from dataviz.web.data_diff import config_points
+    try:
+        return config_points(config)
+    except (KeyError, ValueError, OSError):
+        return None
 
 
 def add_url_source(data_dir: str, episode: str, form: Mapping[str, Any], opener: Optional[Callable[[str], Any]] = None) -> Dict[str, Any]:

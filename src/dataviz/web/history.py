@@ -128,8 +128,16 @@ def diff(data_dir: str, name: str, version: str) -> Dict[str, Any]:
     then = _flat(snap.get("overrides") or {})
     rows = [{"path": p, "now": current.get(p), "then": then.get(p)} for p in sorted(set(then) | set(current)) if then.get(p) != current.get(p)]
     config = _config_state(folder)
-    return {"id": version, "time": snap.get("time", ""), "changes": rows,
+    result: Dict[str, Any] = {"id": version, "time": snap.get("time", ""), "changes": rows,
             "config_changed": bool(config["config_sha1"]) and snap.get("config_sha1") != config["config_sha1"]}
+    old, new = dict(snap.get("overrides") or {}), dict(de.load_overrides_for_path(folder))
+    if old.get("sources") != new.get("sources"):   # 28.12.2026: הנתונים עצמם שונים - מה נוסף, נמחק והשתנה מאז הגרסה
+        from dataviz.web.data_diff import episode_changes
+        try:
+            result["data"] = episode_changes(folder, old, new)
+        except (KeyError, ValueError, OSError) as e:   # קובץ של גרסה ישנה שכבר לא בדיסק - שאר ההשוואה עדיין מוצגת
+            result["data_error"] = "אי אפשר להשוות את הנתונים: " + str(e)[:200]
+    return result
 
 
 def restore(data_dir: str, name: str, version: str) -> Dict[str, Any]:

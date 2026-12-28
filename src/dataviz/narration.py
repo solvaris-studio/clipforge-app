@@ -72,6 +72,9 @@ def narration_lines(spans: Sequence[Mapping[str, Any]], *, events: bool = True, 
     kinds = ({"event"} if events else set()) | {"script"}   # 20.10.2026: תסריט קריינות - תמיד מוקרא
     if records:
         kinds.add("record")
+    # 28.12.2026: משפט בתסריט באותו רגע מחליף את תווית האירוע - אחרת שני הקולות נשמעים יחד
+    scripted = [float(s["start"]) for s in spans if s.get("kind") == "script"]
+    spans = [s for s in spans if s.get("kind") != "event" or all(abs(float(s["start"]) - at) > 0.2 for at in scripted)]
     lines = [(float(s["start"]), str(s.get("label") or s["text"]).strip()[:MAX_TEXT]) for s in spans if s.get("kind") in kinds]
     return [(start, text) for start, text in lines if text][:MAX_LINES]
 

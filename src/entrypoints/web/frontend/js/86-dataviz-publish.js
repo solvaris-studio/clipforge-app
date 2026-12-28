@@ -870,6 +870,8 @@ async function _dvzHistoryDiff(id) {
     tr.insertCell().textContent = _dvzHistValue(row.then);
   }
   box.replaceChildren(data.changes.length ? table : _dvzEdEl("p", "hint", "זהה לעכשיו."));
+  if (data.data) box.append(_dvzEdEl("p", "", "הנתונים - מהגרסה הזו ועד עכשיו:"), _dvzChangesView(data.data));   // 28.12.2026
+  if (data.data_error) box.append(_dvzEdEl("p", "hint", data.data_error));
   if (data.config_changed) box.append(_dvzEdEl("p", "hint", "config.yaml השתנה מאז הגרסה הזו - הוא לא משוחזר."));
 }
 

@@ -23,6 +23,7 @@ from dataviz.web import batch as dataviz_batch
 from dataviz.web import notify as dataviz_notify
 from dataviz.web import story_templates as dataviz_story_templates
 from dataviz.web import factcheck as dataviz_factcheck
+from dataviz.web import ranges as dataviz_ranges
 from dataviz.web import trash as dataviz_trash
 from dataviz.web import data as dataviz_data, episodes as dataviz_episodes, handoff as dataviz_handoff, kits as dataviz_kits, preview as dataviz_preview, publish as dataviz_publish
 
@@ -399,7 +400,7 @@ def _maker_episodes_running() -> set:
 @router.post("/api/dataviz/narration_draft")
 @W.limiter.limit("10/minute")
 async def api_dataviz_narration_draft(request: Request):
-    """20.10.2026: טיוטת תסריט קריינות מהנתונים (Gemini לפי כללי המכסה; בלעדיו - טיוטה מקומית). לא כותב כלום -
+    """20.10.2026: טיוטת תסריט קריינות מהנתונים. scope: רגעים בולטים / כל אירוע / שניהם; gemini: ניסוח ב-Gemini (רק כשביקשו). לא כותב כלום -
     הדפדפן שם את השורות בטיוטה של story.script."""
     payload, error = await _json_body(request)
     if error:
@@ -410,10 +411,11 @@ async def api_dataviz_narration_draft(request: Request):
         return JSONResponse({"error": "הפרק לא נמצא."}, status_code=404)
     overrides = dataviz_episodes.load_overrides_for_path(folder)
     draft = payload.get("draft") if isinstance(payload.get("draft"), dict) else {}
+    scope = payload.get("scope") if payload.get("scope") in dataviz_narration_draft.SCOPES else "moments"
     try:
         if draft:
             overrides = dataviz_episodes.draft_overrides(overrides, draft)
-        return await run_in_threadpool(dataviz_narration_draft.draft, folder, overrides)
+        return await run_in_threadpool(dataviz_narration_draft.draft, folder, overrides, scope=scope, gemini=payload.get("gemini") is True)
     except dataviz_episodes.EpisodeError as e:
         return JSONResponse({"error": str(e)}, status_code=e.status)
     except ConfigError as e:
@@ -1064,6 +1066,26 @@ async def api_dataviz_source_mapping(request: Request):
     return result
 
 
+@router.post("/api/dataviz/episodes/source_filter")
+@W.limiter.limit("30/minute")
+async def api_dataviz_source_filter(request: Request):
+    """28.12.2026: סינון שורות של מקור לפי קטגוריה - {episode, source, column, values}. נכתב ל-override בלבד."""
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    payload, error = await _json_body(request)
+    if error:
+        return error
+    name = str(payload.get("episode", ""))
+    try:
+        result = await run_in_threadpool(dataviz_ranges.set_filter, _dataviz_dir(), name, payload.get("source"), payload.get("column"), payload.get("values"))
+    except dataviz_episodes.EpisodeError as e:
+        return JSONResponse({"error": str(e)}, status_code=e.status)
+    except (KeyError, ValueError, OSError) as e:
+        return JSONResponse({"error": str(e)[:300]}, status_code=400)
+    W.audit_log.record_action("web", "dataviz_source_filter", details=name, username=request.client.host if request.client else None)
+    return result
+
+
 @router.post("/api/dataviz/episodes/hide")
 @W.limiter.limit("30/minute")
 async def api_dataviz_hide_episode(request: Request):
@@ -1355,6 +1377,7 @@ _DATA_PARTS = {
     "music": lambda folder, ov, source: dataviz_data.music_info(folder, ov),
     "clean": lambda folder, ov, source: dataviz_data.cleaning_report(folder, ov),   # גל 52
     "table": lambda folder, ov, source: dataviz_data.source_table(folder, ov, source),   # 20.10.2026: עריכה בטבלה
+    "ranges": lambda folder, ov, source: dataviz_ranges.presets(folder, ov),   # 28.12.2026: טווחי זמן מוכנים
     "facts": lambda folder, ov, source: dataviz_factcheck.fact_check(folder, ov),   # 20.10.2026: בדיקת עובדות
 }
 

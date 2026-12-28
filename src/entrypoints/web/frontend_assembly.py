@@ -62,7 +62,7 @@ LAZY_JS: Dict[str, Tuple[str, ...]] = {
     "dataviz_tools": ("js/47-dataviz-engine.js", "js/49-dataviz-queue-stats.js", "js/86-dataviz-publish.js", "js/88-dataviz-simple.js"),
     # 27.10.2026: bundle רביעי - 25 ההצעות מהבדיקה הטכנית (עריכה על התצוגה, מצב במאי, דגלים, ציון ועוד). עוטף את שלושת
     # הקודמים, אז נטען אחריהם
-    "dataviz_plus": ("js/85-dataviz-plus.js",),
+    "dataviz_plus": ("js/85-dataviz-plus.js", "js/89-dataviz-data-tools.js"),
     # 23.10.2026: ההגדרות הכלליות (הגדרות, גישה מהטלפון, צימוד מכשיר, תיקיית ייצוא) - נטען כשפותחים את המסך (switchTab)
     "settings": ("js/31-global-settings.js",),
     # 23.10.2026: מסך "תוצרים" - כל הסרטונים שהכלים ייצרו (גם ה-HTML שלו, lazy-html:outputs)

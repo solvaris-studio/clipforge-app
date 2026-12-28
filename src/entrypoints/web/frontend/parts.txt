@@ -95,6 +95,7 @@ js/85-dataviz-plus.js
 js/86-dataviz-publish.js
 js/87-dataviz-shell.js
 js/88-dataviz-simple.js
+js/89-dataviz-data-tools.js
 js/89-studio-more.js
 js/90-init.js
 html/99-end.html

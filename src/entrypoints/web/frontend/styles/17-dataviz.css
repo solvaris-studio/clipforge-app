@@ -125,6 +125,8 @@
     .dvz-chart-axis, .dvz-chart-note { fill: var(--color-text-3); font-size: var(--fs-2xs); }
     .dvz-chart-legend { display: flex; flex-wrap: wrap; gap: var(--sp-2); font-size: var(--fs-xs); color: var(--color-text-2); margin-block: 4px var(--sp-2); }
     .dvz-compare-table td:last-child { direction: ltr; text-align: end; }
+    .dvz-range-presets, .dvz-script-draft { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+    .dvz-filter-values { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); max-height: 220px; overflow-y: auto; }
     .dvz-wave { margin-block: var(--sp-2) 4px; cursor: crosshair; }
     .dvz-wave-bar { fill: var(--color-text-3); }
     .dvz-wave-window { fill: var(--color-accent-soft); stroke: var(--color-accent); stroke-width: 1; }
