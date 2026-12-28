@@ -259,6 +259,7 @@ const VE_DEPENDENT_FIELDS = {
   veTextFont: () => _veHasText("veText"),
   veSmartCrop: () => _veIsChecked("veVertical"),
   veSmartCropFace: () => _veIsChecked("veVertical") && _veIsChecked("veSmartCrop"),
+  veSmartCropFollow: () => _veIsChecked("veSmartCrop"),
   veChromakeyColor: () => _veIsChecked("veChromakey"),
   veChromakeySimilarity: () => _veIsChecked("veChromakey"),
   veChromakeyBlend: () => _veIsChecked("veChromakey"),
@@ -518,7 +519,7 @@ function _veBuildSummaryChips(o) {
   if (targets.length > 1) chips.push(`🎯 ${targets.length} יעדים`);
   else chips.push(shape.aspect === "1:1" ? "⬛ 1:1" : shape.vertical ? "📱 אנכי 9:16" : "🖥️ אופקי 16:9");
   if (o.preserve_resolution) chips.push("רזולוציית מקור");
-  if (o.vertical && o.smart_crop && !o.blur_background) chips.push(o.smart_crop_face ? "🎯 קרופ לפי פנים" : "🎯 קרופ חכם");
+  if (o.vertical && o.smart_crop && !o.blur_background) chips.push(o.smart_crop_follow ? "🎥 חיתוך שעוקב" : o.smart_crop_face ? "🎯 קרופ לפי פנים" : "🎯 קרופ חכם");
   if (o.blur_background) chips.push("🌫️ רקע מטושטש");
   const codecLabel = {h264: "H.264", hevc: "HEVC", av1: "AV1"}[o.codec] || o.codec;
   chips.push(`🎬 ${codecLabel}${o.container === "mkv" ? " · MKV" : ""}`);

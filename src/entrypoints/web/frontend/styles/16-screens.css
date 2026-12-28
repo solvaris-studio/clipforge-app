@@ -92,7 +92,7 @@
     }
     .modal-close:hover:not(:disabled) { background: var(--color-surface-3); color: var(--color-text); border-color: transparent; }
     .modal > .modal-close + :is(h3, h2) { padding-inline-end: 36px; }
-    .modal .actions { position: sticky; bottom: 0; z-index: 2; margin: var(--sp-3) calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)); padding: var(--sp-3) var(--sp-5); background: var(--color-surface-1); border-top: 1px solid var(--color-border); }
+    .modal .actions { position: sticky; bottom: calc(-1 * var(--sp-5)); z-index: 2; margin: var(--sp-3) calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)); padding: var(--sp-3) var(--sp-5); background: var(--color-surface-1); border-top: 1px solid var(--color-border); }
     @media (max-width: 700px) {
       .modal-bg { align-items: flex-end; padding: 0; }
       .modal-bg > .modal { width: 100% !important; max-width: 100%; max-height: 90vh; border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom: none; }

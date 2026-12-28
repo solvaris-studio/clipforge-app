@@ -56,11 +56,13 @@ const VE_COMPOSITES = {
       : {veDualOutput: false, veAspect: v, veVertical: _vePortrait(v)},
   },
   fill: {
-    legacy: ["veSmartCrop", "veSmartCropFace", "veBlurBackground", "veFit"],
-    read: () => _veIsChecked("veBlurBackground") ? "blur" : _veIsChecked("veSmartCrop") ? (_veIsChecked("veSmartCropFace") ? "face" : "smart")
+    legacy: ["veSmartCrop", "veSmartCropFace", "veSmartCropFollow", "veBlurBackground", "veFit"],
+    read: () => _veIsChecked("veBlurBackground") ? "blur"
+      : _veIsChecked("veSmartCrop") ? (_veIsChecked("veSmartCropFollow") ? (_veIsChecked("veSmartCropFace") ? "follow_face" : "follow") : _veIsChecked("veSmartCropFace") ? "face" : "smart")
       : _veValue("veFit") === "pad" ? "pad" : _veValue("veFit") === "crop" ? "center" : "auto",
     write: (v) => ({
-      veBlurBackground: v === "blur", veSmartCrop: v === "smart" || v === "face", veSmartCropFace: v === "face",
+      veBlurBackground: v === "blur", veSmartCrop: ["smart", "face", "follow", "follow_face"].includes(v), veSmartCropFace: v === "face" || v === "follow_face",
+      veSmartCropFollow: v.startsWith("follow"),
       veFit: v === "pad" ? "pad" : v === "center" ? "crop" : "auto",
     }),
   },
@@ -143,7 +145,7 @@ function _veRenderComposite(name) {
     const control = _veEl(VE_COMPOSITE_CONTROL[name]);
     if (control) control.value = value;
   }
-  if (name === "fill") _veEl("vePadColorRow").hidden = value !== "pad";
+  if (name === "fill") { _veEl("vePadColorRow").hidden = value !== "pad"; _veEl("veCropPathRow").hidden = !value.startsWith("follow"); }
   if (name === "silence") _veEl("veSilenceTuneRow").hidden = value === "off";
   if (name === "speed") { _veEl("veSpeedSliderWrap").hidden = value !== "speed"; _veEl("veTargetSecondsWrap").hidden = value !== "timelapse"; }
   if (name === "audio") { _veEl("veReplaceAudioRow").hidden = value !== "file"; _veEl("veAudioTrackWrap").hidden = value !== "original"; }

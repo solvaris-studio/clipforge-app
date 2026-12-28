@@ -607,7 +607,7 @@ function _collectRunOptions() {
     const el = (id) => document.getElementById(id);
     return {
       ls_count: el("lsCount").value, ls_length: el("lsLength").value, ls_mic: el("lsMic").value, ls_threshold: el("lsThreshold").value,
-      ls_punch: el("lsPunch").checked, ls_slowmo: el("lsSlowmo").checked, ls_face: el("lsFace").checked,
+      ls_punch: el("lsPunch").checked, ls_slowmo: el("lsSlowmo").checked, ls_face: el("lsFace").checked, ls_follow: el("lsFollow").checked,
     };
   }
   if (basename === "super_streamer.py") {
@@ -635,6 +635,7 @@ function _collectRunOptions() {
       vertical: document.getElementById("veVertical").checked,
       smart_crop: document.getElementById("veSmartCrop").checked,
       smart_crop_face: document.getElementById("veSmartCropFace").checked,
+      smart_crop_follow: document.getElementById("veSmartCropFollow").checked,
       blur_background: document.getElementById("veBlurBackground").checked,
       trim_start: _veTimeValue("veTrimStart", 0),
       trim_duration: _veTimeValue("veTrimDuration", null),

@@ -300,7 +300,7 @@ def build_render_jobs(video, title_name, info):
     # loudnorm מעבד ב-192kHz, ובלי חזרה ל-48kHz ה-AAC יצא ב-96kHz (נמצא בסטודיו בהרצה אמיתית, 16.10.2026)
     loudnorm_args = ["-af", "loudnorm=I=-14:LRA=11:TP=-1.5,aresample=48000"] if ENABLE_LOUDNORM else []
 
-    # קרופ חכם: מזיז את חלון הקרופ האנכי/מרובע לכיוון עיקר התזוזה בסרטון, במקום
+    # קרופ חכם: חלון הקרופ האנכי/מרובע עוקב אחרי הפעולה לאורך הסרטון (28.12.2026: follow_crop, כמו בסטודיו), במקום
     # קרופ מרכזי קבוע שעלול לחתוך פעולה שקורית בצדדים
     # 30.10.2026: הגודל לפי output_resolution (4K = 3840x2160 כמו קודם, "source" = הצלע הקצרה של המקור). הלוגו מצויר ל-4K -
     # ברזולוציה אחרת הוא והמרווח מהתחתית מוקטנים באותו יחס. בלי לוגו (ריק) אין קלט שני בכלל
@@ -308,14 +308,15 @@ def build_render_jobs(video, title_name, info):
     ratio = short / 2160
     tt_crop = f"crop={short}:{long_side}"
     sq_crop = f"crop={short}:{short}"
+    tt_follow = sq_follow = ""
     if ENABLE_SMART_CROP and not DRY_RUN:
         try:
-            from utils.media.smart_crop import compute_horizontal_crop_offset, offset_to_crop_x_expr
-            offset = compute_horizontal_crop_offset(video)
-            if abs(offset) > 0.05:
-                tt_crop = f"crop={short}:{long_side}:{offset_to_crop_x_expr(offset, short)}:(in_h-{long_side})/2"
-                sq_crop = f"crop={short}:{short}:{offset_to_crop_x_expr(offset, short)}:(in_h-{short})/2"
-                print(f"  🎯 קרופ חכם: היסט {offset:+.2f} (כיוון עיקר התזוזה בסרטון)")
+            from utils.media import follow_crop
+            keys = follow_crop.track(video, 0.0, info["total_frames"] / info["fps"], FFMPEG_EXE, info["width"], info["height"])
+            if keys:
+                tt_follow = follow_crop.crop_filter(keys, short, long_side) + ","
+                sq_follow = follow_crop.crop_filter(keys, short, short) + ","
+                print("  🎥 קרופ חכם: המסגרת עוקבת אחרי הפעולה")
         except Exception as e:
             print(f"  ⚠️ קרופ חכם נכשל, משתמש בקרופ מרכזי רגיל: {e}")
 
@@ -327,8 +328,8 @@ def build_render_jobs(video, title_name, info):
                 f"[bg][wm]overlay=(W-w)/2:H-h-{round(margin * ratio)}[outv]")
 
     yt_filter = _graph(f"scale={long_side}:{short}:force_original_aspect_ratio=decrease,pad={long_side}:{short}:(ow-iw)/2:(oh-ih)/2", 120)
-    tt_filter = _graph(f"scale={short}:{long_side}:force_original_aspect_ratio=increase,{tt_crop}", 120)
-    sq_filter = _graph(f"scale={short}:{short}:force_original_aspect_ratio=increase,{sq_crop}", 80)
+    tt_filter = _graph(f"{tt_follow}scale={short}:{long_side}:force_original_aspect_ratio=increase,{tt_crop}", 120)
+    sq_filter = _graph(f"{sq_follow}scale={short}:{short}:force_original_aspect_ratio=increase,{sq_crop}", 80)
     inputs = ["-i", video] + (["-i", WATERMARK] if WATERMARK else [])
     size = "4K" if short == 2160 else f"{short}p"
 

@@ -79,6 +79,8 @@ LAZY_JS: Dict[str, Tuple[str, ...]] = {
     "backup": ("js/38-daily-backup.js",),
     # 28.12.2026 (2.5): דוח תקלה באבחון המערכת (openProblemReport)
     "report": ("js/39-problem-report.js",),
+    # 28.12.2026 (2.5): תיקון המסלול של "חיתוך שעוקב" לקליפ אחד (openVeCropPath; גם ה-HTML שלו, lazy-html:crop_path)
+    "crop_path": ("js/45-crop-path.js",),
     # 24.10.2026: תוספות לסטודיו מסיור השימושיות (בחירת תיקייה ועוד) - נטען כשהסטודיו נפתח (setVeFocus), כדי לא להגדיל את הראשי
     "studio_more": ("js/89-studio-more.js",),
 }

@@ -442,6 +442,11 @@ if args.smart_crop_face and not SMART_CROP_FACE:
     print("[INFO] --smart-crop-face מתעלם - רלוונטי רק עם --smart-crop פעיל בפועל.")
     sys.stdout.flush()
 
+SMART_CROP_FOLLOW = args.smart_crop_follow and SMART_CROP
+if args.smart_crop_follow and not SMART_CROP_FOLLOW:
+    print("[INFO] --smart-crop-follow מתעלם - רלוונטי רק עם --smart-crop פעיל בפועל.")
+    sys.stdout.flush()
+
 CAPTIONS = args.captions and args.keep_audio
 if args.captions and not CAPTIONS:
     print("[INFO] --captions מתעלם - דורש --keep-audio (בלי זה אין אודיו בפלט לתמלל).")
@@ -1019,6 +1024,29 @@ def resolve_smart_crop_offset(video_path):
     except Exception as e:
         print(f"  ⚠️ ניתוח smart-crop נכשל (ממשיך עם קרופ במרכז): {e}")
         return None
+
+
+FOLLOW_PREVIEW_MAX_SECONDS = 600.0
+
+
+def resolve_follow_crop(video_path, start, duration, probe_info, edited_path=None):
+    """מסלול החיתוך של הקטע בזמן המקור (utils/media/follow_crop.py), או None. מסלול שהמשתמש תיקן לקליפ הזה גובר על הניתוח."""
+    from utils.media import follow_crop
+    if edited_path:
+        return follow_crop.clean_path(edited_path) or None
+    if not SMART_CROP_FOLLOW:
+        return None
+    # תצוגה מקדימה של הקלטה ארוכה לא מחכה לניתוח של כולה: עד שהמסלול נשמר ברינדור היא מציגה את ההיסט הקבוע
+    keys = follow_crop.track(video_path, start, duration, FFMPEG_EXE, probe_info.get("width") or 0, probe_info.get("height") or 0,
+                             mode="face" if SMART_CROP_FACE else "motion",
+                             cached_only=PREVIEW_FRAME_SECONDS is not None and duration > FOLLOW_PREVIEW_MAX_SECONDS)
+    name = os.path.basename(video_path)
+    if keys:
+        print(f"[INFO] {name}: החיתוך עוקב אחרי {'הפנים' if SMART_CROP_FACE else 'הפעולה'} ({len(keys)} נקודות).")
+    else:
+        print(f"[INFO] {name}: לא נמצא אחרי מה לעקוב - החיתוך נשאר במקום אחד.")
+    sys.stdout.flush()
+    return keys
 
 
 def detect_silence_trim_bounds(video_path, duration):
@@ -1763,7 +1791,16 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         sys.stdout.flush()
 
     crop_variant = (cfg.FIT == "crop") or (cfg.FIT == "auto" and variant["orientation"] in ("vertical", "square"))
-    smart_crop_offset = resolve_smart_crop_offset(video_path) if crop_variant else None
+    follow_filter = ""
+    if crop_variant and not cfg.BLUR_BACKGROUND and cfg.ROTATE in (0, 180):
+        from utils.media import follow_crop
+        crop_keys = resolve_follow_crop(video_path, trim_start_seconds, duration, probe_info, overrides.get("crop_path"))
+        if crop_keys:
+            follow_filter = follow_crop.crop_filter(follow_crop.shift(crop_keys, trim_start_seconds, duration), output_width, output_height)
+    elif overrides.get("crop_path"):
+        print(f"[INFO] {filename}: מסלול החיתוך של הקליפ מתעלם - הפלט הזה לא נחתך, או מסובב ב-90 מעלות.")
+        sys.stdout.flush()
+    smart_crop_offset = resolve_smart_crop_offset(video_path) if crop_variant and not follow_filter else None
     if smart_crop_offset is not None:
         print(f"[INFO] {filename}: smart-crop - היסט קרופ {smart_crop_offset:+.2f} (מ-1.0 שמאלה עד 1.0 ימינה).")
         sys.stdout.flush()
@@ -1781,6 +1818,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         bool(cfg.ORIENTATION_FILTERS) or cfg.DEINTERLACE or bool(cfg.EQ_FILTER) or bool(cfg.TEXT_FILE_PATH)
         or cfg.FADE_IN_SECONDS > 0 or cfg.FADE_OUT_SECONDS > 0 or bool(cfg.LAYERS) or cfg.PROGRESS_BAR is not None
         or cfg.FRAME_BORDER is not None or bool(cfg.VIGNETTE_FILTER) or cfg.KEN_BURNS > 0 or cfg.WATERMARK_MOVE_SECONDS > 0
+        or bool(follow_filter)
     )
     if (custom_geometry or cpu_only_filters) and use_hwaccel_for_file:
         use_hwaccel_for_file = False
@@ -1933,7 +1971,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         progress_bar=cfg.PROGRESS_BAR, frame_border=cfg.FRAME_BORDER, frame_radius=cfg.FRAME_RADIUS,
         vignette_filter=cfg.VIGNETTE_FILTER, ken_burns_filter=ken_burns_filter,
         watermark_cycle_positions=watermark_cycle_positions, watermark_cycle_seconds=cfg.WATERMARK_MOVE_SECONDS,
-        pip_audio_input_index=pip_audio_input_index, pip_duck=cfg.PIP_DUCK,
+        pip_audio_input_index=pip_audio_input_index, pip_duck=cfg.PIP_DUCK, follow_crop=follow_filter,
     )
 
     total_frames = max(1, int(output_seconds * output_fps_value))

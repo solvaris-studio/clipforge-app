@@ -36,7 +36,7 @@ AREA_TITLES: Dict[str, str] = {
 # בממשק יושב באזור הזה, ושדה "legacy" מוסתר שייך לאזור של הבורר המאוחד שכותב אותו.
 FIELD_AREAS: Dict[str, str] = {}
 for _area, _fields in {
-    "output": ("targets", "vertical", "aspect", "custom_width", "custom_height", "dual_output", "fit", "smart_crop", "smart_crop_face",
+    "output": ("targets", "vertical", "aspect", "custom_width", "custom_height", "dual_output", "fit", "smart_crop", "smart_crop_face", "smart_crop_follow",
                "blur_background", "pad_color", "preserve_resolution", "resolution", "scale_algo", "rotate", "flip"),
     "time": ("trim_start", "trim_duration", "trim_silence", "remove_mid_silence", "silence_threshold_db", "silence_min_duration",
              "remove_ranges", "speed", "target_seconds", "fade_in_seconds", "fade_out_seconds",
@@ -261,6 +261,7 @@ def _merge_ranges(ranges: List[List[float]]) -> List[List[float]]:
 # גל 30: הלוגו לקליפ אחד (קובץ, מיקום/גרירה, גודל, שקיפות) - עובר כמו שהוא; הטיפוסים
 # נבדקים ב-sanitize_batch_overrides
 CLIP_LOGO_FIELDS = ("watermark_path", "watermark_position", "watermark_x", "watermark_y", "watermark_scale", "watermark_opacity")
+CLIP_KEPT_FIELDS = (*CLIP_LOGO_FIELDS, "crop_path")   # 28.12.2026: מסלול החיתוך של הקליפ, בזמן המקור
 CLIP_TIME_FIELDS = ("trim_start", "trim_duration", "remove_ranges")
 
 
@@ -273,8 +274,8 @@ def compile_clip_edit(edit: Any) -> Dict[str, Any]:
     if not isinstance(edit, dict):
         return {}
     out: Dict[str, Any] = {}
-    for key in CLIP_LOGO_FIELDS:
-        if edit.get(key) not in (None, ""):
+    for key in CLIP_KEPT_FIELDS:
+        if edit.get(key) not in (None, "", []):
             out[key] = edit[key]
     layers = edit.get("layers")
     if isinstance(layers, list) and layers:

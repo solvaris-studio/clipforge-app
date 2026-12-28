@@ -215,7 +215,7 @@ def test_sampling_reads_ffmpeg_frames_and_keeps_the_biggest_sure_face(monkeypatc
             return 1, np.array([[48, 27, 96, 108, 0.9], [240, 100, 200, 150, 0.3], [0, 0, 20, 20, 0.95]], dtype=np.float32)
 
     monkeypatch.setattr(ft.subprocess, "run", fake_run)
-    monkeypatch.setattr(cv2, "FaceDetectorYN_create", lambda *a, **k: _Detector())
+    monkeypatch.setattr(cv2, "FaceDetectorYN", type("Fake", (), {"create": staticmethod(lambda *a, **k: _Detector())}))
     samples = ft.sample_faces("in.mkv", 12.5, 30, "ffmpeg", 1280, 720)
     assert samples == [(0.2, 0.3, 0.2), None, (0.2, 0.3, 0.2)]    # הגדול מבין הבטוחים; 0.3 ביטחון לא נחשב
     cmd = seen["cmd"]

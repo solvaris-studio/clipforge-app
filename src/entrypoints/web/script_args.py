@@ -412,10 +412,14 @@ def _ve_args_remove_watermark_and_pip(payload, args, batch_overrides_path=None, 
 def _ve_args_trim(payload, args, batch_overrides_path=None, layers_path=None):
     if payload.get("vertical"):
         args += ["--vertical"]
-        if payload.get("smart_crop"):
-            args += ["--smart-crop"]
-            if payload.get("smart_crop_face"):
-                args += ["--smart-crop-face"]
+    # 28.12.2026: גם לריבוע, 4:5, גודל מותאם ופלט כפול. קודם הבחירה נבלעה שם בשקט והחיתוך נשאר במרכז
+    if payload.get("smart_crop") and (payload.get("vertical") or payload.get("dual_output") or payload.get("fit") == "crop"
+                                      or payload.get("aspect") in ("9:16", "1:1", "4:5", "custom")):
+        args += ["--smart-crop"]
+        if payload.get("smart_crop_face"):
+            args += ["--smart-crop-face"]
+        if payload.get("smart_crop_follow"):
+            args += ["--smart-crop-follow"]
     if payload.get("blur_background"):
         args += ["--blur-background"]
     only_files = payload.get("only_files")
@@ -746,6 +750,8 @@ def _args_long_to_shorts(payload, batch_overrides_path=None, layers_path=None):
     for key, flag in (("ls_punch", "--no-punch-in"), ("ls_slowmo", "--no-slowmo"), ("ls_face", "--no-face-track")):
         if payload.get(key) is False:
             args.append(flag)
+    if payload.get("ls_follow"):
+        args.append("--follow-action")
     return args
 
 

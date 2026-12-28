@@ -50,6 +50,7 @@ js/41-dataviz-packages.js
 js/42-dataviz-screen.js
 js/43-dataviz-studio.js
 js/44-dataviz-editor.js
+js/45-crop-path.js
 js/47-dataviz-engine.js
 js/49-dataviz-queue-stats.js
 js/50-editor-organization.js

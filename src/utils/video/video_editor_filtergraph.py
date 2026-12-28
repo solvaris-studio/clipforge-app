@@ -141,6 +141,7 @@ def build_edit_filter_complex(
     gpu_prefix: Optional[List[str]] = None,
     audio_fx_filters: Optional[List[str]] = None,
     broll_audio_sources: Optional[List[Dict[str, Any]]] = None,
+    follow_crop: str = "",
 ) -> Tuple[str, List[str]]:
     """בונה filter_complex יחיד לכל שילוב אפשרי של הפעולות (מהירות/watermark/סקייל) -
     מקביל ל-utils/media/timelapse.py.build_filter_complex, עם ענף watermark אופציונלי
@@ -340,6 +341,10 @@ def build_edit_filter_complex(
             video_chain_parts.append(f"delogo=x={rx}:y={ry}:w={rw}:h={rh}")
     # item 83: סיבוב/מראה - *אחרי* delogo, כדי שאזור המחיקה יישאר בקואורדינטות
     # של המקור כפי שהמשתמש סימן אותו (על פריים לא-מסובב).
+    # 28.12.2026: חיתוך שעוקב אחרי הפעולה - לפני הסיבוב והמראה (המסלול נמדד על המקור) ולפני הסרת שקט ושינוי מהירות
+    # (הוא בזמן המקור). אחריו הפריים כבר ביחס של הפלט, וה-crop של scale_chain לא משנה כלום.
+    if follow_crop and not use_hwaccel:
+        video_chain_parts.append(follow_crop)
     if orientation_filters and not use_hwaccel:
         video_chain_parts += orientation_filters
     silence_video_filter, silence_audio_filter = build_silence_removal_filters(silence_removal_intervals or [])

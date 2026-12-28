@@ -133,6 +133,7 @@ const VE_CLIP_GROUPS = {
   logo_place: {label: "מיקום הלוגו", fields: {watermark_position: "veWatermarkPosition", watermark_x: "veWatermarkX", watermark_y: "veWatermarkY"}},
   logo_scale: {label: "גודל הלוגו", fields: {watermark_scale: "veWatermarkScale"}},
   logo_opacity: {label: "שקיפות הלוגו", fields: {watermark_opacity: "veWatermarkOpacity"}},
+  crop_path: {label: "מסלול החיתוך", fields: {crop_path: "veCropPath"}},   // 28.12.2026: רק לקליפ אחד (setVeClipCropPath)
 };
 const VE_CLIP_TIME_FIELDS = VE_CLIP_GROUPS.time.fields;
 const VE_CLIP_FIELD_GROUP = {};  // מזהה שדה -> קבוצה
@@ -234,6 +235,7 @@ function _veCompactClipEdits() {
         compact.watermark_y = parseFloat(edit.watermark_y);
       }
     }
+    if (_veClipHasGroup(edit, "crop_path")) compact.crop_path = _veParseRangesText(edit.crop_path);
     if (_veClipHasGroup(edit, "logo_scale")) compact.watermark_scale = (parseFloat(edit.watermark_scale) || 15) / 100;
     if (_veClipHasGroup(edit, "logo_opacity") && !("watermark_opacity" in compact)) {
       const opacity = parseFloat(edit.watermark_opacity);
@@ -328,6 +330,22 @@ function revertVeClipGroup(group) {
   _veScheduleProjectSave();
 }
 
+// 28.12.2026: מסלול החיתוך נערך בחלון משלו (45-crop-path.js), גם בלי להיכנס למצב עריכת קליפ
+function openVeCropPath() {
+  const file = _veClipScopeFile || _veEl("vePreviewFile").value;
+  if (!file) { uiToast("בחר קודם תיקייה וקובץ בתצוגה המקדימה", "warn"); return; }
+  uiLoadLazy("crop_path").then(() => showCropPath(file)).catch((e) => uiToast(e.message, "warn"));
+}
+
+function setVeClipCropPath(file, keys) {
+  const edit = {...(_veClipEdits[file] || {})};
+  if (keys.length) edit.crop_path = JSON.stringify(keys); else delete edit.crop_path;
+  if (Object.keys(edit).length) _veClipEdits[file] = edit; else delete _veClipEdits[file];
+  if (_veTimeScope === "clip" && _veClipScopeFile === file) _veShowClipValues(file);
+  _veSyncClipScopeUi();
+  _veScheduleProjectSave();
+}
+
 async function revertVeClipEdits() {
   if (_veTimeScope !== "clip") return;
   const file = _veClipScopeFile;
@@ -351,8 +369,8 @@ async function promoteVeClipEdits() {
   if (!count) return;
   if (!await veConfirm(`להחיל את ${count} השינויים של "${file}" על כל הקבצים?\nקבצים שיש להם עריכה משלהם שומרים אותה.`, {okLabel: "📋 החל על כל הקבצים"})) return;
   const edit = _veClipEdits[file] || {};
-  for (const group of _veClipGroupsOf(file)) for (const key of _veClipGroupKeys(group)) _veRecipeTime[key] = edit[key] ?? "";
-  delete _veClipEdits[file];
+  for (const group of _veClipGroupsOf(file)) if (group !== "crop_path") for (const key of _veClipGroupKeys(group)) _veRecipeTime[key] = edit[key] ?? "";
+  if (edit.crop_path) _veClipEdits[file] = {crop_path: edit.crop_path}; else delete _veClipEdits[file];   // המסלול הוא של הסרטון הזה בלבד
   const layers = _veLayersValue();
   if (layers.some(layer => layer.clip === file)) {
     for (const layer of layers) if (layer.clip === file) delete layer.clip;

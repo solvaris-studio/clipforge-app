@@ -637,11 +637,18 @@
                     <select id="veFillMode">
                       <option value="auto">אוטומטי (חיתוך לאנכי/ריבוע, שוליים לרחב)</option>
                       <option value="center">✂️ חיתוך במרכז</option>
-                      <option value="smart">🎯 חיתוך חכם (לפי תנועה)</option>
-                      <option value="face">🙂 חיתוך לפי פנים</option>
+                      <option value="follow">🎥 עוקב אחרי הפעולה</option>
+                      <option value="follow_face">🙂 עוקב אחרי הפנים</option>
+                      <option value="smart">🎯 מקום אחד, לפי הפעולה</option>
+                      <option value="face">🙂 מקום אחד, לפי הפנים</option>
                       <option value="pad">▭ שוליים (כל הפריים)</option>
                       <option value="blur">🌫️ רקע מטושטש (כל הפריים)</option>
                     </select>
+                  </div>
+                  <div class="ve-row ve-composite-sub u-indent" id="veCropPathRow" hidden>
+                    <label title="בודקים איך המסגרת זזה בקליפ שבתצוגה המקדימה, ומתקנים איפה שצריך. התיקון נשמר לקליפ הזה בלבד.">↳ המסלול של הקליפ:</label>
+                    <button type="button" id="veCropPathOpen" onclick="openVeCropPath()">🎥 בדיקה ותיקון</button>
+                    <span id="veCropPathState" class="ve-field-msg"></span>
                   </div>
                   <div class="ve-row ve-composite-sub u-indent" id="vePadColorRow" hidden>
                     <label title="צבע השוליים סביב הפריים (letterbox).">↳ צבע שוליים:</label>

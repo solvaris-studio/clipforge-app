@@ -247,6 +247,24 @@ def api_video_editor_scene_cuts(folder: str = "", file: str = ""):
         return JSONResponse({"error": "ffmpeg לא נמצא."}, status_code=503)
 
 
+@router.get("/api/video_editor/crop_path")
+def api_video_editor_crop_path(folder: str = "", file: str = "", mode: str = "motion"):
+    """28.12.2026: המסלול האוטומטי של "חיתוך שעוקב" לקובץ שלם, כדי לתקן אותו. [] = אין אחרי מה לעקוב."""
+    path = _source(folder, file)
+    if not path:
+        return JSONResponse({"error": "קובץ לא נמצא."}, status_code=404)
+    from utils.media import follow_crop
+    from utils.media.ffprobe_cache import probe_video
+    from utils.shared.ffmpeg_locator import get_ffmpeg_exe
+    info = probe_video(path) or {}
+    if not info.get("duration") or not info.get("width"):
+        return JSONResponse({"error": "לא הצלחתי לקרוא את הסרטון."}, status_code=422)
+    with _analysis_lock:
+        keys = follow_crop.track(path, 0.0, float(info["duration"]), get_ffmpeg_exe(), info["width"], info["height"],
+                                 mode="face" if mode == "face" else "motion")
+    return {"keys": keys or [], "duration": info["duration"]}
+
+
 @router.get("/api/video_editor/loudness")
 def api_video_editor_loudness(folder: str = "", file: str = ""):
     path = _source(folder, file)

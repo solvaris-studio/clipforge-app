@@ -26,7 +26,7 @@ SRC_DIR = os.path.join(BASE_DIR, "src")
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
-from utils.media import audio_tracks, face_track, moment_finder, shorts_layout  # noqa: E402
+from utils.media import audio_tracks, face_track, follow_crop, moment_finder, shorts_layout  # noqa: E402
 from utils.media.ffprobe_cache import probe_video  # noqa: E402
 from utils.media.timelapse import find_video_files  # noqa: E402
 from utils.shared.export_dir import output_dir  # noqa: E402
@@ -49,6 +49,7 @@ def parse_args(argv=None):
     parser.add_argument("--no-punch-in", action="store_true", help="בלי זום על השיא")
     parser.add_argument("--no-slowmo", action="store_true", help="בלי הילוך איטי על השיא")
     parser.add_argument("--no-face-track", action="store_true", help="מסגרת ה-Facecam חתוכה למרכז ולא עוקבת אחרי הפנים")
+    parser.add_argument("--follow-action", action="store_true", help="החיתוך של המשחק עוקב אחרי הפעולה במקום להישאר במרכז")
     parser.add_argument("--mic-track", type=str, default="auto",
                         help="ערוץ מיקרופון לערבוב מעל המשחק: auto (ערוץ שכותרתו mic, כמו בהקלטה של ClipForge), none, או מספר ערוץ")
     parser.add_argument("--threshold", type=float, default=highlight_detect.DEFAULT_THRESHOLD_OFFSET_DB,
@@ -141,11 +142,16 @@ def process_file(path, args, ffmpeg_exe, ffprobe_exe, dest):
         if layout == "facecam" and has_cam and not args.no_face_track:
             cam_track = face_track.track(path, moment.start, length, ffmpeg_exe, *streams[1])
             print("   👤 המסגרת עוקבת אחרי הפנים" if cam_track else "   👤 לא זוהו פנים במצלמה - חיתוך למרכז")
+        follow = None
+        if args.follow_action and all(streams[0]):
+            keys = follow_crop.track(path, moment.start, length, ffmpeg_exe, *streams[0])
+            follow = follow_crop.shift(keys, moment.start, length) if keys else None
+            print("   🎥 החיתוך עוקב אחרי הפעולה" if follow else "   🎥 אין צד אחד שהפעולה קורית בו - חיתוך למרכז")
         cmd = shorts_layout.build_command(ffmpeg_exe, path, moment.start, length, out, layout=layout,
                                           has_cam=has_cam, punch_at=None if args.no_punch_in else moment.peak_in_clip,
                                           mic_track=mic_track, cam_track=cam_track,
                                           slowmo_at=None if args.no_slowmo else moment.peak_in_clip, fps=source_fps(info),
-                                          tonemap=tonemap)
+                                          tonemap=tonemap, follow=follow)
         try:
             result = subprocess.run(cmd, capture_output=True, timeout=1800, creationflags=NO_WINDOW_FLAGS)
             error = result.stderr.decode("utf-8", errors="replace")[-400:] if result.returncode != 0 else ""

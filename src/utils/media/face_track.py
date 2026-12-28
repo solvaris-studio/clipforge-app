@@ -48,7 +48,7 @@ def sample_faces(path: str, start: float, duration: float, ffmpeg_exe: str, cam_
         import cv2
         import numpy as np
         raw = subprocess.run(cmd, capture_output=True, timeout=timeout, creationflags=NO_WINDOW_FLAGS).stdout
-        detector = cv2.FaceDetectorYN_create(FACE_MODEL_PATH, "", (SAMPLE_W, height))
+        detector = cv2.FaceDetectorYN.create(FACE_MODEL_PATH, "", (SAMPLE_W, height))
         samples: List[Sample] = []
         for offset in range(0, len(raw) - frame_bytes + 1, frame_bytes):
             frame = np.frombuffer(raw, dtype=np.uint8, count=frame_bytes, offset=offset).reshape(height, SAMPLE_W, 3)

@@ -14,9 +14,9 @@
 #     הצליל). ה-Short מתארך בשנייה. הזום על השיא מחושב על הזמן המקורי, ולכן שניהם יושבים על אותו רגע.
 # 28.12.2026: tonemap=True - הקלטת HDR (PQ/HLG) מומרת ל-SDR עם אותה שרשרת של הסטודיו. בלעדיה ה-Short יצא דהוי.
 # טהור - רק בונה את הפקודה; my_scripts/video/long_to_shorts.py מריץ.
-from typing import List, Optional, Tuple
+from typing import List, Optional, Sequence, Tuple
 
-from utils.media import face_track
+from utils.media import face_track, follow_crop
 from utils.video.video_editor_fps_hdr import HDR_TONEMAP_FILTER
 
 W, H = 1080, 1920
@@ -68,14 +68,17 @@ def build_command(ffmpeg_exe: str, source: str, start: float, duration: float, o
                   has_cam: bool = False, punch_at: Optional[float] = None, mic_track: Optional[int] = None,
                   video_args: Optional[List[str]] = None, cam_track: Optional[face_track.Track] = None,
                   slowmo_at: Optional[float] = None, fps: Optional[float] = None, has_audio: bool = True,
-                  tonemap: bool = False) -> List[str]:
+                  tonemap: bool = False, follow: Optional[Sequence[Tuple[float, float]]] = None) -> List[str]:
     """punch_at / slowmo_at - שניות מתחילת הקטע (Moment.peak_in_clip), או None. fps - קצב הפריימים של המקור, כדי שהפלט
     יישאר בקצב קבוע אחרי ההילוך האיטי. has_audio=False - מקור בלי שמע (אז ההילוך האיטי על הווידאו בלבד).
-    tonemap=True - המשחק צולם ב-HDR (המצלמה היא תמיד SDR)."""
+    tonemap=True - המשחק צולם ב-HDR (המצלמה היא תמיד SDR).
+    follow - מסלול של follow_crop בזמן הקטע: המשחק נחתך סביב הפעולה ולא למרכז."""
     facecam = layout == "facecam" and has_cam
     window = slowmo_window(duration, slowmo_at)
     video_out = "[vl]" if window else "[v]"
     to_sdr = f"{HDR_TONEMAP_FILTER}," if tonemap else ""
+    if follow:
+        to_sdr = f"{follow_crop.crop_filter(follow, W, GAME_H if facecam else H)},{to_sdr}"
     if facecam:
         cam = (face_track.crop_filter(cam_track, W, CAM_H) if cam_track
                else f"scale={W}:{CAM_H}:force_original_aspect_ratio=increase,crop={W}:{CAM_H}")

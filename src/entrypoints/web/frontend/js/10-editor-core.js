@@ -224,6 +224,7 @@ function _applyVideoEditorFields(fields) {
   document.getElementById("veSmartCrop").checked = !!fields.smart_crop;
   document.getElementById("veSmartCropFace").disabled = !fields.smart_crop;
   document.getElementById("veSmartCropFace").checked = !!fields.smart_crop_face;
+  document.getElementById("veSmartCropFollow").checked = !!fields.smart_crop_follow;
   document.getElementById("veBlurBackground").checked = !!fields.blur_background;
   document.getElementById("veTrimStart").value = fields.trim_start ?? 0;
   document.getElementById("veTrimDuration").value = fields.trim_duration ?? "";
@@ -1094,6 +1095,7 @@ const VE_FAVORITABLE_FIELDS = {
   vertical: {id: "veVertical", label: "פורמט אנכי"},
   smart_crop: {id: "veSmartCrop", label: "קרופ חכם"},
   smart_crop_face: {id: "veSmartCropFace", label: "קרופ חכם לפי פנים"},
+  smart_crop_follow: {id: "veSmartCropFollow", label: "חיתוך שעוקב"},
   blur_background: {id: "veBlurBackground", label: "רקע מטושטש"},
   preserve_resolution: {id: "vePreserveResolution", label: "שימור רזולוציית מקור"},
   trim_start: {id: "veTrimStart", label: "התחלת חיתוך"},

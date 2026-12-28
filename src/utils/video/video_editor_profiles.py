@@ -49,7 +49,7 @@ PROFILE_SCHEMA_VERSION = 1
 PROFILE_FIELDS = (
     "watermark_path", "watermark_position", "watermark_opacity", "watermark_scale", "watermark_x", "watermark_y",
     "remove_watermark_position", "pip_path", "pip_position", "pip_scale", "pip_opacity", "pip_x", "pip_y",
-    "vertical", "smart_crop", "smart_crop_face", "blur_background",
+    "vertical", "smart_crop", "smart_crop_face", "smart_crop_follow", "blur_background",
     "trim_start", "trim_duration", "trim_silence", "target_seconds",
     "keep_audio", "captions", "captions_translate", "loudnorm", "loudnorm_target", "denoise", "sharpen",
     "thumbnail", "codec",

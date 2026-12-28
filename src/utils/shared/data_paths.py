@@ -69,6 +69,7 @@ DATAVIZ_TEMPLATES = "dataviz_templates"   # 27.10.2026: "שמור כתבנית" 
 DATAVIZ_FLAGS = "dataviz_flags"           # 27.10.2026: דגלים למדינות (images.flags) - יורדים בלחיצה בעורך
 # --- מטמונים ומצב ריצה ---
 FFPROBE_CACHE = "ffprobe_cache.json"
+CROP_TRACKS = "crop_tracks"               # 28.12.2026: מסלולי חיתוך לאורך (utils/media/follow_crop.py)
 RENDER_LOCK = "render.lock"
 RENDER_WAITERS = "render_waiters.json"
 MOVE_UNDO_LOG = "last_move_batch.json"
@@ -92,7 +93,7 @@ FOLDERS = {
     **dict.fromkeys((DATAVIZ_EPISODES, DATAVIZ_OVERRIDES, DATAVIZ_HIDDEN, DATAVIZ_TAGS, DATAVIZ_HISTORY, DATAVIZ_SMART, DATAVIZ_TRASH,
                      DATAVIZ_VARIANTS, DATAVIZ_CACHE, DATAVIZ_MAPS, DATAVIZ_KITS, DATAVIZ_QUEUE, DATAVIZ_RENDER_STATS,
                      DATAVIZ_TEMPLATES, DATAVIZ_FLAGS), "dataviz"),
-    **dict.fromkeys((FFPROBE_CACHE, RENDER_WAITERS, MOVE_UNDO_LOG, LEGACY_DISK_REPORT), "cache"),
+    **dict.fromkeys((FFPROBE_CACHE, CROP_TRACKS, RENDER_WAITERS, MOVE_UNDO_LOG, LEGACY_DISK_REPORT), "cache"),
 }
 DATAVIZ_FOLDER = "dataviz"
 # קבצים שנוצרים ליד שם מהמיפוי ועוברים איתו: גיבוי של "אפס הגדרות"/ייבוא, וקובצי הצד של SQLite

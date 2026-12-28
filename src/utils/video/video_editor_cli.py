@@ -230,6 +230,11 @@ def build_parser():
              "(מרכז) אם לא זוהו פנים בכלל, בדיוק כמו כשל ניתוח-תזוזה. מתעלם בשקט בלי --smart-crop."
     )
     parser.add_argument(
+        "--smart-crop-follow", action="store_true",
+        help="עם --smart-crop: החיתוך זז לאורך הסרטון אחרי הפעולה (או הפנים, עם --smart-crop-face), עומד במקום כשהיא קרובה "
+             "וקופץ במעבר סצנה (utils/media/follow_crop.py). בלעדיו - היסט אחד לכל הסרטון."
+    )
+    parser.add_argument(
         "--captions", action="store_true",
         help="שורף כתוביות אוטומטיות (תמלול faster-whisper, זהה ל-rocket_shorts_publisher.py) "
              "לתוך הפלט אחרי הרינדור - דורש --keep-audio (בלי זה אין בכלל אודיו בפלט לתמלל, "

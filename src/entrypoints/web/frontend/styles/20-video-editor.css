@@ -464,3 +464,13 @@
     .ve-sticky-bar button { width: 100%; }
   }
   }
+
+  /* 28.12.2026: תיקון המסלול של "חיתוך שעוקב" */
+  .crop-path-modal { width: min(860px, 94vw); }
+  .crop-path-stage { position: relative; margin: var(--sp-2) auto; background: var(--media-bg); overflow: hidden; border-radius: var(--r-md); width: fit-content; max-width: 100%; }
+  .crop-path-stage video { display: block; max-width: 100%; max-height: 52vh; }
+  .crop-path-frame { position: absolute; top: 0; bottom: 0; cursor: ew-resize; touch-action: none; box-shadow: 0 0 0 100vmax var(--media-scrim), inset 0 0 0 2px var(--color-accent); }
+  .crop-path-frame:focus-visible { outline: 2px solid var(--media-text); outline-offset: -5px; }
+  .crop-path-track svg { display: block; width: 100%; height: 36px; background: var(--color-sunken); border-radius: var(--r-sm); }
+  .crop-path-track polyline { fill: none; stroke: var(--color-accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .crop-path-track input { width: 100%; }

@@ -20,6 +20,7 @@ FIELD_HELP_EN: Dict[str, Tuple[str, str]] = {
     "vertical": ("Vertical format (9:16)", "Renders 1080x1920 for Shorts/TikTok/Reels instead of 1920x1080."),
     "smart_crop": ("Smart crop", "Moves the vertical crop window toward where the action is, instead of always cropping the center."),
     "smart_crop_face": ("Face-based crop", "Smart crop that follows detected faces instead of motion."),
+    "smart_crop_follow": ("Moving crop", "With smart crop: the crop moves along the video after the action or the face, instead of one position for the whole video."),
     "blur_background": ("Blurred background", "Fits the whole horizontal frame inside the vertical output over a blurred copy, instead of cropping."),
     "trim_start": ("Trim start", "Skip this many seconds (or mm:ss) at the start of every file."),
     "trim_duration": ("Trim length", "Keep only this many seconds after the trim start - empty keeps everything."),
