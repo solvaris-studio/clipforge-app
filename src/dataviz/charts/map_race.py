@@ -89,7 +89,7 @@ class MapRace(BaseChart):
             polygons = feature.get("polygons") or [[ring] for ring in feature["rings"]]
             biggest = max(polygons, key=lambda polygon: abs(_signed_area(polygon[0])))
             self._label_at[feature["name"]] = ring_centroid(biggest[0])
-        self._legend_ax = None
+        self._legend_ax: Any = None
         if style.get("legend"):
             self.build_legend()
         ax.set_xticks([])
