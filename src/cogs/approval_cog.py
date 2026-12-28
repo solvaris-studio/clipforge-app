@@ -40,19 +40,24 @@ class ApprovalView(discord.ui.View):
             return False
         return True
 
-    @discord.ui.button(label="✅ אשר לרינדור", style=discord.ButtonStyle.success)
-    async def approve(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self.cog.resolve_pending(self.pending_id, self.video_path, approved=True)
+    async def _decide(self, interaction: discord.Interaction, approved: bool, done: str):
+        # התשובה לדיסקורד קודם: העברה בין כוננים מעתיקה את הקובץ, ואינטראקציה בלי תשובה תוך 3 שניות נכשלת
+        await interaction.response.defer()
+        error = await self.cog.resolve_pending(self.pending_id, self.video_path, approved=approved)
+        if error:   # הקליפ נשאר ממתין - הכפתורים נשארים פעילים
+            await interaction.edit_original_response(content=f"⚠️ הפעולה נכשלה, והקליפ עדיין ממתין: {error}", view=self)
+            return
         for child in self.children:
             child.disabled = True
-        await interaction.response.edit_message(content="✅ **אושר** - ייכלל בריצת הרינדור הבאה.", view=self)
+        await interaction.edit_original_response(content=done, view=self)
+
+    @discord.ui.button(label="✅ אשר לרינדור", style=discord.ButtonStyle.success)
+    async def approve(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._decide(interaction, True, "✅ **אושר** - ייכלל בריצת הרינדור הבאה.")
 
     @discord.ui.button(label="❌ דחה", style=discord.ButtonStyle.danger)
     async def reject(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self.cog.resolve_pending(self.pending_id, self.video_path, approved=False)
-        for child in self.children:
-            child.disabled = True
-        await interaction.response.edit_message(content="❌ **נדחה** - הועבר לארכיון.", view=self)
+        await self._decide(interaction, False, "❌ **נדחה** - הועבר לארכיון.")
 
 
 # סוף היום - אחרי רוב הפעילות הצפויה. 30.10.2026: בשעון המקומי, כמו DAILY_RUN_TIME ב-cogs/scheduler_cog.py
@@ -99,8 +104,9 @@ class ApprovalCog(commands.Cog):
         await interaction.response.send_message(f"📬 קליפים לאישור יישלחו מעכשיו לערוץ {channel_id}.", ephemeral=True)
 
     async def resolve_pending(self, pending_id, video_path, approved):
+        """None כשהצליח, אחרת הסיבה (הקליפ נשאר ממתין) - הקורא לא אומר "אושר" על קליפ שלא זז."""
         try:
-            move_decided_clip(video_path, get_rocket_input_dir() if approved else REJECTED_DIR)   # 16.11.2026: גם בין כוננים, ובלי לדרוס קליפ באותו שם
+            await asyncio.to_thread(move_decided_clip, video_path, get_rocket_input_dir() if approved else REJECTED_DIR)   # 16.11.2026: גם בין כוננים, ובלי לדרוס קליפ באותו שם
 
             await self.bot.db.execute(
                 "UPDATE pending_approvals SET status = ?, resolved_at = ? WHERE id = ?",
@@ -109,6 +115,8 @@ class ApprovalCog(commands.Cog):
             await self.bot.db.commit()
         except Exception as e:
             print(f"[approval_cog] שגיאה בטיפול בהחלטת אישור: {e}")
+            return str(getattr(e, "strerror", None) or e) or type(e).__name__
+        return None
 
     async def _detect_and_cache_friends(self, video_path):
         """מזהה מי היה בערוץ הקול המוגדר בזמן שהקליפ נשמר (item: friend

@@ -75,3 +75,26 @@ def test_the_outputs_screen_lists_filters_opens_and_publishes(editor_page, edito
     page.click("#outputsTiktokBtn")
     page.wait_for_function("() => window.__posts.length === 1")
     assert page.evaluate("() => window.__posts[0]") == ["/api/clips/tiktok_export", os.path.normpath(lapse)]
+
+
+def test_a_clip_that_is_being_sent_to_discord_is_not_reported_as_stuck(editor_page):
+    editor_page.evaluate("() => { closeVeEditor(); switchTab('outputs'); }")
+    editor_page.wait_for_function("() => typeof _watchDiscordSend === 'function'")      # המסך נטען רק כשפותחים אותו
+    said = editor_page.evaluate("""async () => {
+      const said = [], realFetch = window.fetch, realTimeout = window.setTimeout, realToast = window.uiToast;
+      window.uiToast = (text) => said.push(text);
+      window.setTimeout = (fn, ms) => realTimeout(fn, ms === 5000 ? 0 : ms);
+      const run = async (statuses) => {
+        said.length = 0;
+        window.fetch = async () => new Response(JSON.stringify({row: {status: statuses.length > 1 ? statuses.shift() : statuses[0]}}));
+        _watchDiscordSend(1, 0);
+        while (!said.length) await new Promise((r) => realTimeout(r, 5));
+        return said[0];
+      };
+      try {
+        return [await run([...Array(20).fill("sending"), "sent"]), await run(["pending"])];
+      } finally {
+        window.fetch = realFetch; window.setTimeout = realTimeout; window.uiToast = realToast;
+      }
+    }""")
+    assert "נשלח לדיסקורד" in said[0] and "ודא שהבוט" in said[1]

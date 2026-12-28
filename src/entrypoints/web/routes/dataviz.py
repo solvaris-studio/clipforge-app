@@ -179,10 +179,9 @@ async def api_dataviz_send(orientation: str, name: str, request: Request):
     if payload.get("publish_at"):
         from datetime import datetime, timezone
         try:
-            when = datetime.fromisoformat(str(payload["publish_at"]))
-        except ValueError:
+            when = datetime.fromisoformat(str(payload["publish_at"])).astimezone(timezone.utc)
+        except (ValueError, OSError, OverflowError):   # OSError / OverflowError: שנה מחוץ לתחום, ב-Windows
             return JSONResponse({"error": "זמן הפרסום לא תקין."}, status_code=400)
-        when = when.astimezone(timezone.utc) if when.tzinfo else when.astimezone().astimezone(timezone.utc)
         if when <= datetime.now(timezone.utc):
             return JSONResponse({"error": "זמן הפרסום צריך להיות בעתיד."}, status_code=400)
         if target != "youtube":

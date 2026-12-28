@@ -925,3 +925,23 @@ def test_send_to_discord_queues_the_clip_for_the_bot(tmp_path, monkeypatch):
     assert data["ok"] and data["channel_set"] is False
     assert discord_outbox.pending()[0]["path"].endswith("goal.mp4")
     assert client.get("/api/publish/discord").json()["recent"][0]["status"] == "pending"
+
+
+def test_a_clip_that_disappears_while_listing_does_not_break_the_gallery(tmp_path, monkeypatch):
+    import glob as glob_module
+    monkeypatch.setattr(web_app, "CLIPS_DIR", str(tmp_path))
+    (tmp_path / "here.mp4").write_bytes(b"x")
+    real = glob_module.glob
+    monkeypatch.setattr(glob_module, "glob", lambda pattern, **kw: real(pattern, **kw) + [str(tmp_path / "gone.mp4")])
+    resp = client.get("/api/clips")
+    assert resp.status_code == 200 and [clip["name"] for clip in resp.json()] == ["here.mp4"]
+
+
+def test_the_page_sends_the_schedule_with_its_time_zone():
+    # טלפון באזור זמן אחר: השעה שנבחרה בו נקראה כשעה של המחשב
+    from tests import PROJECT_ROOT
+    folder = os.path.join(PROJECT_ROOT, "src", "entrypoints", "web", "frontend", "js")
+    for name in ("33-outputs-screen.js", "86-dataviz-publish.js"):
+        with open(os.path.join(folder, name), encoding="utf-8") as f:
+            sent = [line for line in f if "{publish_at:" in line]
+        assert sent and all("toISOString()" in line for line in sent), name

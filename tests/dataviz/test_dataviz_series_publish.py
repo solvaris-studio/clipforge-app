@@ -157,6 +157,7 @@ def test_package_metadata_and_scheduled_send_validation(env):
     past = (datetime.now() - timedelta(hours=1)).isoformat(timespec="minutes")
     future = (datetime.now() + timedelta(days=1)).isoformat(timespec="minutes")
     assert client.post("/api/dataviz/packages/horizontal/tiny/send", json={"target": "youtube", "confirm": True, "publish_at": past}).status_code == 400
+    assert client.post("/api/dataviz/packages/horizontal/tiny/send", json={"target": "youtube", "confirm": True, "publish_at": "0001-01-01T00:00"}).status_code == 400
     assert client.post("/api/dataviz/packages/horizontal/tiny/send", json={"target": "rocket", "confirm": True, "publish_at": future}).status_code == 400
     dpub.record_send(str(sidecar), "youtube", {"video_id": "abc123", "publish_at": "2030-01-01T10:00:00Z"})
     listed = next(p for p in client.get("/api/dataviz/packages").json() if p["name"] == "tiny")

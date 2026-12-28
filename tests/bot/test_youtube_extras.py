@@ -90,3 +90,31 @@ def test_captions_need_their_own_permission_and_old_tokens_keep_working(tmp_path
     assert yu.can_upload_captions() is False
     token.write_text(json.dumps({"scopes": yu.SCOPES + [yu.CAPTIONS_SCOPE]}), encoding="utf-8")
     assert yu.can_upload_captions() is True
+
+
+def test_a_chapter_title_never_breaks_the_upload():
+    # יוטיוב דוחה את כל ההעלאה על < או > בתיאור
+    text = yx.chapters_text([(0, "a <3 b"), (20, "two\nlines"), (40, "c")])
+    assert text.splitlines() == ["00:00 a 3 b", "00:20 two lines", "00:40 c"]
+    assert "<" not in yx.with_extras("1 < 2 > 0", text)
+
+
+def test_a_first_chapter_close_to_the_start_keeps_its_title_and_added_names_match_the_language():
+    assert yx.chapters_text([(3, "kickoff"), (20, "b"), (40, "c")]).splitlines()[0] == "00:00 kickoff"
+    assert yx.chapters_text([(15, "goal"), (30, ""), (45, "win")]).splitlines() == ["00:00 Intro", "00:15 goal", "00:30 Part 2", "00:45 win"]
+
+
+def test_the_description_fits_youtubes_limit_in_bytes_and_keeps_the_extras():
+    chapters = "00:00 א\n00:20 ב\n00:40 ג"
+    text = yx.with_extras("מילה " * 1500, chapters, short=True)        # 7,500 תווים, כ-13,500 בתים
+    assert 4900 < len(text.encode("utf-8")) <= 5000
+    assert text.endswith(chapters + "\n\n#Shorts") and "מילה…" in text
+    many = "\n".join(f"{i:02d}:00 פרק ארוך מאוד מאוד מאוד {i}" for i in range(150))
+    kept = yx.with_extras("תיאור", many)
+    assert len(kept.encode("utf-8")) <= 5000 and kept.splitlines()[-1] in many.splitlines()   # פרקים שלמים בלבד
+
+
+@pytest.mark.parametrize("value", ["0001-01-01T00:00", "0202-12-31T10:00", "1950-01-01T10:00"])
+def test_a_half_typed_year_is_an_invalid_time_and_not_a_crash(value):
+    with pytest.raises(ValueError):       # ב-Windows זמן כזה זורק OSError, והדף קיבל 500
+        yx.parse_publish_at(value)

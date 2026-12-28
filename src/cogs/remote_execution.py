@@ -198,7 +198,7 @@ class RemoteExecution(commands.Cog):
             await process.wait()
         except BaseException:
             if process.returncode is None:   # קריאת הפלט נכשלה / בוטלה - לא משאירים רינדור רץ בלי מנעול
-                kill_process_tree(process.pid)
+                await asyncio.to_thread(kill_process_tree, process.pid)   # עד 15 שניות - לא עוצר את הבוט
                 try:
                     await asyncio.wait_for(process.wait(), timeout=15)
                 except (asyncio.TimeoutError, ProcessLookupError):
@@ -224,7 +224,8 @@ class RemoteExecution(commands.Cog):
             except discord.HTTPException:
                 await status_msg.edit(content=f"💥 הסקריפט `{safe_name}` נכשל עם קוד יציאה `{process.returncode}`.")
         else:
-            await status_msg.edit(content=f"✅ הסקריפט `{safe_name}` הסתיים בהצלחה!\n```\n{tail}\n```")
+            shown = tail.replace("`", "'")   # ``` בתוך הפלט סוגר את הבלוק באמצע
+            await status_msg.edit(content=f"✅ הסקריפט `{safe_name}` הסתיים בהצלחה!\n```\n{shown}\n```")
 
     @app_commands.command(name="docker_status", description="בדיקת סטטוס קונטיינרים פעילים")
     async def docker_status(self, interaction: discord.Interaction):

@@ -3688,6 +3688,13 @@
   "בחבילה הניידת מעדכנים בהורדת הגרסה החדשה מעמוד ההורדה.": "In the portable package, update by downloading the new version from the download page."
  },
  "patterns": [
+  ["^השליחה לדיסקורד נכשלה: הקובץ לא נמצא$", "Sending to Discord failed: the file was not found"],
+  ["^השליחה לדיסקורד נכשלה: הקובץ ([\\d.]+)MB, והמגבלה בשרת הזה (\\d+)MB - .*$", "Sending to Discord failed: the file is $1MB and the limit on this server is $2MB. Export it with the \"Discord\" target in the Studio"],
+  ["^השליחה לדיסקורד נכשלה: דיסקורד דחה את הקובץ: (.*)$", "Sending to Discord failed: Discord refused the file: $1"],
+  ["^השליחה לדיסקורד נכשלה: השליחה נכשלה: (.*)$", "Sending to Discord failed: $1"],
+  ["^השליחה לדיסקורד נכשלה: הבוט נעצר באמצע השליחה - .*$", "Sending to Discord failed: the bot stopped while sending. Check the channel, and send again if the clip is not there"],
+  ["^השליחה לדיסקורד נכשלה: הקליפ חיכה בתור יותר מיממה ולא נשלח - .*$", "Sending to Discord failed: the clip waited in the queue for more than a day. Send it again if it is still relevant"],
+  ["^הכנת החבילה נכשלה: (.*)$", "Preparing the package failed: $1"],
   ["^(.+) - (\\d+) חדשים$", "$1 - $2 new"],
   ["^מייבא מ-(.+): (\\d+)/(\\d+)$", "Importing from $1: $2/$3"],
   ["^יובאו (\\d+) קליפים מ-(.+) לתיקיית ה-Import$", "Imported $1 clips from $2 to the Import folder"],

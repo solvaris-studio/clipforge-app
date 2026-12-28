@@ -348,7 +348,7 @@ async function _dvzWizardSend() {
     : when ? "להעלות את הסרטון ליוטיוב כפרטי, ולפרסם אותו בזמן שנבחר?" : "להעלות את הסרטון ל-YouTube כסרטון פרטי?";
   if (target !== "dry_run" && !(await veConfirm(question))) return;
   const resp = await fetch(_datavizPackageUrl(dvzWizard.pkg, "/send"), {method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({target, confirm: target !== "dry_run", ...(when && target === "youtube" ? {publish_at: when} : {})})});
+    body: JSON.stringify({target, confirm: target !== "dry_run", ...(when && target === "youtube" ? {publish_at: new Date(when).toISOString()} : {})})});
   const data = await _dvzJson(resp);
   if (!resp.ok) throw new Error(data.error || "השליחה נכשלה");
   const status = document.getElementById("dvzWizardStatus");

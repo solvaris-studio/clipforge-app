@@ -22,7 +22,7 @@ def get_clips_captured_by_day(clips_dir, days=30):
     today = date.today()
     counts = {(today - timedelta(days=i)).isoformat(): 0 for i in range(days - 1, -1, -1)}
     cutoff = today - timedelta(days=days - 1)
-    for path in glob.glob(os.path.join(glob.escape(clips_dir), "*.mp4")):
+    for path in glob.glob(os.path.join(glob.escape(clips_dir), "**", "*.mp4"), recursive=True):   # גם התיקיות לפי משחק
         try:
             clip_day = date.fromtimestamp(os.path.getmtime(path))
         except OSError:

@@ -130,9 +130,9 @@ async function publishOutput(target) {
   if (!_selectedOutput) return;
   const status = document.getElementById("outputsStatus");
   try {
-    // 16.11.2026 (2.0): תזמון ליוטיוב (שדה datetime-local - זמן מקומי, השרת ממיר ל-UTC); פרקים, Shorts וכתוביות - בשרת
+    // 16.11.2026 (2.0): תזמון ליוטיוב (שדה datetime-local - הזמן של המכשיר הזה, נשלח כ-UTC); פרקים, Shorts וכתוביות - בשרת
     const at = target === "youtube" ? document.getElementById("outputsYoutubeAt").value : "";
-    const data = at ? await _postOutputWith("/api/clips/youtube_export", {publish_at: at})
+    const data = at ? await _postOutputWith("/api/clips/youtube_export", {publish_at: new Date(at).toISOString()})
       : await _postOutput(target === "tiktok" ? "/api/clips/tiktok_export" : "/api/clips/youtube_export");
     if (target === "tiktok") {
       if (data.caption) {
@@ -192,7 +192,8 @@ function _watchDiscordSend(id, tries) {
     const row = ((await fetch(`/api/publish/discord?id=${id}`).then((r) => r.json()).catch(() => null)) || {}).row;
     if (row && row.status === "sent") return uiToast("💬 נשלח לדיסקורד", "ok");
     if (row && row.status === "failed") return uiToast("💬 השליחה לדיסקורד נכשלה: " + (row.error || ""), "warn");
-    if (tries >= 7) return uiToast("💬 הקליפ עדיין בתור. ודא שהבוט של ClipForge רץ", "warn");
+    const sending = row && row.status === "sending" && tries < 200;   // הבוט שולח עכשיו - קובץ גדול לוקח יותר מחצי דקה
+    if (tries >= 7 && !sending) return uiToast("💬 הקליפ עדיין בתור. ודא שהבוט של ClipForge רץ", "warn");
     _watchDiscordSend(id, tries + 1);
   }, 5000);
 }

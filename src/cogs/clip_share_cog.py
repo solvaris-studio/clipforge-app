@@ -56,6 +56,7 @@ class ClipShareCog(commands.Cog):
         # 17.11.2026: כל חריגה נתפסת. tasks.loop מפסיק לתמיד על חריגה שהוא לא מכיר (למשל DB נעול לרגע), ו"שלח לדיסקורד"
         # היה מת עד הפעלה מחדש של הבוט.
         try:
+            await asyncio.to_thread(discord_outbox.close_stale)
             rows = await asyncio.to_thread(discord_outbox.pending)
             if not rows:
                 return
@@ -65,10 +66,14 @@ class ClipShareCog(commands.Cog):
             return
         for row in rows:
             try:
+                if not await asyncio.to_thread(discord_outbox.claim, row["id"]):
+                    continue           # בוט אחר על אותו DB כבר שולח אותה
                 try:
                     ok, error, final = await self.send_row(row, default_channel)
                 except discord.HTTPException as e:
                     ok, error, final = False, f"דיסקורד דחה את הקובץ: {e}", False
+                except Exception as e:   # השליחה עצמה נפלה (רשת, קובץ נעול) - ניסיון שנספר, לא שורה תקועה
+                    ok, error, final = False, f"השליחה נכשלה: {e}", False
                 if ok is None:     # עוד לא נקבע ערוץ: הקליפ מחכה בתור, בלי לשרוף ניסיונות
                     await asyncio.to_thread(discord_outbox.waiting, row["id"], error)
                 else:

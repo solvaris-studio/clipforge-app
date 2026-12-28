@@ -38,12 +38,14 @@ def api_download(path: str = ""):
 def api_clips():
     """workspace/clips/**/*.mp4, ממוין מהחדש לישן. 16.11.2026: גם תתי-תיקיות - story_cutter ממיין לתיקייה לכל משחק,
     והגלריה ראתה רק את השורש. "folder" = תת-התיקייה היחסית ("" בשורש)."""
-    clips = sorted(glob.glob(os.path.join(glob.escape(W.CLIPS_DIR), "**", "*.mp4"), recursive=True), key=os.path.getmtime, reverse=True)
-    return [
-        {"name": os.path.basename(c), "path": c, "size": os.path.getsize(c), "mtime": os.path.getmtime(c),
-         "folder": _clip_folder(c)}
-        for c in clips
-    ]
+    clips = []
+    for c in glob.glob(os.path.join(glob.escape(W.CLIPS_DIR), "**", "*.mp4"), recursive=True):
+        try:
+            stat = os.stat(c)
+        except OSError:   # הבוט אישר או דחה את הקליפ בזמן הקריאה - בלעדיו, לא 500 לכל הגלריה
+            continue
+        clips.append({"name": os.path.basename(c), "path": c, "size": stat.st_size, "mtime": stat.st_mtime, "folder": _clip_folder(c)})
+    return sorted(clips, key=lambda clip: clip["mtime"], reverse=True)
 
 
 def _clip_folder(path):
@@ -216,6 +218,8 @@ async def api_publish_package(request: Request):
         info = await run_in_threadpool(build)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
+    except OSError as e:   # הקובץ זז, אין מקום, או נתיב ארוך מדי - הודעה, לא 500 ריק
+        return JSONResponse({"error": f"הכנת החבילה נכשלה: {e.strerror or e}"}, status_code=500)
     W.audit_log.record_action("web", "upload_package", details=f"{info['platform']}: {os.path.basename(validated)}",
                               username=request.client.host if request.client else None)
     return {"ok": True, **info}

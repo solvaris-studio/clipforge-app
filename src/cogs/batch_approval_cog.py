@@ -45,19 +45,23 @@ class BatchApprovalCog(commands.Cog):
             return
 
         await interaction.response.defer(ephemeral=True)
+        failed = 0
         for pending_id, video_path in rows:
-            await approval_cog.resolve_pending(pending_id, video_path, approved=approved)
+            if await approval_cog.resolve_pending(pending_id, video_path, approved=approved):
+                failed += 1
+        done = len(rows) - failed
+        still = f"\n⚠️ {failed} קליפים לא הועברו, והם עדיין ממתינים." if failed else ""
 
         from utils.bot import audit_log
         audit_log.record_action(
             "discord", "approve_all_pending" if approved else "reject_all_pending",
-            details=f"{len(rows)} קליפים", user_id=interaction.user.id, username=str(interaction.user),
+            details=f"{done} קליפים", user_id=interaction.user.id, username=str(interaction.user),
         )
 
         if approved:
-            await interaction.followup.send(f"✅ אושרו {len(rows)} קליפים בבת אחת - ייכללו בריצת הרינדור הבאה.")
+            await interaction.followup.send(f"✅ אושרו {done} קליפים בבת אחת - ייכללו בריצת הרינדור הבאה.{still}")
         else:
-            await interaction.followup.send(f"❌ נדחו {len(rows)} קליפים בבת אחת - הועברו לארכיון.")
+            await interaction.followup.send(f"❌ נדחו {done} קליפים בבת אחת - הועברו לארכיון.{still}")
 
     @app_commands.command(name="approve_all_pending", description="מאשר את כל הקליפים הממתינים לאישור בבת אחת, במקום אחד-אחד")
     async def approve_all_pending(self, interaction: discord.Interaction):

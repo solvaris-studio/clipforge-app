@@ -13,6 +13,11 @@ from utils.shared import data_paths, db
 DB_PATH = data_paths.path(data_paths.BOT_DB)
 MAX_ATTEMPTS = 3
 RETRY_SECONDS = 60      # 17.11.2026: בין ניסיון לניסיון (כפול מספר הניסיון). קודם שלושה ניסיונות נגמרו תוך 45 שניות.
+# 28.12.2026: שורה נתפסת ("sending") לפני השליחה. קודם בוט שנפל בין השליחה לסימון, או שני בוטים על אותו DB, שלחו פעמיים.
+SENDING_MINUTES = 15    # שליחה שלא הסתיימה בזמן הזה נקטעה. לא ידוע אם הקליפ יצא, ולכן לא שולחים שוב לבד
+MAX_WAIT_HOURS = 24     # בוט שהיה כבוי שבוע לא מפרסם את כל התור הישן ברגע שהוא עולה
+INTERRUPTED = "הבוט נעצר באמצע השליחה - בדוק בערוץ אם הקליפ הגיע, ואם לא שלח שוב"
+EXPIRED = "הקליפ חיכה בתור יותר מיממה ולא נשלח - שלח שוב אם הוא עדיין רלוונטי"
 
 
 def _db(db_path: Optional[str]) -> str:
@@ -55,6 +60,28 @@ def enqueue(path: str, message: str = "", channel_id: Optional[int] = None, db_p
         return int(cur.lastrowid)
 
 
+def _stamp(**delta: float) -> str:
+    return (datetime.datetime.now() + datetime.timedelta(**delta)).isoformat(timespec="seconds")
+
+
+def close_stale(db_path: Optional[str] = None) -> None:
+    """שליחות שנקטעו ובקשות ישנות מדי הופכות ל-failed, עם הסבר. created_at ריק (שורה מ-2.0.0) - לא ידוע, נשאר בתור."""
+    ensure_tables(db_path)
+    with db.connect(_db(db_path)) as conn:
+        conn.execute("UPDATE discord_outbox SET status = 'failed', error = ? WHERE status = 'sending' AND next_try_at <= ?",
+                     (INTERRUPTED, _stamp()))
+        conn.execute("UPDATE discord_outbox SET status = 'failed', error = ? WHERE status = 'pending' AND created_at < ?",
+                     (EXPIRED, _stamp(hours=-MAX_WAIT_HOURS)))
+
+
+def claim(row_id: int, db_path: Optional[str] = None) -> bool:
+    """תופס שורה לשליחה. False - מישהו אחר כבר תפס אותה. next_try_at = עד מתי השליחה נחשבת חיה."""
+    with db.connect(_db(db_path)) as conn:
+        cur = conn.execute("UPDATE discord_outbox SET status = 'sending', next_try_at = ? WHERE id = ? AND status = 'pending'",
+                           (_stamp(minutes=SENDING_MINUTES), row_id))
+        return cur.rowcount == 1
+
+
 def pending(limit: int = 5, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
     ensure_tables(db_path)
     with db.connect(_db(db_path)) as conn:
@@ -74,14 +101,15 @@ def mark(row_id: int, ok: bool, error: str = "", final: bool = False, db_path: O
             return
         attempts = (conn.execute("SELECT attempts FROM discord_outbox WHERE id = ?", (row_id,)).fetchone() or [0])[0] + 1
         retry_at = (datetime.datetime.now() + datetime.timedelta(seconds=RETRY_SECONDS * attempts)).isoformat(timespec="seconds")
-        conn.execute("UPDATE discord_outbox SET attempts = ?, error = ?, next_try_at = ? WHERE id = ?", (attempts, error[:500], retry_at, row_id))
+        conn.execute("UPDATE discord_outbox SET status = 'pending', attempts = ?, error = ?, next_try_at = ? WHERE id = ?", (attempts, error[:500], retry_at, row_id))
         conn.execute("UPDATE discord_outbox SET status = 'failed' WHERE id = ? AND (? OR attempts >= ?)", (row_id, int(final), MAX_ATTEMPTS))
 
 
 def waiting(row_id: int, reason: str, db_path: Optional[str] = None) -> None:
     """הקליפ מחכה למשהו שאינו כשל (עוד לא נקבע ערוץ): הסיבה נרשמת, הניסיונות לא נספרים, והשורה נשארת בתור."""
     with db.connect(_db(db_path)) as conn:
-        conn.execute("UPDATE discord_outbox SET error = ? WHERE id = ? AND status = 'pending'", (reason[:500], row_id))
+        conn.execute("UPDATE discord_outbox SET status = 'pending', next_try_at = NULL, error = ? WHERE id = ? AND status IN ('pending', 'sending')",
+                     (reason[:500], row_id))
 
 
 def get(row_id: int, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:

@@ -132,3 +132,15 @@ def test_batch_approval_calls_ensure_table_before_querying(monkeypatch):
     _run(cog.approve_all_pending.callback(cog, interaction))
 
     assert fake_approval.ensure_table_calls == 1
+
+
+def test_clips_that_did_not_move_are_counted_apart(monkeypatch):
+    fake_approval = _FakeApprovalCog()
+    fake_approval.resolve_pending = AsyncMock(side_effect=[None, "file is in use"])
+    bot = _make_bot([(1, "/clips/a.mp4"), (2, "/clips/b.mp4")], approval_cog=fake_approval)
+    monkeypatch.setattr("utils.bot.audit_log.record_action", lambda *a, **k: None)
+    interaction = _make_interaction()
+    cog = BatchApprovalCog(bot)
+    _run(cog.approve_all_pending.callback(cog, interaction))
+    text = interaction.followup.send.call_args.args[0]
+    assert "אושרו 1 קליפים" in text and "1 קליפים לא הועברו" in text

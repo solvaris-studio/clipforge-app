@@ -9,11 +9,31 @@
 import datetime
 import json
 import os
+import re
 import subprocess
 from typing import List, Optional, Tuple
 
 MIN_CHAPTERS = 3
 MIN_CHAPTER_SECONDS = 10
+MAX_DESCRIPTION_BYTES = 5000   # יוטיוב סופר בתים, לא תווים: אות עברית היא שני בתים
+_HEBREW = re.compile("[\u0590-\u05ff]")
+
+
+def _one_line(title: object) -> str:
+    """כותרת פרק בשורה אחת, בלי < ו-> (יוטיוב דוחה את כל ההעלאה על תיאור שיש בו אחד מהם)."""
+    return " ".join(re.sub("[<>]", " ", str(title or "")).split())
+
+
+def _cut_bytes(text: str, limit: int) -> str:
+    """text עד limit בתים, בסוף מילה כשאפשר, עם "…"."""
+    if len(text.encode("utf-8")) <= limit:
+        return text
+    room = limit - len("…".encode("utf-8"))
+    if room <= 0:
+        return ""
+    cut = text.encode("utf-8")[:room].decode("utf-8", errors="ignore")
+    at = max(cut.rfind(" "), cut.rfind("\n"))
+    return (cut[:at] if at > len(cut) * 0.6 else cut).rstrip() + "…"
 
 
 def stamp(seconds: float) -> str:
@@ -23,12 +43,16 @@ def stamp(seconds: float) -> str:
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:02d}:{secs:02d}"
 
 
-def chapters_text(chapters: List[Tuple[float, str]], duration: Optional[float] = None, first_title: str = "פתיחה") -> str:
-    """שורות "00:00 כותרת" ליוטיוב, או "" כשאין מספיק פרקים תקינים."""
-    points = sorted((max(0.0, float(t)), str(title or "").strip() or f"חלק {i + 1}") for i, (t, title) in enumerate(chapters))
+def chapters_text(chapters: List[Tuple[float, str]], duration: Optional[float] = None, first_title: str = "") -> str:
+    """שורות "00:00 כותרת" ליוטיוב, או "" כשאין מספיק פרקים תקינים. שמות שנוספים לבד (פתיחה, חלק) - בשפה של הכותרות."""
+    titles = [_one_line(title) for _t, title in chapters]
+    english = any(titles) and not any(_HEBREW.search(title) for title in titles)
+    first_title = first_title or ("Intro" if english else "פתיחה")
+    part = "Part" if english else "חלק"
+    points = sorted((max(0.0, float(t)), titles[i] or f"{part} {i + 1}") for i, (t, _title) in enumerate(chapters))
     if not points:
         return ""
-    if points[0][0] > 0:
+    if points[0][0] >= MIN_CHAPTER_SECONDS:   # פרק ראשון ב-0:03 פשוט זז ל-0:00, עם הכותרת שלו
         points.insert(0, (0.0, first_title))
     else:
         points[0] = (0.0, points[0][1])
@@ -65,12 +89,15 @@ def is_short(width: int, height: int, duration: float) -> bool:
 
 
 def with_extras(description: str, chapters: str = "", short: bool = False) -> str:
-    parts = [description.strip()] if description and description.strip() else []
-    if chapters:
-        parts.append(chapters)
-    if short and "#shorts" not in description.lower():
-        parts.append("#Shorts")
-    return "\n\n".join(parts)[:5000]
+    """התיאור, הפרקים ו-#Shorts בתוך 5,000 הבתים של יוטיוב: קודם מקצרים את התיאור, ורק אחריו פרקים שלמים מהסוף."""
+    description = re.sub("[<>]", "", description or "").strip()
+    tag = "#Shorts" if short and "#shorts" not in description.lower() else ""
+    lines = chapters.splitlines()
+    while lines and len("\n\n".join(p for p in ("\n".join(lines), tag) if p).encode("utf-8")) > MAX_DESCRIPTION_BYTES:
+        lines.pop()
+    extras = "\n\n".join(p for p in ("\n".join(lines), tag) if p)
+    room = MAX_DESCRIPTION_BYTES - (len(extras.encode("utf-8")) + 2 if extras else 0)
+    return "\n\n".join(p for p in (_cut_bytes(description, room), extras) if p)
 
 
 def parse_publish_at(value: str, now: Optional[datetime.datetime] = None) -> str:
@@ -79,13 +106,14 @@ def parse_publish_at(value: str, now: Optional[datetime.datetime] = None) -> str
     value = (value or "").strip()
     if not value:
         return ""
-    when = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if when.tzinfo is None:
-        when = when.astimezone()
+    try:
+        when = datetime.datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(datetime.timezone.utc)
+    except (OSError, OverflowError) as e:   # שנה מחוץ לתחום (9999, או שנה שהוקלדה חצי) - Windows זורק OSError
+        raise ValueError("זמן פרסום לא תקין.") from e
     now = now or datetime.datetime.now(datetime.timezone.utc)
     if when <= now + datetime.timedelta(minutes=1):
         raise ValueError("זמן הפרסום כבר עבר")
-    return when.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def sidecar_srt(video_path: str) -> Optional[str]:
