@@ -71,6 +71,7 @@ async function _veRenderSubfolderGroups() {
     box.className = "ve-queue-subfolders";
     container.after(box);
   }
+  const request = uiLatest("ve:subfolders");   // 28.12.2026: רשימה שהגיעה באיחור דרסה את "לא ירונדרו" של ציור חדש יותר
   const include = document.getElementById("veIncludeSubfolders");
   if (include && !include.checked) {
     box.replaceChildren(Object.assign(document.createElement("p"), {className: "hint", textContent: "📁 תתי-התיקיות לא ירונדרו - \"כולל תתי-תיקיות\" כבוי."}));
@@ -78,6 +79,7 @@ async function _veRenderSubfolderGroups() {
   }
   let groups = [];
   try { groups = await _veSubfolderGroups(state.folder); } catch (e) { groups = []; }
+  if (!request.current()) return;
   if (!groups.length) { box.replaceChildren(); return; }
   box.replaceChildren(...groups.map(group => {
     const details = document.createElement("details");

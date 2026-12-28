@@ -75,6 +75,22 @@ def _new_trash_dir(data_dir: str, name: str) -> str:
     raise de.EpisodeError("לא נמצא שם פנוי בסל - נסה שוב.", status=500)
 
 
+RENAME_TRIES, RENAME_WAIT = 15, 0.1
+
+
+def _rename(src: str, dst: str) -> None:
+    """28.12.2026: קובץ שנקרא לרגע (רשימת הפרקים, אנטי-וירוס) חוסם שינוי שם של התיקייה ב-Windows. מנסים שוב עד 1.5 שניות
+    לפני שאומרים למשתמש שהקובץ פתוח."""
+    for attempt in range(RENAME_TRIES):
+        try:
+            os.rename(src, dst)
+            return
+        except PermissionError:
+            if attempt == RENAME_TRIES - 1:
+                raise
+            time.sleep(RENAME_WAIT)
+
+
 def _move_all(data_dir: str, dest: str, pieces: List[Dict[str, str]], manifest: Dict[str, Any]) -> None:
     """23.10.2026: כל חלק עובר בשינוי שם בלבד. shutil.move נפל להעתקה + מחיקה כשקובץ בפרק היה פתוח (Excel, ffmpeg),
     מחק חלק מהקבצים ונכשל על הפתוח - חצי פרק נשאר, והסל קיבל רשימה ריקה. עכשיו כשל מחזיר את מה שכבר עבר, ושום
@@ -82,7 +98,7 @@ def _move_all(data_dir: str, dest: str, pieces: List[Dict[str, str]], manifest: 
     moved: List[Dict[str, str]] = []
     try:
         for piece in pieces:
-            os.rename(os.path.join(data_dir, piece["from"]), os.path.join(dest, piece["to"]))
+            _rename(os.path.join(data_dir, piece["from"]), os.path.join(dest, piece["to"]))
             moved.append(piece)
     except OSError as e:
         for piece in reversed(moved):

@@ -97,8 +97,8 @@ def test_results_modal_adds_stat_tiles(editor_page):
 
 def test_dialogs_close_with_x_or_esc_and_return_focus(home_page):
     page = home_page
-    page.focus("#statsBtn")
-    page.keyboard.press("Enter")
+    page.wait_for_function("() => typeof uiPendingWork === 'function' && uiPendingWork() === 0")   # הטעינה מסיימת להזיז את הפוקוס
+    page.locator("#statsBtn").press("Enter")
     page.wait_for_function("() => document.getElementById('statsModalBg').classList.contains('show')")
     page.wait_for_function("() => document.getElementById('statsModalBg').contains(document.activeElement)")
     assert page.locator("#statsModalBg .modal-close").count() == 1

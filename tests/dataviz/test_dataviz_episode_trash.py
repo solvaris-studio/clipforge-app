@@ -135,3 +135,27 @@ def test_emptying_the_trash_needs_an_explicit_confirmation(env):
     resp = client.post("/api/dataviz/trash/empty", json={"confirm": "empty"})
     assert resp.status_code == 200 and resp.json()["removed"] == 1 and os.listdir(data / "dataviz_trash") == []
     assert (data / "dataviz_episodes" / "other").is_dir()
+
+
+def test_a_file_that_is_busy_for_a_moment_does_not_stop_the_delete(tmp_path, monkeypatch):
+    """28.12.2026: רשימת הפרקים קוראת את config.yaml באותו רגע - מנסים שוב במקום 409."""
+    from dataviz.web import trash
+    source = tmp_path / "ep"
+    source.mkdir()
+    real, calls = os.rename, []
+
+    def busy_twice(src, dst):
+        calls.append(src)
+        if len(calls) < 3:
+            raise PermissionError(13, "in use")
+        real(src, dst)
+
+    monkeypatch.setattr(trash.os, "rename", busy_twice)
+    monkeypatch.setattr(trash, "RENAME_WAIT", 0)
+    trash._rename(str(source), str(tmp_path / "moved"))
+    assert (tmp_path / "moved").is_dir() and len(calls) == 3
+    calls.clear()
+    monkeypatch.setattr(trash.os, "rename", lambda src, dst: calls.append(src) or (_ for _ in ()).throw(PermissionError(13, "in use")))
+    with pytest.raises(PermissionError):
+        trash._rename(str(tmp_path / "moved"), str(source))
+    assert len(calls) == trash.RENAME_TRIES
