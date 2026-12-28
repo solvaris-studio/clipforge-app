@@ -945,3 +945,42 @@ def test_the_page_sends_the_schedule_with_its_time_zone():
         with open(os.path.join(folder, name), encoding="utf-8") as f:
             sent = [line for line in f if "{publish_at:" in line]
         assert sent and all("toISOString()" in line for line in sent), name
+
+
+@pytest.mark.skipif(not _is_ffmpeg_runnable(), reason="ffmpeg/ffprobe לא זמינים בסביבה הזו")
+def test_the_moving_preview_shows_three_moments_and_is_cached(tmp_path, monkeypatch):
+    # 28.12.2026: ריחוף על כרטיס בגלריה. הקליפ אדום, ירוק וכחול - כל פריים בתצוגה מגיע מחלק אחר שלו
+    import io
+    import subprocess
+    from PIL import Image
+    from utils.shared.ffmpeg_locator import get_ffmpeg_exe
+
+    monkeypatch.setattr(web_app, "CLIPS_DIR", str(tmp_path))
+    monkeypatch.setattr(web_app, "THUMBNAIL_CACHE_DIR", str(tmp_path / ".thumbnail_cache"))
+    clip = tmp_path / "clip.mp4"
+    colors = [arg for c in ("red", "lime", "blue") for arg in ("-f", "lavfi", "-i", f"color=c={c}:size=180x320:duration=1:rate=10")]
+    subprocess.run([get_ffmpeg_exe(), "-y", "-v", "error", *colors, "-filter_complex", "concat=n=3", "-pix_fmt", "yuv420p", str(clip)], check=True, timeout=30)
+
+    resp = client.get("/api/clips/thumbnail", params={"path": str(clip), "motion": 1})
+    assert resp.status_code == 200 and resp.headers["content-type"] == "image/webp"
+    image = Image.open(io.BytesIO(resp.content))
+    assert image.n_frames == 3 and image.size == (480, 270)
+    seen = []
+    for i in range(3):
+        image.seek(i)
+        pixel = image.convert("RGB").getpixel((240, 135))
+        seen.append(pixel.index(max(pixel)))
+    assert seen == [0, 1, 2]
+    made = os.listdir(tmp_path / ".thumbnail_cache")
+    assert len(made) == 1 and made[0].endswith(".webp")
+    monkeypatch.setattr(web_app, "get_video_duration_via_ffprobe", lambda *a: pytest.fail("not from the cache"))
+    assert client.get("/api/clips/thumbnail", params={"path": str(clip), "motion": 1}).status_code == 200
+
+
+def test_a_clip_that_cannot_be_read_leaves_no_preview_behind(tmp_path):
+    from utils.media.thumbnail_candidates import make_motion_preview
+    from utils.shared.ffmpeg_locator import get_ffmpeg_exe
+    broken = tmp_path / "broken.mp4"
+    broken.write_bytes(b"not a video")
+    assert make_motion_preview(str(broken), 3.0, str(tmp_path / "out.webp"), get_ffmpeg_exe()) is False
+    assert os.listdir(tmp_path) == ["broken.mp4"]

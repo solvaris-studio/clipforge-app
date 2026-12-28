@@ -14,6 +14,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 
+from utils.media import thumbnail_candidates
 from utils.video import media_pool
 from utils.media.clip_tagger import list_all_cached_tags, read_cached_tags
 
@@ -54,12 +55,13 @@ def _clip_folder(path):
 
 
 @router.get("/api/clips/thumbnail")
-def api_clips_thumbnail(path: str = ""):
+def api_clips_thumbnail(path: str = "", motion: int = 0):
     """תמונה ממוזערת קטנה לכל קליפ בגלריה (item: gallery thumbnails - עד כה
     הגלריה הייתה רשימת טקסט שטוחה בלי שום ייצוג חזותי). נחלצת פעם אחת (פריים
     ב-20% מאורך הקליפ, כמו utils/video/contact_sheet.py) ונשמרת תחת THUMBNAIL_CACHE_DIR,
     עם invalidation לפי mtime המקור בשם הקובץ עצמו - קליפ שהוחלף (אותו נתיב,
-    תוכן חדש) מקבל thumbnail טרי בפעם הבאה, בלי לבדוק תאריכים בקוד."""
+    תוכן חדש) מקבל thumbnail טרי בפעם הבאה, בלי לבדוק תאריכים בקוד.
+    motion=1 (28.12.2026, ריחוף על כרטיס): WebP מונפש של אותן שלוש נקודות שמהן נוצרות המועמדות ל-YouTube."""
     validated = W._validate_clip_path(path)
     if not validated:
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)
@@ -68,7 +70,7 @@ def api_clips_thumbnail(path: str = ""):
     # קליפ בשורש - אותו שם מטמון כמו קודם; בתת-תיקייה (16.11.2026) - גם hash קצר של התיקייה, כדי ששני goal.mp4 לא יתנגשו
     sub = os.path.relpath(os.path.dirname(validated), os.path.realpath(W.CLIPS_DIR))
     tag = "" if sub == "." else "." + hashlib.sha1(sub.encode("utf-8")).hexdigest()[:8]
-    cache_path = os.path.join(W.THUMBNAIL_CACHE_DIR, f"{os.path.basename(validated)}{tag}.{int(os.path.getmtime(validated))}.jpg")
+    cache_path = os.path.join(W.THUMBNAIL_CACHE_DIR, f"{os.path.basename(validated)}{tag}.{int(os.path.getmtime(validated))}.{'webp' if motion else 'jpg'}")
 
     with media_pool.single_flight(cache_path):  # גל 24: ffmpeg אחד לכל תמונה, בתוך תקרת הנתיב
         if not os.path.exists(cache_path):
@@ -76,13 +78,16 @@ def api_clips_thumbnail(path: str = ""):
                 with media_pool.slot("thumbs"):
                     duration = W.get_video_duration_via_ffprobe(validated, W.get_ffprobe_exe())
                 with media_pool.slot("thumbs"):
-                    W.extract_frame_at_timestamp(validated, max(0.1, duration * 0.2), cache_path, W.get_ffmpeg_exe())
+                    if motion:
+                        thumbnail_candidates.make_motion_preview(validated, duration, cache_path, W.get_ffmpeg_exe())
+                    else:
+                        W.extract_frame_at_timestamp(validated, max(0.1, duration * 0.2), cache_path, W.get_ffmpeg_exe())
             except Exception:
                 pass
     if not os.path.exists(cache_path):
         return JSONResponse({"error": "יצירת תמונה ממוזערת נכשלה."}, status_code=500)
 
-    return FileResponse(cache_path, media_type="image/jpeg")
+    return FileResponse(cache_path, media_type="image/webp" if motion else "image/jpeg")
 
 
 @router.get("/api/clips/tags")

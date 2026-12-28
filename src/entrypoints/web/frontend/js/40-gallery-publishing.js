@@ -1,3 +1,21 @@
+// 28.12.2026 (2.5): ריחוף או מיקוד על כרטיס - שלושה רגעים מהקליפ בלולאה (נוצר בפעם הראשונה, ואז מהמטמון)
+function _motionOnHover(card, img) {
+  const still = img.src;
+  let wanted = false;
+  const on = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    wanted = true;
+    const next = new Image();
+    next.onload = () => { if (wanted) img.src = next.src; };
+    next.src = still + "&motion=1";
+  };
+  const off = () => { wanted = false; if (img.src !== still) img.src = still; };
+  card.addEventListener("pointerenter", on);
+  card.addEventListener("pointerleave", off);
+  card.addEventListener("focusin", on);
+  card.addEventListener("focusout", off);
+}
+
 async function loadGallery() {
   const res = await fetch("/api/clips");
   const clips = await res.json();
@@ -35,6 +53,7 @@ async function loadGallery() {
       card.appendChild(name);
       card.appendChild(tagsBox);
       card.appendChild(friendTagsBox);
+      _motionOnHover(card, img);
       card.onclick = () => selectClip(clip, card);
       grid.appendChild(card);
       loadClipTags(clip, tagsBox);
@@ -260,6 +279,8 @@ async function loadApprovals() {
       img.loading = "lazy";
       img.alt = clip.name;
       img.onerror = () => { img.style.display = "none"; };
+
+      _motionOnHover(card, img);
 
       const info = document.createElement("div");
       info.className = "approval-card-info";
