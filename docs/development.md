@@ -378,7 +378,7 @@ Checks every locked dependency (`uv.lock`) against the PyPI Advisory Database / 
 A GitHub Actions workflow (`.github/workflows/ci.yml`) runs tests+coverage, lint and the type check automatically on every push/PR.
 
 ### Roadmap
-The roadmap is kept outside the repository; [CHANGELOG.md](../CHANGELOG.md) records what shipped in each version.
+[ROADMAP.md](../ROADMAP.md) lists what is planned, and [CHANGELOG.md](../CHANGELOG.md) records what shipped in each version.
 
 ### Releasing a new version
 From 2.0.1 this repository is developed directly: a version is a branch, a pull request and a tag, with no separate
@@ -396,7 +396,7 @@ development repository and no export step.
    detail (a user folder, an e-mail address, a name listed in the untracked `dev/leak_check.local.json`) with 3.
    `--all` scans every tracked file. It also runs as a `pre-push` hook (`.pre-commit-config.yaml`).
 3. Open a pull request to `main`, wait for the checks, and merge it (squash).
-4. Tag the version on `main` and push the tag: `git tag v2.0.1` and `git push origin v2.0.1`. The tag starts
+4. Tag the version on `main` and push the tag: `git tag v2.5.0` and `git push origin v2.5.0`. The tag starts
    `.github/workflows/release.yml`, which checks that the tag matches the version and is on `main`, builds the portable zip with the
    pinned FFmpeg (`dev/build_portable.py`), starts it from a clean folder (`dev/check_package.py`), and creates a **draft**
    GitHub Release with the zip, `SHA256SUMS.txt` and the `CHANGELOG.md` section, with the zip's SHA-256 in the notes.

@@ -2,6 +2,97 @@
 
 What changed in each ClipForge release, by topic. Dates are release dates (YYYY-MM-DD).
 
+## 2.5.0 - 2026-12-29
+
+A large release: a new home screen and a tidier interface in seven languages, a crop that follows the action, privacy
+blur, two new kinds of data video, and a round of work on security and reliability. Settings, projects and styles from
+2.0.1 open as they are.
+
+### Easier to use
+
+![The home screen: what would you like to do, the latest projects, what is running and what is waiting](docs/images/home.png)
+
+- A home screen: what would you like to make, your latest projects with pictures, what is running now, and what is
+  waiting for you.
+- The side menu shows names next to the icons, in groups: create, library, automation. Gallery and approvals share one
+  entry, with the number of clips that wait.
+- On the first start, three short questions (language, folder, where the videos go) and you are in the studio.
+- Undo: deleting a style, a project, a brand kit, a marker or a data video, and resetting settings, shows a message with
+  **Restore**.
+- Five more languages: Spanish, Brazilian Portuguese, German, Russian and Arabic, next to English and Hebrew. They were
+  translated with AI and have not been checked by native speakers, so corrections are welcome (see
+  [Translating ClipForge](docs/translating.md)). The desktop control center stays in English and Hebrew.
+- The page is smaller and opens faster, and text and colors are consistent on every screen.
+
+### Studio
+
+![The studio: whole file names, the live player, the timeline and the setting areas](docs/images/studio.png)
+
+- File rows show the whole name with its length and size, every setting has one help button in a fixed place, and the
+  player and the timeline stay in view.
+- **Follow the action.** The vertical crop can move with the action through the clip and starts over at every cut. You can
+  look at the path and fix it by hand. It works in the studio, in the Shorts publisher and in long recordings.
+- **Privacy blur.** Hides faces (found on your PC) and areas you mark, such as a chat window or player names. Areas can be
+  saved as a set and used again. Detection can miss, so ClipForge shows what will be hidden and asks you to check it.
+  A clip whose blur cannot be made is not exported.
+- Two new caption styles: the spoken word in color, and short groups that pop in. You can highlight words in every style,
+  and the transcript editor plays, splits, joins, replaces and shifts lines.
+- Suggested chapters, from pauses, scene cuts and strong moments. You edit them before the export.
+- Choose the moments of a long recording, with a preview and a score for each, before the Shorts are made.
+
+### Recording and publishing
+
+![The Recording screen: screens by picture, devices with a level meter, hotkeys and the latest clip](docs/images/recording.png)
+
+- Choose the screen by its picture, set a hotkey by pressing it, and see the microphone's level.
+- Mark a moment with a hotkey while you record. It becomes a suggested chapter and a suggested Short.
+- A check before you record: disk space, devices, sound and the encoder, and what to do when something is wrong.
+- The game's sound follows the playback device when you switch it (for example to a headset) in the middle of a recording.
+- One publishing form: title, description, tags and thumbnail, with a counter for every platform. It is used for YouTube,
+  Discord and the upload packages.
+- Hovering a clip in the gallery plays three moments from it.
+
+### Data videos
+
+- Two new charts: a treemap, whose tiles grow and shrink without jumping around, and bubbles on a map.
+- Before you render again, see what changed in the data: what was added, removed and changed.
+- Ready time ranges (the last year, five years, ten years and more), and a filter by category.
+- A narration draft for every event, written on your PC, or with Gemini when you ask for it.
+
+### Speed and picture quality
+
+- 10-bit and HDR videos are decoded and scaled on an NVIDIA card instead of the CPU.
+- FFmpeg 9.1.
+- Fixed: Shorts from an HDR recording came out washed out.
+- Fixed: a logo added on the graphics card could leave a thin green strip at the bottom of the picture.
+
+### Security and reliability
+
+- The YouTube sign-in and the TikTok cookies are stored encrypted for your Windows user, and the diagnostics screen
+  offers to move your keys from `.env` to Windows Credential Manager.
+- The page cannot load anything from outside ClipForge or be shown inside another site, the server answers only to
+  names it knows, and data from a link cannot reach your PC or your home network.
+- A daily backup of settings, projects and history, also without the Discord bot, with a screen to restore from it. It
+  warns when the backup is on the same drive as the data.
+- A problem report you can read, edit and save, to attach to an issue. It never leaves your PC by itself.
+
+### Fixes
+
+- A folder with `[` or `]` in its name is no longer treated as empty.
+- Captions, an intro or a boomerang no longer push a video past the size limit chosen for Discord.
+- YouTube descriptions fit the limit without cutting a chapter, and the time you schedule is sent with its time zone.
+- A clip is never posted twice to Discord, and a clip that could not be moved is no longer reported as approved.
+- A recording whose FFmpeg stopped is saved as an MP4, and the reason is shown.
+- WebM clips from a PlayStation 5 reach the Shorts publisher.
+- Captions stay in time after a trim, a removed part or a speed change.
+- The studio works on a phone again.
+- The library that reads audio for automatic captions moved off a version with a memory fault.
+
+### Good to know
+
+- Not tested on real hardware: AMD graphics cards, and marking a moment in a recording made by OBS.
+- Uploading to TikTok and Instagram is still through an upload package that ClipForge prepares.
+
 ## 2.0.1 - 2026-11-17
 
 The first full release of 2.0. Version 2.0.0 was up for a few hours as a pre-release; 2.0.1 adds the two features it

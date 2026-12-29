@@ -32,7 +32,6 @@ def default_out():
     return os.path.join(shots.ROOT, "build", "demo", f"clipforge-demo-{APP_VERSION}.mp4")
 
 
-
 REPO = "github.com/solvaris-studio/clipforge-app"
 TITLES = ["1. Start here", "2. Pick your clips", "3. Run it", "4. Shorts and publishing targets", "5. Data videos",
           "6. Every output in one place", "7. On your phone"]
@@ -102,9 +101,6 @@ CLICK_TAB = r"""(label) => {
   if (tab) tab.click();
   return !!tab;
 }"""
-HIDE_HOME_LISTS = """document.addEventListener('DOMContentLoaded', () => { const style = document.createElement('style');
-  style.textContent = '#homeProjects, #homeRuns { display: none !important; }';   /* פרויקטים וריצות אחרונים - עם נתיבים */
-  document.head.appendChild(style); });"""
 PHONE_FRAME = r"""(src) => {
   const back = document.createElement('div');
   back.id = 'demoPhone';
@@ -114,6 +110,13 @@ PHONE_FRAME = r"""(src) => {
   back.append(frame);
   document.body.appendChild(back);
 }"""
+
+
+def _allow_phone_frame(route):
+    """הדף אוסר הטמעה במסגרת (security_headers.py). מסך הטלפון בסרטון הוא מסגרת, ולכן האיסור מוסר רק בדפדפן שמצלם."""
+    response = route.fetch()
+    blocked = ("content-security-policy", "x-frame-options")
+    route.fulfill(response=response, headers={k: v for k, v in response.headers.items() if k.lower() not in blocked})
 
 
 class Recorder:
@@ -176,12 +179,15 @@ def record(browser, url, demo, video_dir):
       localStorage.setItem('veLayout', JSON.stringify('tabs')); localStorage.setItem('veRunSheet', 'false');
       localStorage.setItem('dvzMode', 'regular'); } catch (e) {}""")
     context.add_init_script(gif.HIDE_PATHS)
-    context.add_init_script(HIDE_HOME_LISTS)
+    context.add_init_script(f"({shots.HOME_FAKE})({json.dumps([os.path.join(clips, 'match_01.mp4'), approval])})")   # מסך הבית עם נתוני דוגמה
     user = os.environ.get("USERNAME", "")
     context.add_init_script(f"({WATCH})({json.dumps([tmp, tmp.replace(chr(92), '/'), user if len(user) > 2 else ''])})")
     rec = Recorder()
+    context.route(url.split("?")[0], _allow_phone_frame)
+    context.grant_permissions(["local-network-access"])   # דף שעבר דרך route נחשב "חיצוני", ובלי זה ה-WebSocket לשרת המקומי נחסם
+    context.request.get(url)   # העוגייה נקבעת כאן; הפניה מהקישור עם הטוקן לא הייתה עוברת דרך _allow_phone_frame
     page = context.new_page()
-    shots._ready(page, url)
+    shots._ready(page, url.split("?")[0])
     page.evaluate("""async (name) => { await fetch('/api/video_editor_profiles', {method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({name, settings: {vertical: true, codec: 'h264'}})}); await loadVideoEditorProfiles(); }""", gif.STYLE)
     page.evaluate("() => { closeVeEditor(); switchTab('scripts'); }")
