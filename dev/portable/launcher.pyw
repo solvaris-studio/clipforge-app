@@ -21,6 +21,7 @@ WAIT_SECONDS = 120
 START_MUTEX = "Local\\ClipForge-start"
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
+MB_ICONERROR, MB_ICONINFORMATION, MB_RIGHT_TO_LEFT, WM_CLOSE = 0x10, 0x40, 0x180000, 0x0010
 
 
 
@@ -95,46 +96,37 @@ def wait_for_server(token_path, before, timeout=WAIT_SECONDS, port=PORT):
     return False
 
 
-def _message(text):
-    ctypes.windll.user32.MessageBoxW(None, text, "ClipForge", 0x10)
+def _message(text, icon=MB_ICONERROR):
+    hebrew = any("\u0590" <= c <= "\u05ff" for c in text)
+    ctypes.windll.user32.MessageBoxW(None, text, "ClipForge", icon | (MB_RIGHT_TO_LEFT if hebrew else 0))
 
 
 def starting_text(language):
     if language == "he":
-        return "\u202bClipForge נפתח...\u202c\n\u202bבפעם הראשונה זה יכול לקחת עד דקה.\u202c"   # כל שורה מימין לשמאל: בלי זה הנקודה בצד הלא נכון
+        return "ClipForge נפתח...\nבפעם הראשונה זה יכול לקחת עד דקה."
     return "ClipForge is starting...\nThe first time can take up to a minute."
 
 
-def while_showing(text, work):
-    """30.12.2026: מריץ את work ברקע ומציג חלון קטן עד שהוא מסתיים. בלי החלון לחיצה על ClipForge.exe נראתה כאילו לא קרה כלום,
-    והמשתמש הפעיל שוב. בלי tkinter או בלי מסך - פשוט מחכים. סגירת החלון לא עוצרת את ההפעלה."""
+def _close_windows_of(thread_id):
+    user32 = ctypes.WinDLL("user32")
+    found = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)
+    user32.PostMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
+    close = found(lambda hwnd, _: user32.PostMessageW(hwnd, WM_CLOSE, None, None) or 1)
+    user32.EnumThreadWindows(thread_id, close, None)
+
+
+def while_showing(text, work, show=None):
+    """30.12.2026: מריץ את work ומציג הודעה קטנה עד שהוא מסתיים. בלעדיה לחיצה על ClipForge.exe נראתה כאילו לא קרה כלום,
+    והמשתמש הפעיל שוב. סגירת ההודעה לא עוצרת את ההפעלה."""
     result = []
-    worker = threading.Thread(target=lambda: result.append(work()), daemon=True)
+    worker = threading.Thread(target=lambda: result.append(work()), daemon=True)   # thread משלו: המנעול של ההפעלה משתחרר כשהוא נגמר
+    box = threading.Thread(target=show or _message, args=(text, MB_ICONINFORMATION), daemon=True)
     worker.start()
-    try:
-        import tkinter
-        window = tkinter.Tk()
-        window.title("ClipForge")
-        window.resizable(False, False)
-        try:
-            window.iconbitmap(os.path.join(ROOT, "assets", "app_icon.ico"))
-        except tkinter.TclError:
-            pass
-        tkinter.Label(window, text=text, font=("Segoe UI", 11), padx=36, pady=24).pack()
-        window.update_idletasks()
-        window.geometry(f"+{(window.winfo_screenwidth() - window.winfo_reqwidth()) // 2}+{(window.winfo_screenheight() - window.winfo_reqheight()) // 2}")
-
-        def close_when_done():
-            if worker.is_alive():
-                window.after(150, close_when_done)
-            else:
-                window.destroy()
-
-        close_when_done()
-        window.mainloop()
-    except Exception:
-        pass
+    box.start()
     worker.join()
+    while box.is_alive():   # ההודעה אולי עוד לא הופיעה כש-work הסתיים
+        _close_windows_of(box.native_id)
+        box.join(0.1)
     return result[0] if result else False
 
 
