@@ -10,6 +10,8 @@ import re
 import sqlite3
 import subprocess
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
 import aiosqlite
@@ -102,6 +104,19 @@ def test_processes_that_start_together_upgrade_once(old_db):
     env = {**os.environ, "PYTHONPATH": os.path.join(PROJECT_ROOT, "src")}
     started = [subprocess.Popen([sys.executable, "-c", code], env=env, stderr=subprocess.PIPE) for _ in range(4)]
     assert [(p.communicate()[1], p.returncode) for p in started] == [(b"", 0)] * 4
+
+
+def test_requests_that_arrive_together_upgrade_once(old_db, capsys):
+    """30.12.2026: הדף הראשון אחרי עדכון שולח כמה בקשות יחד. הן כתבו לאותו קובץ זמני, ובקשה אחת נפלה ב-WinError 32."""
+    def upgrade(_):
+        with closing(db.connect(str(old_db))) as conn:
+            barrier.wait()
+            db_schema.ensure(conn)
+    barrier = threading.Barrier(8)
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(upgrade, range(8)))
+    assert capsys.readouterr().out == ""
+    assert os.listdir(old_db.parent / "backups") == ["db_before_schema_1_from_0.db"]
 
 
 def test_the_copy_of_the_first_process_is_kept(old_db, monkeypatch, capsys):
