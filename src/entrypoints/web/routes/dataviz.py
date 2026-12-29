@@ -807,9 +807,11 @@ def api_dataviz_outputs(episode: str = ""):
             except OSError:
                 continue
             if entry.is_file(follow_symlinks=False) and name.endswith(".mp4"):
-                package = os.path.isfile(os.path.join(folder, os.path.splitext(name)[0] + dataviz_publish.SIDECAR_SUFFIX))
+                stem = os.path.join(folder, os.path.splitext(name)[0])
+                package = os.path.isfile(stem + dataviz_publish.SIDECAR_SUFFIX)
                 rows.append({"kind": "video", "orientation": orientation, "name": name, "mode": _video_mode(name),
-                             "size": stat.st_size, "mtime": stat.st_mtime, "has_package": package, "folder": folder})
+                             "size": stat.st_size, "mtime": stat.st_mtime, "has_package": package, "folder": folder,
+                             "thumb": os.path.isfile(stem + "_thumb.jpg")})
             elif entry.is_dir(follow_symlinks=False) and name.endswith(("_stills", "_share")):
                 share = name.endswith("_share")   # גל 42: תמונה ו-GIF לשיתוף
                 pngs = sorted(f for f in os.listdir(entry.path) if f.lower().endswith((".png", ".gif") if share else ".png"))
@@ -820,7 +822,7 @@ def api_dataviz_outputs(episode: str = ""):
 
 
 def _serve(path, download):
-    kind = "image/png" if path.lower().endswith(".png") else "image/gif" if path.lower().endswith(".gif") else "video/mp4"
+    kind = {".png": "image/png", ".gif": "image/gif", ".jpg": "image/jpeg"}.get(os.path.splitext(path)[1].lower(), "video/mp4")
     if download:
         return FileResponse(path, media_type=kind, filename=os.path.basename(path))
     return FileResponse(path, media_type=kind)
@@ -893,8 +895,8 @@ def api_dataviz_help(lang: str = "he"):
 
 @router.get("/api/dataviz/media/{orientation}/{name}")
 def api_dataviz_media(orientation: str, name: str, download: int = 0):
-    """סרטון תוצר (תומך בטווחי בייטים לנגן, וב-download=1 להורדה)."""
-    path = _safe_file(orientation, name) if name.endswith(".mp4") else None
+    """סרטון תוצר (תומך בטווחי בייטים לנגן, וב-download=1 להורדה), או התמונה הממוזערת שלו."""
+    path = _safe_file(orientation, name) if name.endswith((".mp4", "_thumb.jpg")) else None
     if not path:
         return JSONResponse({"error": "הקובץ לא נמצא."}, status_code=404)
     return _serve(path, download)
@@ -1660,7 +1662,7 @@ async def api_dataviz_output_to_studio(request: Request):
     if error:
         return error
     orientation, name = str(payload.get("orientation", "")), str(payload.get("name", ""))
-    source = _safe_file(orientation, name) if name.endswith(".mp4") else None
+    source = _safe_file(orientation, name) if name.endswith((".mp4", "_thumb.jpg")) else None
     if not source:
         return JSONResponse({"error": "הסרטון לא נמצא."}, status_code=404)
     try:

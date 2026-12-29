@@ -111,6 +111,7 @@ def test_two_outputs_are_compared_and_one_goes_to_the_recycle_bin(editor_page, s
     page.click("#dvzCompareOutputsBtn")
     page.wait_for_function("() => document.querySelectorAll('#dvzOutputCompare video').length === 2")
     page.evaluate("() => { window.veConfirm = async () => true; }")
+    page.evaluate("() => document.querySelectorAll('.dvz-output-more').forEach((el) => { el.open = true; })")   # 2.5: "עוד"
     page.click('#dvzOutputs .dvz-output[data-name="alarms_shorts.mp4"] >> text=לסל המיחזור')
     page.wait_for_function("() => document.querySelectorAll('#dvzOutputs .dvz-output').length === 1")
     assert trashed == ["alarms_shorts.mp4"] and (out / "alarms.mp4").exists()

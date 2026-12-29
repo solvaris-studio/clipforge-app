@@ -98,7 +98,7 @@ function uiOverModal(el) {
 }
 
 // --- הודעות קופצות (toast) ---
-function uiToast(message, tone = "", {timeout} = {}) {
+function uiToast(message, tone = "", {timeout, action} = {}) {
   let host = document.getElementById("toastHost");
   if (!host) {
     host = document.createElement("div");
@@ -127,9 +127,32 @@ function uiToast(message, tone = "", {timeout} = {}) {
   };
   close.onclick = dismiss;
   toast.append(msg, close);
+  if (action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "toast-action";
+    button.textContent = action.label;
+    button.onclick = () => { dismiss(); action.run(); };
+    close.before(button);
+  }
   host.appendChild(toast);
   setTimeout(dismiss, timeout || (tone === "bad" ? 9000 : 4500));
   return toast;
+}
+
+// 29.12.2026 (2.5): אחרי מחיקה או איפוס - "החזר" בהודעה עצמה. undo מחזיר את מה שהיה; נכשל - אומרים, ולא שותקים
+function uiUndoToast(message, undo) {
+  return uiToast(message, "ok", {timeout: 12000, action: {label: "↩️ החזר", run: async () => {
+    try { await undo(); uiToast("הוחזר", "ok"); }
+    catch (e) { uiToast("הביטול נכשל: " + e.message, "bad"); }
+  }}});
+}
+
+async function uiSendJson(url, body, method = "POST") {
+  const resp = await fetch(url, {method, headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || "הפעולה נכשלה");
+  return data;
 }
 
 // --- עזרי תצוגה ---

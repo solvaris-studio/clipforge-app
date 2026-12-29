@@ -298,6 +298,14 @@ function _applyVideoEditorFields(fields) {
 // עם מפתחות חסרים) - לא נוגע בפרופילים שמורים על הדיסק.
 async function resetVideoEditorToDefaults() {
   if (!(await veConfirm("לאפס את כל הגדרות עורך-העל לברירת המחדל?\nסגנונות שמורים לא יימחקו.", {danger: true, okLabel: "↺ אפס הכל"}))) return;
+  const before = _collectRunOptions(), preset = document.getElementById("vePreset").value, baseline = state.veBaseline;
+  uiUndoToast("↺ כל ההגדרות אופסו", () => {
+    _applyVideoEditorFields(before);
+    document.getElementById("vePreset").value = state.vePresetPrevious = preset;
+    state.veBaseline = baseline;
+    updateUnsavedIndicator();
+    _setVeProfileButtonsVisible(preset.startsWith("profile:"));
+  });
   _applyVideoEditorFields({});
   document.getElementById("vePreset").value = "";
   state.vePresetPrevious = "";
@@ -1487,6 +1495,13 @@ async function deleteVideoEditorProfile() {
   if (!(await veConfirm(`למחוק את הסגנון "${name}"?\nהוא יועבר לסל המחזור (🗑️) ואפשר יהיה להחזיר אותו משם.`, {danger: true}))) return;
   await fetch("/api/video_editor_profiles/" + encodeURIComponent(name), { method: "DELETE" });
   await loadVideoEditorProfiles();
+  uiUndoToast(`🗑️ הסגנון "${name}" נמחק`, async () => {
+    const {entries} = await (await fetch("/api/video_editor_profile_trash")).json();
+    const entry = entries.filter((e) => e.name === name).sort((a, b) => a.deleted_at < b.deleted_at ? 1 : -1)[0];
+    if (!entry) throw new Error("הסגנון לא נמצא בסל המחזור");
+    await uiSendJson(`/api/video_editor_profile_trash/${encodeURIComponent(entry.id)}/restore`, {new_name: null});
+    await loadVideoEditorProfiles();
+  });
   document.getElementById("vePreset").value = "";
   state.vePresetPrevious = "";
   state.veBaseline = null;

@@ -368,6 +368,8 @@ async function resetVeCategory(key) {
   if (!changed.length) { alert(`אין מה לאפס - כל ההגדרות ב"${title}" כבר בברירת המחדל.`); return; }
   const labels = changed.map(k => VE_FAVORITABLE_FIELDS[k].label).join(", ");
   if (!(await veConfirm(`לאפס ${changed.length} הגדרות בקטגוריה "${title}"?\n(${labels})`, {danger: true, okLabel: "↺ אפס קטגוריה"}))) return;
+  const before = _collectRunOptions();
+  uiUndoToast(`↺ ${changed.length} הגדרות אופסו`, () => _applyVideoEditorFields(before));
   for (const fieldKey of changed) _resetSingleVeField(document.getElementById(VE_FAVORITABLE_FIELDS[fieldKey].id));
   if (key === "layers") clearWatermarkCustomPosition();
   _veRefreshAllDerivedUi();

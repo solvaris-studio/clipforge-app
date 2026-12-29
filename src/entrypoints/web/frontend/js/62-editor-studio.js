@@ -193,13 +193,21 @@ async function refreshVeJobs() {
     remove.setAttribute("aria-label", "מחק פרויקט");
     remove.onclick = async () => {
       if (!await veConfirm(`למחוק את הפרויקט השמור של "${project.name}"? (עריכות הקליפים והיעדים שלו - לא הסרטונים)`, {okLabel: "🗑️ מחק", danger: true})) return;
-      await fetch("/api/editor_projects?folder=" + encodeURIComponent(project.folder), {method: "DELETE"});
-      refreshVeJobs();
+      deleteVeProject(project);
     };
     actions.append(open, remove);
     card.append(title, status, meta, chips, actions);
     list.appendChild(card);
   }
+}
+
+// מוחק את הפרויקט השמור, עם "בטל" (2.5)
+async function deleteVeProject({folder, name}) {
+  const url = "/api/editor_projects?folder=" + encodeURIComponent(folder);
+  const {project} = await (await fetch(url.replace("?", "/by_folder?"))).json();
+  await fetch(url, {method: "DELETE"});
+  refreshVeJobs();
+  if (project) uiUndoToast(`🗑️ הפרויקט "${name}" נמחק`, async () => { await uiSendJson("/api/editor_projects", {...project, folder}, "PUT"); refreshVeJobs(); });
 }
 
 function openVeJob(folder) {

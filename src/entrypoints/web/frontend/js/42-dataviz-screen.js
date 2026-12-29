@@ -282,7 +282,9 @@ function _dvzOutputCard(out) {
     video.controls = true;
     video.preload = "metadata";
     video.className = "dvz-video";
-    video.src = _dvzMediaUrl(out, out.name);
+    // 2.5: סרטון נפתח בפריים ריק (הכניסה של כרטיס הכותרת) - התמונה הממוזערת שלו, ואם אין - פריים מההמשך
+    if (out.thumb) video.poster = _dvzMediaUrl(out, out.name.replace(/\.mp4$/, "_thumb.jpg"));
+    video.src = _dvzMediaUrl(out, out.name) + (out.thumb ? "" : "#t=2");
     card.appendChild(video);
     const link = document.createElement("a");
     link.className = "btn-sm btn-outline dvz-link";
@@ -319,8 +321,11 @@ function _dvzOutputCard(out) {
   open.className = "btn-sm btn-outline";
   open.textContent = "📂 פתח תיקייה";
   open.onclick = () => dvzOpenFolder(out.orientation, out.folder);
-  actions.appendChild(open);
-  _dvzOutputExtras(out, card, actions);   // גל 41: השוואה וסל מיחזור
+  const more = document.createElement("details");   // 2.5: בשורה נשארות הפעולות של כל יום, והשאר ב"עוד"
+  more.className = "dvz-output-more";
+  more.append(Object.assign(document.createElement("summary"), {textContent: "עוד"}), open);
+  _dvzOutputExtras(out, card, actions, more);   // גל 41: השוואה וסל מיחזור
+  actions.appendChild(more);
   card.appendChild(actions);
   return card;
 }

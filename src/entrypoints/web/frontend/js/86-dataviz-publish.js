@@ -204,7 +204,7 @@ async function _dvzRenderKits() {
 // --- תוצרים: השוואה בין שניים, וסל מיחזור ---
 dvzState.compare = [];
 
-function _dvzOutputExtras(out, card, actions) {
+function _dvzOutputExtras(out, card, actions, more) {
   if (out.kind === "video") {
     const pick = _dvzEdEl("label", "dvz-compare-pick");
     const box = _dvzEdEl("input");
@@ -231,7 +231,7 @@ function _dvzOutputExtras(out, card, actions) {
       loadDatavizOutputs();
     } catch (e) { uiToast("שגיאה: " + e.message, "warn"); }
   };
-  actions.append(trash);
+  more.append(trash);
 }
 
 function dvzCompareOutputs() {

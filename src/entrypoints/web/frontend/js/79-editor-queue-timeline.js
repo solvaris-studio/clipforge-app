@@ -227,8 +227,10 @@ async function addVeMarker() {
 async function removeVeMarker(index) {
   const markers = _veMarkers();
   if (!markers[index] || !(await veConfirm(`למחוק את הסימן "${markers[index].name}"?`, {danger: true, okLabel: "🗑️ מחק"}))) return;
+  const before = [...markers];
   markers.splice(index, 1);
   _veSaveMarkers(markers);
+  uiUndoToast(`🗑️ הסימן "${before[index].name}" נמחק`, () => _veSaveMarkers(before));
 }
 
 function _veRenderMarkers() {

@@ -35,7 +35,7 @@ def test_toggling_one_queue_row_keeps_every_other_row(editor_page, tmp_path):
     page.evaluate(f"() => ({ROW})(150).dispatchEvent(new MouseEvent('click', {{bubbles: true, ctrlKey: true}}))")
     page.evaluate("() => veQueueBulk('top')")
     names = page.evaluate("() => [...document.querySelectorAll('#veQueueList .ve-queue-name')].slice(0, 2).map(e => e.textContent)")
-    assert names == ["1. clip_150.mp4", "2. clip_000.mp4"]
+    assert names == ["clip_150.mp4", "clip_000.mp4"]
     assert page.evaluate(f"() => ({ROW})(200) === window.__row200")
     assert page.evaluate("() => _veQueueState.map(f => f.name).join() === [...document.querySelectorAll('#veQueueList .ve-queue-row')].map(r => r.querySelector('.ve-queue-name').textContent.replace(/^\\d+\\. /, '')).join()")
 

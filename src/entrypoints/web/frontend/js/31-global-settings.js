@@ -35,11 +35,15 @@ async function saveGlobalSettings() {
 async function resetAllSettings() {
   if (!(await veConfirm("לאפס את כל ההגדרות לברירת מחדל? הגדרות נוכחיות יגובו ל-config.json.bak.\nיידרש הפעלה מחדש של ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף אצלם.", {danger: true, okLabel: "אפס הכל"}))) return;
   try {
+    const before = await fetch("/api/settings/export");
+    const saved = before.ok ? await before.json() : null;
     const resp = await fetch("/api/settings/reset", { method: "POST" });
     if (!resp.ok) throw new Error((await resp.json()).error || "האיפוס נכשל");
-    alert("ההגדרות אופסו. הפעל מחדש את ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף אצלם.");
-    loadGlobalSettings();
-    loadStyleSettings();
+    const reload = () => { loadGlobalSettings(); loadStyleSettings(); };
+    const done = "ההגדרות אופסו. הפעל מחדש את ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף אצלם.";
+    if (saved) uiUndoToast(done, async () => { await uiSendJson("/api/settings/import", saved); reload(); });
+    else uiToast(done, "ok");
+    reload();
   } catch (e) {
     alert("שגיאה: " + e.message);
   }
@@ -54,7 +58,6 @@ async function loadStyleSettings() {
   document.getElementById("gsCustomColor").value = style.custom_accent_hex;
   document.getElementById("gsLanguage").value = style.language;
   renderThemeSwatches();
-  _applyAccentLive();
 }
 
 function renderThemeSwatches() {
@@ -84,7 +87,8 @@ async function saveStyleSettings() {
   } catch (e) {
     alert("שגיאה: " + e.message);
   }
-  loadStyleSettings();
+  await loadStyleSettings();
+  _applyAccentLive();   // 2.5: רק אחרי בחירה. קודם גם הכניסה למסך ההגדרות צבעה את כל הממשק בצבע של אפליקציית שולחן העבודה
 }
 
 document.getElementById("gsCustomColor").addEventListener("change", () => { _selectedThemeName = "Custom"; saveStyleSettings(); });

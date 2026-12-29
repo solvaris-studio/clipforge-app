@@ -686,8 +686,10 @@ async function updateVeBrandKitFromCurrent() {
 async function deleteVeBrandKit() {
   const name = _veEl("veBrandKit").value;
   if (!_veBrandKits[name] || !await veConfirm(`למחוק את המיתוג "${name}"? סגנונות שמקושרים אליו ימשיכו עם השדות שלהם.`, {okLabel: "🗑️ מחק", danger: true})) return;
+  const kit = _veBrandKits[name];
   await fetch("/api/brand_kits/" + encodeURIComponent(name), {method: "DELETE"});
   await loadVeBrandKits();
+  uiUndoToast(`🗑️ המיתוג "${name}" נמחק`, async () => { await uiSendJson("/api/brand_kits", {...kit, name}); await loadVeBrandKits(); });
 }
 
 function addVeLayerFromTemplate() {

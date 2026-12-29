@@ -174,8 +174,7 @@ function _veJobCard(project, runs, schema) {
   remove.setAttribute("aria-label", "מחק פרויקט");
   remove.onclick = async () => {
     if (!await veConfirm(`למחוק את הפרויקט השמור של "${project.name}"? (עריכות הקליפים והיעדים שלו - לא הסרטונים)`, {okLabel: "🗑️ מחק", danger: true})) return;
-    await fetch("/api/editor_projects?folder=" + encodeURIComponent(project.folder), {method: "DELETE"});
-    refreshVeJobs();
+    deleteVeProject(project);
   };
   actions.append(open, run, remove);
   body.append(title, meta, chips, actions);

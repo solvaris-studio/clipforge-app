@@ -209,7 +209,9 @@ function closePrivacyDialog() {
   _pvEl("privacySetDelete").addEventListener("click", async () => {
     const name = _pvEl("privacySets").value;
     if (!name || !await veConfirm(`למחוק את הערכה "${name}"?`)) return;
-    try { _pvSets = (await _pvPost("/api/video_editor/privacy_sets", {name, regions: []})).sets; _pvRenderSets(); }
+    const save = async (regions) => { _pvSets = (await _pvPost("/api/video_editor/privacy_sets", {name, regions})).sets; _pvRenderSets(); };
+    const before = _pvSets[name];
+    try { await save([]); uiUndoToast(`🗑️ הערכה "${name}" נמחקה`, () => save(before)); }
     catch (e) { uiToast(e.message, "warn"); }
   });
   _pvEl("privacySave").addEventListener("click", () => {
