@@ -1055,20 +1055,15 @@ async function openStats() {
 }
 
 async function loadGamePlaytime() {
-  // item: personal stats dashboard - נצבר מ-gui_manager.pyw's game_loop
-  // (utils/game_playtime.py), לא כאן; זה רק קורא ומציג את המצטבר.
-  const el = document.getElementById("gamePlaytimeList");
-  uiSkeleton(el, 2, "line");
+  // 2.5: האפליקציה השולחנית ספרה את השעות, והיא הוסרה. מי שכבר יש לו נתונים ממשיך לראות אותם; אחרת אין מה להציג
+  const box = document.getElementById("gamePlaytime");
   try {
-    const res = await fetch("/api/game_playtime");
-    const rows = await res.json();
-    if (!rows.length) {
-      el.textContent = "עוד לא נרשם זמן משחק.";
-      return;
-    }
-    el.replaceChildren(...rows.flatMap((r, i) => [...(i ? [document.createElement("br")] : []), `${r.game}: ${r.hours.toFixed(1)} שעות`]));
+    const rows = await (await fetch("/api/game_playtime")).json();
+    box.hidden = !rows.length;
+    document.getElementById("gamePlaytimeList").replaceChildren(
+      ...rows.flatMap((r, i) => [...(i ? [document.createElement("br")] : []), `${r.game}: ${r.hours.toFixed(1)} שעות`]));
   } catch (e) {
-    el.textContent = "שגיאה בטעינת נתוני משחק.";
+    box.hidden = true;
   }
 }
 
@@ -1351,7 +1346,7 @@ async function importSettings() {
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || "ייבוא נכשל");
-    alert("ההגדרות יובאו בהצלחה. הפעל מחדש את ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף.");
+    alert("ההגדרות יובאו בהצלחה. הפעל מחדש את הבוט כדי שהשינוי ייכנס לתוקף.");
     closeSettingsModal();
   } catch (e) {
     alert("ייבוא ההגדרות נכשל: " + e.message);
@@ -1418,7 +1413,7 @@ async function createEncryptedBackup() {
 }
 
 async function restoreEncryptedBackup(filename) {
-  if (!(await veConfirm(`לשחזר את הגיבוי "${filename}"? כל קובץ קיים שיידרס יגובה קודם ל-.bak, אבל מומלץ לעצור את הבוט/ה-GUI לפני שחזור.`, {danger: true, okLabel: "שחזר"}))) return;
+  if (!(await veConfirm(`לשחזר את הגיבוי "${filename}"? כל קובץ קיים שיידרס יגובה קודם ל-.bak, אבל מומלץ לעצור את הבוט לפני שחזור.`, {danger: true, okLabel: "שחזר"}))) return;
   const passphrase = await vePrompt("הזן את הסיסמה של הגיבוי הזה:", {type: "password"});
   if (!passphrase) return;
 
@@ -1430,7 +1425,7 @@ async function restoreEncryptedBackup(filename) {
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || "שחזור הגיבוי נכשל");
-    alert(`שוחזרו ${data.restored_files.length} קבצים. הפעל מחדש את ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף.`);
+    alert(`שוחזרו ${data.restored_files.length} קבצים. הפעל מחדש את הבוט כדי שהשינוי ייכנס לתוקף.`);
   } catch (e) {
     alert("שחזור הגיבוי נכשל: " + e.message);
   }

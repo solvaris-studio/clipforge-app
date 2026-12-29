@@ -236,7 +236,6 @@
     @container ve (max-width: 760px) {
       .ve-topbar .ve-topbar-row { flex-wrap: wrap; }
     }
-    .ve-menu .ve-menu-check { cursor: pointer; }
 
     /* פס הסטטוס - תקציר הפלט, קבצים, זמן משוער, שמירה ואזהרות - שורה אחת בתחתית */
     .ve-statusbar {

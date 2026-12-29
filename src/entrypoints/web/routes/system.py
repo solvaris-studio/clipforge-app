@@ -17,7 +17,7 @@ from utils.shared import secrets_vault
 from utils.shared.credential_health import CREDENTIAL_NAMES
 from utils.shared.atomic_write import atomic_write_json
 from utils.shared.file_lock import file_lock
-from utils.shared.state import CONFIG_LOCK_FILE, DEFAULT_CUSTOM_ACCENT, THEMES, derive_theme_from_accent
+from utils.shared.state import CONFIG_LOCK_FILE
 from utils.shared.i18n import request_language
 from utils.shared.ui_language import LANGUAGES, ensure_language
 
@@ -421,13 +421,10 @@ def api_docs_section(doc: str = "", q: str = ""):
 
 @router.get("/api/settings/global")
 def api_settings_global_get():
-    """שדות "🌐 כללי" ב-ui/global_settings_tab.py - webhook/turbo/גיבוי
-    אוטומטי/מצב לילה. לא כולל את מתגי Docker/סנכרון-סטטוס-בוט (תלויים
-    ב-runtime הספציפי של ה-GUI השולחני, לא רק דגלים ב-config.json)."""
+    """ההגדרות של "🌐 כללי": webhook, גיבוי אוטומטי ומצב לילה."""
     config = W._load_raw_config()
     return {
         "webhook": config.get("webhook", ""),
-        "turbo_active": bool(config.get("turbo_active", False)),
         "nas_folder": config.get("nas_folder", ""),
         "auto_backup_active": bool(config.get("auto_backup_active", False)),
         "night_active": bool(config.get("night_active", False)),
@@ -442,7 +439,6 @@ async def api_settings_global_save(request: Request):
     with file_lock(CONFIG_LOCK_FILE):
         config = W._load_raw_config()
         config["webhook"] = str(payload.get("webhook", "")).strip()
-        config["turbo_active"] = bool(payload.get("turbo_active"))
         config["nas_folder"] = str(payload.get("nas_folder", "")).strip()
         config["auto_backup_active"] = bool(payload.get("auto_backup_active"))
         config["night_active"] = bool(payload.get("night_active"))
@@ -469,33 +465,10 @@ def api_settings_reset(request: Request):
     return {"ok": True}
 
 
-@router.get("/api/settings/themes")
-def api_settings_themes():
-    """כל פרופילי ה-THEMES (מקור אמת יחיד ב-utils/shared/state.py) - כדי שבורר
-    ערכת הנושא בדפדפן יבנה את הסוואצ'ים מאותם צבעים בדיוק כמו ה-GUI השולחני,
-    לא רשימה כפולה שעלולה להתבדר.
-    30.10.2026 (לפני ההפצה): label - השם שמוצג בבורר. המפתח "Rocket League" נשאר כמו שהוא ב-config.json, כדי שערכת הנושא
-    השמורה לא תישבר; רק התווית כללית."""
-    return {name: {**colors, "label": THEME_LABELS.get(name, name)} for name, colors in THEMES.items()}
-
-
-THEME_LABELS = {"Rocket League": "כתום"}
-
-
 @router.get("/api/settings/style")
 def api_settings_style_get():
-    """theme/custom_accent_hex/language - ראו ui/style_settings_tab.py.
-    בכוונה *לא* כולל theme_mode (בהיר/כהה): לזה כבר יש בורר עצמאי משלו
-    בדפדפן (toggleTheme, per-browser ב-localStorage) - סנכרון עם ה-GUI
-    השולחני היה מבלבל, שני משטחים שונים רשאים להעדיף מצב תצוגה שונה.
-    30.10.2026: language - "en" בהתקנה חדשה, "he" נשמר בהתקנה קיימת (ensure_language); הדף שואל כאן כשבדפדפן אין בחירה."""
-    language = ensure_language(W.CONFIG_FILE, CONFIG_LOCK_FILE)
-    config = W._load_raw_config()
-    return {
-        "theme": config.get("theme", "Green"),
-        "custom_accent_hex": config.get("custom_accent_hex", DEFAULT_CUSTOM_ACCENT),
-        "language": language,
-    }
+    """שפת ברירת המחדל: "en" בהתקנה חדשה, "he" נשמר בהתקנה קיימת (ensure_language); הדף שואל כאן כשבדפדפן אין בחירה."""
+    return {"language": ensure_language(W.CONFIG_FILE, CONFIG_LOCK_FILE)}
 
 
 @router.post("/api/settings/style")
@@ -505,22 +478,8 @@ async def api_settings_style_save(request: Request):
     payload = await W.read_json(request)
     with file_lock(CONFIG_LOCK_FILE):
         config = W._load_raw_config()
-
-        theme = str(payload.get("theme", "Green"))
-        config["theme"] = theme if theme in THEMES else "Green"
-
-        custom_hex = str(payload.get("custom_accent_hex", "")).strip()
-        if custom_hex:
-            config["custom_accent_hex"] = custom_hex
-            # THEMES הוא dict גלובלי-לתהליך (לא נשמר ב-config.json עצמו) - בלי
-            # לעדכן את THEMES["Custom"] כאן, api_settings_themes (ולכן swatch ה-
-            # "מותאם אישית" בדפדפן) היה ממשיך להראות את הצבע הישן עד הפעלה מחדש
-            # של תהליך השרת, גם אחרי שהמשתמש בחר צבע חדש.
-            THEMES["Custom"] = derive_theme_from_accent(custom_hex)
-
         language = str(payload.get("language", "he"))
         config["language"] = language if language in LANGUAGES else "he"
-
         W._save_raw_config(config)
     return {"ok": True}
 
@@ -575,8 +534,7 @@ def api_hardware_history(hours: int = 24):
 @router.get("/api/game_playtime")
 def api_game_playtime():
     """סך שעות משחק מצטבר לכל משחק (item: personal stats dashboard) -
-    utils/media/game_playtime.py, נצבר רק כש-gui_manager.pyw רץ (ראו שם), אבל נקרא
-    מכאן על אותו DB משותף (data_paths.BOT_DB) - כך שתיעוד שנצבר מהדסקטופ מוצג גם כאן."""
+    utils/media/game_playtime.py, שעות שהאפליקציה השולחנית ספרה לפני שהוסרה ב-2.5."""
     return [
         {"game": name, "hours": total_seconds / 3600, "last_played_at": last_played_at}
         for name, total_seconds, last_played_at in W.game_playtime.get_playtime_summary()
@@ -597,7 +555,7 @@ def api_settings_export():
     """מוריד את data/config.json הגולמי כמות שהוא - עד כה הדרך היחידה להעביר
     הגדרות בין מחשבים (או לגבות ידנית לפני ניסוי) הייתה העתקת הקובץ ידנית."""
     if not os.path.exists(W.CONFIG_FILE):
-        return JSONResponse({"error": "עדיין אין קובץ הגדרות - שמור הגדרה כלשהי מה-GUI קודם."}, status_code=404)
+        return JSONResponse({"error": "עדיין אין קובץ הגדרות - שמור הגדרה כלשהי קודם."}, status_code=404)
     # נקרא בבת אחת: FileResponse מודד את הגודל ורק אחר כך פותח, והגדרות שנשמרו באמצע קטעו את ההורדה
     with open(W.CONFIG_FILE, "rb") as f:
         data = f.read()

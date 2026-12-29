@@ -49,17 +49,8 @@ function setUiAccent(name) {
   _uiPrefSet("uiAccent", name);
   const root = document.documentElement;
   root.dataset.accent = name;
-  // בחירה מפורשת כאן גוברת על צבע ה-GUI השולחני שמוחל חי (_applyAccentLive)
-  root.style.removeProperty("--brand");
-  root.style.removeProperty("--brand-strong");
   _uiSyncPrefsMenu();
 }
-
-const _applyAccentLiveBeforePrefs = _applyAccentLive;
-_applyAccentLive = function () {
-  if (document.documentElement.dataset.accent) return;
-  _applyAccentLiveBeforePrefs();
-};
 
 // --- תפריט ההעדפות (כפתור ערכת הנושא בסרגל העליון) ---
 function _uiSyncPrefsMenu() {
@@ -379,7 +370,7 @@ function _uiInitPrefs() {
   const saved = _uiPrefGet("uiLang", "");
   if (saved) { if (saved !== "he") setUiLanguage(saved).finally(_uiLangReady); else { _uiSyncPrefsMenu(); _uiLangReady(); } return; }
   // 30.10.2026: בדפדפן עוד אין בחירה - השפה של ההתקנה (אנגלית בחדשה, עברית נשמרת בקיימת,
-  // או מה שנבחר באפליקציה השולחנית - utils/shared/ui_language.py)
+  // או מה שנבחר בהגדרות הכלליות - utils/shared/ui_language.py)
   _uiSyncPrefsMenu();
   fetch("/api/settings/style").then(r => r.json()).then(s => s.language === "en" ? _uiBrowserLanguage() : s.language).catch(() => "en")
     .then((lang) => _uiPrefGet("uiLang", "") || _uiLangChosen ? null : setUiLanguage(lang)).finally(_uiLangReady);

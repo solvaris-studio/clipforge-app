@@ -5,7 +5,7 @@
 # בכל רגע - סמל מותג יציב לא אמור לזוז יחד עם זה) עם גליף האמוג'י הצבעוני של
 # 🎬 מרונדר דרך גופן האמוג'י של Windows עצמו (seguiemj.ttf, נתמך ב-Pillow
 # דרך embedded_color=True). fallback לעיגול פשוט (אותו טכניקה שכבר קיימת
-# באייקון המגש הישן ב-gui_manager.pyw) אם גופן האמוג'י לא זמין/נכשל - כדי
+# באייקון המגש הישן) אם גופן האמוג'י לא זמין/נכשל - כדי
 # שיצירת הסמל אף פעם לא תיכשל לגמרי.
 #
 # הרצה חד-פעמית: uv run python dev/generate_app_icon.py
@@ -46,7 +46,7 @@ def _draw_emoji_badge():
 
 def _draw_fallback_badge():
     """עיגול פשוט על אותו רקע מעוגל - אותה טכניקה בדיוק שכבר משמשת את אייקון
-    המגש הישן ב-gui_manager.pyw, למקרה ש-seguiemj.ttf לא זמין/נכשל."""
+    המגש הישן, למקרה ש-seguiemj.ttf לא זמין/נכשל."""
     img = Image.new("RGBA", (MASTER_SIZE, MASTER_SIZE), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     radius = int(MASTER_SIZE * 0.22)

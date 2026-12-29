@@ -51,9 +51,9 @@ def _triggers(files, patterns):
 
 def test_every_job_has_a_time_limit_and_only_lint_leaves_windows():
     jobs = _workflow()["jobs"]
-    assert set(jobs) == {"changes", "lint", "unit", "tk", "browser", "ci-ok"}
+    assert set(jobs) == {"changes", "lint", "unit", "browser", "ci-ok"}
     for name, job in jobs.items():
-        assert job["runs-on"] == ("windows-latest" if name in ("unit", "tk", "browser") else "ubuntu-latest"), name
+        assert job["runs-on"] == ("windows-latest" if name in ("unit", "browser") else "ubuntu-latest"), name
         assert 10 <= job["timeout-minutes"] <= 60, name
     # mypy בלינוקס בודק כמו ב-Windows (בלי --platform: subprocess.CREATE_NO_WINDOW לא קיים)
     commands = [step.get("run", "") for step in jobs["lint"]["steps"]]
@@ -65,9 +65,9 @@ def test_windows_jobs_run_on_pull_requests_and_by_hand_but_not_on_push():
     workflow = _workflow()
     on = workflow[True]
     assert set(on["pull_request"]["branches"]) == {"main", "master"}
-    for name in ("unit", "tk", "browser"):
+    for name in ("unit", "browser"):
         job = workflow["jobs"][name]
-        # 30.10.2026: בריפו הציבורי (runner בלי חיוב) unit רץ גם על push ל-main; tk ו-browser נשארים ל-PR ולהרצה ידנית
+        # 30.10.2026: בריפו הציבורי (runner בלי חיוב) unit רץ גם על push ל-main; browser נשאר ל-PR ולהרצה ידנית
         expected = "github.event_name != 'push'" + (" || github.event.repository.private == false" if name == "unit" else "")
         assert job["if"] == expected, name
         assert job["needs"] == "lint", name

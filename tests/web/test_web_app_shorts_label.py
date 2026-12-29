@@ -39,9 +39,3 @@ def test_the_server_messages_and_the_english_dictionary_say_shorts():
                  Path(PROJECT_ROOT) / "src" / "entrypoints" / "web" / "routes" / "dataviz.py"):
         code = [line for line in path.read_text(encoding="utf-8").splitlines() if not COMMENT.match(line) and '"' in line]
         assert not [line for line in code if "Rocket Shorts" in line.partition("#")[0]], path.name
-
-
-def test_the_theme_keeps_its_key_and_shows_a_general_label():
-    themes = client.get("/api/settings/themes").json()
-    assert themes["Rocket League"]["label"] == "כתום" and themes["Rocket League"]["accent"]
-    assert themes["Green"]["label"] == "Green"

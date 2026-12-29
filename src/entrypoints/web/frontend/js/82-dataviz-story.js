@@ -184,7 +184,7 @@ function _dvzInitAnnotations() {
   btn.title = "לחיצה על הגרף מוסיפה הערה עם חץ בנקודה; גרירה של הערה קיימת מזיזה אותה";
   btn.setAttribute("aria-pressed", "false");
   btn.onclick = () => dvzToggleAnnotate();
-  anchor.after(btn);
+  document.getElementById("dvzMarkers").parentElement.after(btn);   // אחרי סרגל הזמן: ההפעלה צמודה אליו מלפניו
   const form = _dvzEdEl("div", "tc-row dvz-annotate-form");
   form.id = "dvzAnnotateForm";
   form.hidden = true;

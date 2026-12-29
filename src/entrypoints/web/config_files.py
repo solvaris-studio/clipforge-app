@@ -37,11 +37,9 @@ def _save_raw_config(config):
 
 
 def _default_config_dict():
-    """זהה ל-state.reset_to_defaults()+save_config() ביחד - ראו utils/shared/state.py's
+    """זהה ל-state.reset_to_defaults() - ראו utils/shared/state.py's
     CONFIG_SCHEMA (מקור אמת יחיד), כדי לא לשכפל את טבלת ברירות המחדל כאן."""
-    defaults = {json_key: default for json_key, (_attr, _type, default) in W.CONFIG_SCHEMA.items()}
-    defaults["ui_settings"] = dict(W.DEFAULT_UI_SETTINGS)
-    return defaults
+    return {json_key: default for json_key, (_attr, _type, default) in W.CONFIG_SCHEMA.items()}
 
 
 def _load_rocket_settings():

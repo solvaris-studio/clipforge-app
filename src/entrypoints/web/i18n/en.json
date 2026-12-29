@@ -1823,9 +1823,7 @@
   "הדגשות": "Highlights",
   "הדוח לאקסל": "Report to Excel",
   "הדפדפן לא מצליח לנגן את הקובץ הזה ישירות (קודק/מיכל). אפשר ליצור עותק קל לנגינה:": "The browser can't play this file directly (codec/container). You can create a lightweight playable copy:",
-  "ההגדרות אופסו. הפעל מחדש את ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף אצלם.": "The settings were reset. Restart the GUI/bot for the change to take effect there.",
   "ההגדרות אופסו. הפעל מחדש את התוכנה כדי שהשינוי ייכנס לתוקף.": "Settings have been reset. Restart the app for the change to take effect.",
-  "ההגדרות יובאו בהצלחה. הפעל מחדש את ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף.": "The settings were imported. Restart the GUI/bot for the change to take effect.",
   "ההגדרות נשמרו.": "The settings were saved.",
   "ההגדרות שהיו בפרויקט שונות מהנוכחיות.": "The settings in the project differ from the current ones.",
   "ההגדרות שהיו בפרויקט שונות מהנוכחיות": "The settings in the project differ from the current ones",
@@ -2212,7 +2210,6 @@
   "ייבוא קובץ פרופילים מלא": "Import a full profiles file",
   "ייבוא קובץ פרופילים מלא...": "Import a full profiles file...",
   "ייבוא קליפים מ-Twitch": "Import clips from Twitch",
-  "יידרש הפעלה מחדש של ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף אצלם.": "The GUI/bot need a restart for the change to take effect there.",
   "ייצוא": "Export",
   "ייצוא GIF/WebP": "GIF/WebP export",
   "ייצוא אודיו בלבד": "Audio-only export",
@@ -2420,7 +2417,6 @@
   "מבהיר/מכהה רק את האזורים הכהים": "Brightens or darkens only the dark areas",
   "מבהיר/מכהה רק את הגוונים האמצעיים": "Brightens or darkens only the midtones",
   "מבצע בדיקת תקינות רכיבי מערכת...": "Running system health check...",
-  "מגבה את ההגדרות הקיימות ל-config.json.bak קודם. השינוי נכנס לתוקף רק אחרי הפעלה מחדש של ה-GUI/הבוט.": "Backs up the existing settings to config.json.bak first. The change takes effect only after restarting the GUI/bot.",
   "מגבלה:": "Limit:",
   "מגבלת NVENC מקבילי": "Parallel NVENC limit",
   "מגבלת NVENC מקבילי רלוונטית רק עם קידוד מקבילי מעל 1.": "The parallel NVENC limit only matters with parallel encoding above 1.",
@@ -2562,7 +2558,6 @@
   "מצב בהיר (Light Mode)": "Light Mode",
   "מצב העיצוב נשמר - סגור ופתח מחדש את האפליקציה כדי שהשינוי ייכנס לתוקף.": "Design mode saved - close and reopen the app for the change to take effect.",
   "מצב השינה בוטל.": "Sleep mode was canceled.",
-  "מצב טורבו (סגירת תוכנות רקע במשחק)": "Turbo mode (closes background programs while gaming)",
   "מצב לילה (כיבוי אוטומטי בסיום)": "Night Mode (auto shutdown when done)",
   "מצב לילה (כיבוי אוטומטי בסיום, על מחשב זה)": "Night mode (automatic shutdown when done, on this computer)",
   "מצב לילה - כיבוי אוטומטי": "Night Mode - Automatic Shutdown",
@@ -2788,7 +2783,6 @@
   "עוד לא בוצעו ריצות.": "No runs yet.",
   "עוד לא הועלו סרטונים דרך \"📺 YouTube Export Pro\".": "No videos uploaded through \"📺 YouTube Export Pro\" yet.",
   "עוד לא היו ריצות של עורך-העל מהממשק הזה.": "No super-editor runs from this interface yet.",
-  "עוד לא נרשם זמן משחק.": "No play time recorded yet.",
   "עוד לא רוענן": "Not refreshed yet",
   "עוד: מקראה, פקודה, תצוגה, איפוס": "More: glossary, command, view, reset",
   "עודכן": "Updated",
@@ -2840,8 +2834,6 @@
   "עריכה עבור:": "Edit for:",
   "ערך חדש...": "New value...",
   "ערך מספרי": "Numeric value",
-  "ערכת הנושא/שפה נשמרות ב-config.json המשותף - משפיעות על ה-GUI השולחני בהפעלה הבאה שלו. עמוד הדפדפן הזה עצמו נשאר בעברית תמיד (רק בהיר/כהה, למעלה, הוא חי כאן).": "The theme/language here are saved to the shared config.json - they affect the desktop GUI on its next launch. This page's own theme, accent and language are set from the theme button in the top bar.",
-  "ערכת הנושא/שפה נשמרות ב-config.json המשותף - משפיעות על ה-GUI השולחני בהפעלה הבאה שלו. ערכת הנושא, צבע ההדגשה והשפה של עמוד הדפדפן הזה נבחרים בנפרד, מכפתור ערכת הנושא בסרגל העליון.": "The theme/language here are saved to the shared config.json - they affect the desktop GUI on its next launch. This browser page's own theme, accent color and language are chosen separately, from the theme button in the top bar.",
   "ערכת מותג": "Brand kit",
   "ערכת מותג:": "Brand kit:",
   "ערכת נושא": "Theme",
@@ -3211,7 +3203,6 @@
   "שער רעש בלי \"שמירת אודיו\" - לא ישפיע.": "Noise gate without \"Keep audio\" - it has no effect.",
   "שפה": "Language",
   "שפה (נדרשת הפעלה מחדש) / Language (restart required)": "Language (restart required)",
-  "שפת ה-GUI השולחני:": "Desktop GUI language:",
   "שפת הדיבור - ריק = זיהוי אוטומטי.": "The spoken language - empty = auto-detect.",
   "שפת תמלול": "Transcription language",
   "שקיפות": "Opacity",
@@ -4099,7 +4090,14 @@
   "🙂 עוקב אחרי הפנים": "🙂 Follow the face",
   "🤖 הטקסט מ-Gemini. כדאי לקרוא לפני שמפרסמים": "🤖 The text is from Gemini. Read it before you publish",
   "🩺 בדוק לפני הקלטה": "🩺 Check before recording",
-  "בחבילה הניידת מעדכנים בהורדת הגרסה החדשה מעמוד ההורדה.": "In the portable package, update by downloading the new version from the download page."
+  "בחבילה הניידת מעדכנים בהורדת הגרסה החדשה מעמוד ההורדה.": "In the portable package, update by downloading the new version from the download page.",
+  "שפת ברירת המחדל": "Default language",
+  "לדפדפן או טלפון שנכנסים בפעם הראשונה, ולטקסטים שהשרת והסקריפטים כותבים. השפה, ערכת הנושא וצבע ההדגשה של הדפדפן הזה נבחרים מכפתור ערכת הנושא בסרגל העליון.": "For a browser or phone that opens ClipForge for the first time, and for text written by the server and the scripts. The language, theme and accent color of this browser are chosen from the theme button in the top bar.",
+  "ההגדרות אופסו. הפעל מחדש את הבוט כדי שהשינוי ייכנס לתוקף גם אצלו.": "The settings were reset. Restart the bot for the change to take effect there too.",
+  "ההגדרות יובאו בהצלחה. הפעל מחדש את הבוט כדי שהשינוי ייכנס לתוקף.": "The settings were imported. Restart the bot for the change to take effect.",
+  "כדי שהשינוי ייכנס לתוקף גם בבוט, צריך להפעיל אותו מחדש.": "The bot needs a restart for the change to take effect there too.",
+  "מגבה את ההגדרות הקיימות ל-config.json.bak קודם. השינוי נכנס לתוקף רק אחרי הפעלה מחדש של הבוט.": "Backs up the existing settings to config.json.bak first. The change takes effect only after restarting the bot.",
+  "עדיין אין קובץ הגדרות - שמור הגדרה כלשהי קודם.": "There is no settings file yet - save any setting first."
  },
  "patterns": [
   [
@@ -5434,12 +5432,12 @@
    "The encrypted backup was created: $1 ($2 files)"
   ],
   [
-   "^לשחזר\\ את\\ הגיבוי\\ \"(.*?)\"\\?\\ כל\\ קובץ\\ קיים\\ שיידרס\\ יגובה\\ קודם\\ ל\\-\\.bak,\\ אבל\\ מומלץ\\ לעצור\\ את\\ הבוט/ה\\-GUI\\ לפני\\ שחזור\\.$",
-   "Restore the backup \"$1\"? Every existing file that gets overwritten is backed up to .bak first, but it's best to stop the bot/GUI before restoring."
+   "^לשחזר\\ את\\ הגיבוי\\ \"(.*?)\"\\?\\ כל\\ קובץ\\ קיים\\ שיידרס\\ יגובה\\ קודם\\ ל\\-\\.bak,\\ אבל\\ מומלץ\\ לעצור\\ את\\ הבוט\\ לפני\\ שחזור\\.$",
+   "Restore the backup \"$1\"? Every existing file that gets overwritten is backed up to .bak first, but it's best to stop the bot before restoring."
   ],
   [
-   "^שוחזרו\\ (.*?)\\ קבצים\\.\\ הפעל\\ מחדש\\ את\\ ה\\-GUI/הבוט\\ כדי\\ שהשינוי\\ ייכנס\\ לתוקף\\.$",
-   "Restored $1 files. Restart the GUI/bot for the change to take effect."
+   "^שוחזרו\\ (.*?)\\ קבצים\\.\\ הפעל\\ מחדש\\ את\\ הבוט\\ כדי\\ שהשינוי\\ ייכנס\\ לתוקף\\.$",
+   "Restored $1 files. Restart the bot for the change to take effect."
   ],
   [
    "^הכרטיס\\ תומך\\ ב\\-(.*?)\\ רינדורים\\ מקבילים\\ בפועל\\ \\-\\ הוחל\\ אוטומטית\\ \\(זכור/י\\ ללחוץ\\ \"שמור\\ הגדרות\"\\)\\.$",
@@ -6872,10 +6870,6 @@
   [
    "גרסה חדשה זמינה: (\\S+) \\(המותקנת: (\\S+)\\)",
    "A new version is available: $1 (installed: $2)"
-  ],
-  [
-   "שוחזרו (\\d+) קבצים\\. הפעל מחדש את ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף\\.",
-   "$1 files restored. Restart the GUI/bot for the change to take effect."
   ],
   [
    "למחוק את הפרויקט השמור של \\\"(.*)\\\"\\? \\(עריכות הקליפים והיעדים שלו - לא הסרטונים\\)",

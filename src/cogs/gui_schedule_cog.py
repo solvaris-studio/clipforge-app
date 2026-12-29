@@ -50,7 +50,7 @@ class GuiScheduleCog(commands.Cog):
                 choices.append(app_commands.Choice(name=label[:100], value=task["id"]))
         return choices[:25]
 
-    @app_commands.command(name="schedule_list", description="מציג את כל המשימות המתוזמנות שהוגדרו ב-GUI השולחני")
+    @app_commands.command(name="schedule_list", description="מציג את כל המשימות המתוזמנות שהוגדרו באפליקציה")
     async def schedule_list(self, interaction: discord.Interaction):
         if not await self.bot.is_owner(interaction.user):
             await interaction.response.send_message("⛔ הפקודה הזו זמינה רק לבעל הבוט.", ephemeral=True)

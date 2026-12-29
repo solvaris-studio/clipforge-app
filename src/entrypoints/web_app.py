@@ -1,7 +1,7 @@
 # web_app.py
 #
 # ממשק דפדפן מקומי - מריץ בפועל את אותם סקריפטי אוטומציה (דרך אותו
-# utils/shared/worker.py, בדיוק כמו gui_manager.pyw) אבל מתוך טאב דפדפן במקום חלון
+# utils/shared/worker.py) אבל מתוך טאב דפדפן במקום חלון
 # Windows נפרד. הכל (רינדור ffmpeg, גישה לדיסק) עדיין קורה מקומית על אותו
 # מחשב - השרת הזה עצמו מאזין רק ל-127.0.0.1 (לא נגיש מבחוץ), בדיוק כמו
 # web_dashboard.py הקיים.
@@ -239,7 +239,7 @@ from utils.bot import youtube_analytics  # noqa: F401 - ה-routers ניגשים 
 from utils.bot import youtube_publish_log  # noqa: F401 - ה-routers ניגשים דרך W.<שם> (וטסטים עושים לו monkeypatch כאן)
 from utils.bot import youtube_thumbnail_log
 from utils.bot import youtube_uploader  # noqa: F401 - ה-routers ניגשים דרך W.<שם> (וטסטים עושים לו monkeypatch כאן)
-from utils.shared.state import CONFIG_FILE, CONFIG_SCHEMA, DEFAULT_UI_SETTINGS  # noqa: F401 - web/config_files.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
+from utils.shared.state import CONFIG_FILE, CONFIG_SCHEMA  # noqa: F401 - web/config_files.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
 from utils.shared.tls_cert import ensure_self_signed_cert
 from utils.shared import device_pairing
@@ -1230,7 +1230,7 @@ if __name__ == "__main__":
     uvicorn_server = uvicorn.Server(uvicorn_config)
     threading.Thread(target=_run_tray_icon, args=(uvicorn_server, open_url), daemon=True).start()
     # גל 8 (item 91): המשימות המתוזמנות (כולל אלה שנוצרו מעורך-העל) רצות גם כשרק
-    # ממשק הדפדפן פתוח - עד עכשיו רק ה-GUI השולחני (הקפוא) הפעיל את ה-Scheduler.
+    # ממשק הדפדפן פתוח - עד עכשיו רק האפליקציה השולחנית (הוסרה ב-2.5) הפעילה את ה-Scheduler.
     threading.Thread(target=_run_scheduler_loop, daemon=True).start()
     threading.Thread(target=_run_backup_loop, daemon=True).start()
     uvicorn_server.run(sockets=server_sockets)   # הפורט שכבר תפסנו למעלה - uvicorn לא נקשר שוב

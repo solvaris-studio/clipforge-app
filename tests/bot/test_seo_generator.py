@@ -9,7 +9,6 @@ from utils.bot.seo_generator import (
     GAME_TAGS,
     detect_game_title,
     generate_seo_metadata,
-    get_confetti_particles,
     get_encoder_args,
     sort_clip_to_smart_library,
 )
@@ -40,12 +39,6 @@ def test_get_encoder_args_matches_by_substring_not_exact_text():
     assert get_encoder_args("AV1 (NVIDIA RTX Next-Gen)")[1] == "av1_nvenc"
     assert get_encoder_args("HEVC (H.265 Ultra)")[1] == "hevc_nvenc"
     assert get_encoder_args("Unknown Codec")[1] == "libx264"
-
-
-def test_get_confetti_particles_returns_nonempty_list():
-    particles = get_confetti_particles()
-    assert len(particles) > 0
-    assert all(isinstance(p, str) for p in particles)
 
 
 def test_generate_seo_metadata_writes_files(tmp_path, monkeypatch):

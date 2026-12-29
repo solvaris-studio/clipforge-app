@@ -30,11 +30,11 @@ def test_nothing_points_at_src_scripts_any_more():
 
 
 def test_every_launcher_runs_an_existing_batch_file():
-    # (18) רק WebLauncher.vbs בשורש; dev/Launcher.vbs (ה-GUI השולחני) מפעיל את ה-.bat שלידו - batPath יחסית לתיקייה של ה-vbs
+    # (18) רק WebLauncher.vbs, בשורש - batPath יחסית לתיקייה של ה-vbs
     assert sorted(n for n in os.listdir(PROJECT_ROOT) if n.endswith(".vbs")) == ["WebLauncher.vbs"]
     launchers = [(folder, n) for folder in (PROJECT_ROOT, os.path.join(PROJECT_ROOT, "dev"))
                  for n in sorted(os.listdir(folder)) if n.endswith(".vbs")]
-    assert len(launchers) == 2
+    assert len(launchers) == 1
     for folder, name in launchers:
         with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as f:
             match = re.search(r'batPath = scriptDir & "\\([^"]+)"', f.read())

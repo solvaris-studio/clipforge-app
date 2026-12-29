@@ -114,7 +114,7 @@ def setup_persistent_logging(log_name, tee_stdio=True):
     5MB * 4 עותקים), ובמקביל לקובץ data/logs/<log_name>.jsonl מובנה (item:
     לוגים מובנים) - אותה רשומה בדיוק, בשני פורמטים, לא שני מנגנוני לכידה
     נפרדים. קוראים לזה פעם אחת, כמה שיותר מוקדם בקובץ הכניסה הראשי
-    (main.py / gui_manager.pyw / web_dashboard.py).
+    (main.py / web_app.py / web_dashboard.py).
 
     tee_stdio=False (item: log spam - script_runs logger ב-utils/shared/worker.py)
     - מקבל logger מתגלגל בדיוק כמו כל קורא אחר, בלי לחטוף את stdout/stderr

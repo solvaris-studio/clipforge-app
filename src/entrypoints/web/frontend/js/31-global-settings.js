@@ -1,6 +1,6 @@
 // 31-global-settings.js - הגדרות כלליות: נטען רק כשפותחים את המסך (frontend_assembly.LAZY_JS["settings"],
-// switchTab ב-20-app-shell.js). _infoLine ו"עיצוב" נשארו ב-30 (גם מסך התזמון וה-header משתמשים בהם).
-// --- הגדרות כלליות (webhook/גיבוי/מצב לילה/טורבו) ---
+// switchTab ב-20-app-shell.js). _infoLine נשאר ב-30 (גם מסך התזמון וה-header משתמשים בהם).
+// --- הגדרות כלליות (webhook/גיבוי/מצב לילה) ---
 async function loadGlobalSettings() {
   loadRemoteAccess();
   loadPairedDevices();
@@ -11,7 +11,6 @@ async function loadGlobalSettings() {
   document.getElementById("gsWebhook").value = data.webhook;
   document.getElementById("gsNasFolder").value = data.nas_folder;
   document.getElementById("gsAutoBackup").checked = data.auto_backup_active;
-  document.getElementById("gsTurbo").checked = data.turbo_active;
   document.getElementById("gsNightMode").checked = data.night_active;
 }
 
@@ -20,7 +19,6 @@ async function saveGlobalSettings() {
     webhook: document.getElementById("gsWebhook").value,
     nas_folder: document.getElementById("gsNasFolder").value,
     auto_backup_active: document.getElementById("gsAutoBackup").checked,
-    turbo_active: document.getElementById("gsTurbo").checked,
     night_active: document.getElementById("gsNightMode").checked,
   };
   try {
@@ -33,14 +31,14 @@ async function saveGlobalSettings() {
 }
 
 async function resetAllSettings() {
-  if (!(await veConfirm("לאפס את כל ההגדרות לברירת מחדל? הגדרות נוכחיות יגובו ל-config.json.bak.\nיידרש הפעלה מחדש של ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף אצלם.", {danger: true, okLabel: "אפס הכל"}))) return;
+  if (!(await veConfirm("לאפס את כל ההגדרות לברירת מחדל? הגדרות נוכחיות יגובו ל-config.json.bak.\nכדי שהשינוי ייכנס לתוקף גם בבוט, צריך להפעיל אותו מחדש.", {danger: true, okLabel: "אפס הכל"}))) return;
   try {
     const before = await fetch("/api/settings/export");
     const saved = before.ok ? await before.json() : null;
     const resp = await fetch("/api/settings/reset", { method: "POST" });
     if (!resp.ok) throw new Error((await resp.json()).error || "האיפוס נכשל");
     const reload = () => { loadGlobalSettings(); loadStyleSettings(); };
-    const done = "ההגדרות אופסו. הפעל מחדש את ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף אצלם.";
+    const done = "ההגדרות אופסו. הפעל מחדש את הבוט כדי שהשינוי ייכנס לתוקף גם אצלו.";
     if (saved) uiUndoToast(done, async () => { await uiSendJson("/api/settings/import", saved); reload(); });
     else uiToast(done, "ok");
     reload();
@@ -49,51 +47,23 @@ async function resetAllSettings() {
   }
 }
 
-// --- עיצוב: ערכת נושא, צבע מותאם, שפת ה-GUI השולחני (_applyAccentLive והמשתנים שלו ב-30 - 69-ui-prefs.js עוטף אותו בטעינה)
+// --- שפת ברירת המחדל
 async function loadStyleSettings() {
-  const [themesRes, styleRes] = await Promise.all([fetch("/api/settings/themes"), fetch("/api/settings/style")]);
-  _themesCache = await themesRes.json();
-  const style = await styleRes.json();
-  _selectedThemeName = style.theme;
-  document.getElementById("gsCustomColor").value = style.custom_accent_hex;
+  const style = await (await fetch("/api/settings/style")).json();
   const language = document.getElementById("gsLanguage");
   language.replaceChildren(...UI_LANGUAGES.map((item) => new Option(item.name, item.code)));
   language.value = style.language;
-  renderThemeSwatches();
-}
-
-function renderThemeSwatches() {
-  const container = document.getElementById("themeSwatches");
-  container.innerHTML = "";
-  for (const [name, colors] of Object.entries(_themesCache)) {
-    if (name === "Custom") continue;
-    const swatch = document.createElement("button");
-    swatch.title = colors.label || name;   // label מהשרת (api_settings_themes) - השם המוצג, לא המפתח השמור
-    swatch.style.cssText = `width:28px;height:28px;border-radius:50%;cursor:pointer;background:${colors.accent};border:2px solid ${name === _selectedThemeName ? "#fff" : "transparent"}`;
-    swatch.onclick = () => { _selectedThemeName = name; saveStyleSettings(); };
-    container.appendChild(swatch);
-  }
 }
 
 async function saveStyleSettings() {
   try {
-    const resp = await fetch("/api/settings/style", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        theme: _selectedThemeName,
-        custom_accent_hex: document.getElementById("gsCustomColor").value,
-        language: document.getElementById("gsLanguage").value,
-      }),
-    });
-    if (!resp.ok) throw new Error((await resp.json()).error || "שמירה נכשלה");
+    await uiSendJson("/api/settings/style", { language: document.getElementById("gsLanguage").value });
   } catch (e) {
-    alert("שגיאה: " + e.message);
+    uiToast(e.message, "bad");
   }
   await loadStyleSettings();
-  _applyAccentLive();   // 2.5: רק אחרי בחירה. קודם גם הכניסה למסך ההגדרות צבעה את כל הממשק בצבע של אפליקציית שולחן העבודה
 }
 
-document.getElementById("gsCustomColor").addEventListener("change", () => { _selectedThemeName = "Custom"; saveStyleSettings(); });
 document.getElementById("gsLanguage").addEventListener("change", () => saveStyleSettings());
 
 // גישה מהטלפון דרך Tailscale (data/remote_access.json), מההפעלה הבאה של השרת

@@ -214,7 +214,7 @@ class TaskWorker:
             # שום הודעת שגיאה. עדיף להיכשל כאן בבירור.
             self.log_queue.put((
                 "❌ לא נמצא פרשן Python להרצת הסקריפט (רלוונטי רק לגרסה הארוזה/exe) - "
-                "התקן Python והוסף אותו ל-PATH, או הרץ דרך Launcher.vbs.\n",
+                "התקן Python והוסף אותו ל-PATH, או הרץ דרך WebLauncher.vbs.\n",
                 "red",
             ))
             return

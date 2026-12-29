@@ -21,7 +21,7 @@ blur, two new kinds of data video, and a round of work on security and reliabili
   **Restore**.
 - Five more languages: Spanish, Brazilian Portuguese, German, Russian and Arabic, next to English and Hebrew. They were
   translated with AI and have not been checked by native speakers, so corrections are welcome (see
-  [Translating ClipForge](docs/translating.md)). The desktop control center has the same seven languages.
+  [Translating ClipForge](docs/translating.md)).
 - The page is smaller and opens faster, and text and colors are consistent on every screen.
 
 ### Studio
@@ -94,9 +94,14 @@ blur, two new kinds of data video, and a round of work on security and reliabili
   ClipForge is installed in.
 - Captions stay in time after a trim, a removed part or a speed change.
 - The studio works on a phone again.
-- The desktop control center showed about 175 texts in Hebrew also when it was set to English, and most of its Hebrew
-  titles with the words in reverse order.
 - The Hebrew titles in the yearly Wrapped video, and Hebrew file names in a contact sheet, had their letters reversed.
+
+### Removed
+
+- The desktop control center (the separate window that `dev/Launcher.vbs` opened from the source code). ClipForge is the
+  browser studio: the download has always opened only that. Settings, schedules, projects and clips are shared files, so
+  they are all there. Four things existed only in the desktop window and are gone with it: turbo mode, counting the hours
+  played in a game (hours counted before are still shown), the weekly summary to a Discord webhook, and its color themes.
 
 ### Good to know
 

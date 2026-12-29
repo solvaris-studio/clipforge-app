@@ -204,6 +204,3 @@ def get_encoder_args(encoder_type):
     if "AV1" in encoder_type: return ["-c:v", "av1_nvenc", "-preset", "p4", "-b:v", "12M"]
     elif "HEVC" in encoder_type: return ["-c:v", "hevc_nvenc", "-preset", "fast", "-b:v", "15M"]
     return ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "22"]
-
-def get_confetti_particles():
-    return ["✨", "🎉", "🔥", "👑", "🚀", "⭐", "💥"]

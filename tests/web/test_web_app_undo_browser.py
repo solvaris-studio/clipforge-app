@@ -70,14 +70,3 @@ def test_a_failed_undo_says_so(editor_page):
     page.click(".toast-action")
     page.wait_for_function("() => [...document.querySelectorAll('.toast[data-tone=\"bad\"]')].some((el) => el.textContent.includes('disk full'))")
 
-
-def test_opening_the_settings_keeps_the_interface_colour(editor_page):
-    """הכניסה למסך ההגדרות החליפה את צבע הממשק לצבע של אפליקציית שולחן העבודה (ירוק), בלי שנבחר דבר."""
-    page = editor_page
-    brand = "() => getComputedStyle(document.documentElement).getPropertyValue('--brand')"
-    before = page.evaluate(brand)
-    page.evaluate("() => switchTab('globalsettings')")
-    page.wait_for_function("() => document.querySelectorAll('#themeSwatches button').length > 2")
-    assert page.evaluate(brand) == before
-    page.evaluate("async () => { _selectedThemeName = 'Pink'; await saveStyleSettings(); }")
-    assert page.evaluate(brand) != before

@@ -70,7 +70,6 @@
         <button onclick="openBackupFolderBrowser()">📂 בחר תיקייה</button>
       </div>
       <label><input type="checkbox" id="gsAutoBackup"> גיבוי תוצרים אוטומטי לתיקייה שנבחרה בסיום ריצה</label><br>
-      <label><input type="checkbox" id="gsTurbo"> 🔥 מצב טורבו (סגירת תוכנות רקע במשחק)</label><br>
       <label><input type="checkbox" id="gsNightMode"> 💤 מצב לילה (כיבוי אוטומטי בסיום, על מחשב זה)</label>
       <div class="tc-row u-margin-top-12px">
         <button onclick="saveGlobalSettings()" class="u-grow">💾 שמור הגדרות כלליות</button>
@@ -124,16 +123,10 @@
     </div>
 
     <div class="tc-section">
-      <h3>🎨 עיצוב</h3>
-      <div class="hint u-block u-margin-bottom-8px">ערכת הנושא/שפה נשמרות ב-config.json המשותף - משפיעות על ה-GUI השולחני בהפעלה הבאה שלו. ערכת הנושא, צבע ההדגשה והשפה של עמוד הדפדפן הזה נבחרים בנפרד, מכפתור ערכת הנושא בסרגל העליון.</div>
-      <div id="themeSwatches" class="u-flex u-gap-8px u-margin-bottom-10px"></div>
+      <h3>🌐 שפת ברירת המחדל</h3>
+      <div class="hint u-block u-margin-bottom-8px">לדפדפן או טלפון שנכנסים בפעם הראשונה, ולטקסטים שהשרת והסקריפטים כותבים. השפה, ערכת הנושא וצבע ההדגשה של הדפדפן הזה נבחרים מכפתור ערכת הנושא בסרגל העליון.</div>
       <div class="tc-row">
-        <label class="u-flex-0">🎨 מותאם אישית:</label>
-        <input type="color" id="gsCustomColor" class="u-flex-0 u-width-50px u-padding-2px">
-      </div>
-      <div class="tc-row">
-        <label class="u-flex-0">🌐 שפת ה-GUI השולחני:</label>
-        <select id="gsLanguage"></select>
+        <select id="gsLanguage" aria-label="שפת ברירת המחדל"></select>
       </div>
     </div>
 

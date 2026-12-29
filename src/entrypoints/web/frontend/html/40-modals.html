@@ -215,8 +215,10 @@
       <h3 class="u-margin-14px-0-6px">📈 היסטוריית חומרה (24 שעות אחרונות)</h3>
       <div class="chart-legend" id="hwHistoryLegend"></div>
       <canvas id="hwHistoryCanvas" width="500" height="100" class="u-w-full u-max-width-500px u-bg u-rounded"></canvas>
-      <h3 class="u-margin-14px-0-6px">🎮 שעות משחק</h3>
-      <div id="gamePlaytimeList" class="hint u-block"></div>
+      <div id="gamePlaytime" hidden>
+        <h3 class="u-margin-14px-0-6px">🎮 שעות משחק</h3>
+        <div id="gamePlaytimeList" class="hint u-block"></div>
+      </div>
       <h3 class="u-margin-14px-0-6px">📅 קליפים שנלכדו (30 ימים אחרונים)</h3>
       <canvas id="clipsHistoryCanvas" width="500" height="80" class="u-w-full u-max-width-500px u-bg u-rounded"></canvas>
       <div class="actions">
@@ -625,7 +627,7 @@
         <div>
           <input type="file" id="settingsImportFile" accept="application/json,.json" class="u-w-full">
           <button class="u-w-full u-margin-top-6px" onclick="importSettings()">⬆️ ייבא מקובץ</button>
-          <div class="hint">מגבה את ההגדרות הקיימות ל-config.json.bak קודם. השינוי נכנס לתוקף רק אחרי הפעלה מחדש של ה-GUI/הבוט.</div>
+          <div class="hint">מגבה את ההגדרות הקיימות ל-config.json.bak קודם. השינוי נכנס לתוקף רק אחרי הפעלה מחדש של הבוט.</div>
         </div>
       </div>
       <h3 class="u-margin-16px-0-10px">🗄️ גיבוי יומי ושחזור</h3>

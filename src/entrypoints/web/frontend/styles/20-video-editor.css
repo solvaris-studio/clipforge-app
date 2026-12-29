@@ -1,26 +1,6 @@
   @layer editor {
-  /* video_editor.py - למעלה מ-30 הגדרות אחרי שדרוגים חוזרים, יותר מדי כדי
-     לזרום יחד ב-flex-wrap הרגיל של .options-card (הגדרות לא-קשורות נחתות זו
-     לצד זו על אותה שורה, תלוי ברוחב החלון) - כל הגדרה בשורה נפרדת משלה, אותו
-     עיקרון כמו הפאנל המקביל בדסקטופ (ui/settings_tab.py).
-
-     max-height+overflow-y:auto - באג אמיתי שנמצא בפועל: .main (המכיל את
-     הכרטיס הזה + כפתורי הרצה/עצירה + הקונסולה מתחתיו) הוא overflow:hidden
-     בכוונה (כדי שהקונסולה תישאר קבועה במקום בלי לגלול את כל הדף כל פעם) -
-     בלי הגבלת-גובה כאן, ברגע שהכרטיס הזה גדל מעבר לגובה הזמין (מה שקרה
-     בפועל אחרי שהתווספו ~13 הגדרות חדשות) כפתור "▶ הרץ" וכל מה שמתחתיו
-     נחתכים לגמרי ע"י ה-overflow:hidden של .main - בלי שום דרך לגלול ולהגיע
-     אליהם, לא רק "מכוער". גלילה פנימית כאן (אותו עיקרון בדיוק כמו
-     ui/settings_tab.py's CTkScrollableFrame בגודל קבוע לאותו פאנל) פותרת
-     את זה - שאר .main (כפתורי הרצה + קונסולה) נשארים תמיד גלויים מתחת לכרטיס,
-     לא משנה כמה הגדרות יש בפנים. 52vh (הוגדל מ-45vh בגל 2 - הפס הצף+כרטיס-התקציר תופסים עכשיו יותר מקום; לא ערך קבוע בפיקסלים) כדי שזה יתאים
-     גם לחלונות נמוכים יותר, לא רק למסך גדול. */
-  /* flex-wrap:nowrap דורס במפורש את .options-card's flex-wrap:wrap - בלעדיו,
-     ברגע שהתוכן חורג מ-max-height (הרבה יותר סביר עכשיו עם 11 קטגוריות +
-     פס פעולות צף + באנר הכרות), flex-direction:column + flex-wrap:wrap יחד
-     גורמים ל-flexbox "לעטוף" לעמודה חדשה במקום לגלול אנכית - בדיוק ההתנהגות
-     השבורה (כמה קטגוריות זו-לצד-זו, לא זו-מתחת-לזו) שנמצאה תוך כדי בדיקה
-     ידנית בדפדפן אחרי הוספת פס-הפעולות/הבאנר. */
+  /* כל הגדרה בשורה משלה, וגלילה בתוך הפאנל: .main הוא overflow:hidden, ובלי גובה מרבי כפתור ההרצה שמתחת נחתך.
+     nowrap: בלעדיו flex בעמודה עוטף לעמודה שנייה במקום לגלול. */
   #videoEditorOptions { flex-direction: column; flex-wrap: nowrap; align-items: stretch; max-height: 52vh; overflow-y: auto; }
   #videoEditorOptions .ve-row { display: flex; align-items: center; gap: 8px; }
   /* display:flex של .ve-row גובר על ה-display:none שהדפדפן נותן ל-[hidden] -
@@ -31,20 +11,12 @@
   .ve-list-row { padding:8px 10px; border-bottom:1px solid var(--border2); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:var(--fs-sm); }
   .ve-list-row .ve-list-row-actions { display:flex; gap:6px; flex-shrink:0; }
   .ve-list-row .ve-list-row-actions button { font-size:var(--fs-xs); padding:4px 8px; }
-  /* קטגוריות מסודרות (item) - <details>/<summary> נותן פתיחה/סגירה מובנית
-     בחינם מהדפדפן (פתוח כברירת מחדל דרך תכונת open ב-HTML למטה) - בלי צורך
-     לבנות accordion ידני כמו בדסקטופ (ui/settings_tab.py, ל-CTk/Tkinter אין
-     רכיב מקביל מובנה). */
   #videoEditorOptions .ve-category { width: 100%; box-sizing: border-box; border: 1px solid var(--border2); border-radius: var(--r-sm); background: var(--surface2); }
   #videoEditorOptions .ve-category > summary { cursor: pointer; padding: 8px 10px; font-size: var(--fs-sm); font-weight: 600; color: var(--text); list-style: none; user-select: none; }
   #videoEditorOptions .ve-category > summary::-webkit-details-marker { display: none; }
   #videoEditorOptions .ve-category > summary::before { content: "▾ "; }
   #videoEditorOptions .ve-category:not([open]) > summary::before { content: "▸ "; }
   #videoEditorOptions .ve-category-body { padding: 4px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
-  /* item: תקציר-מצב + קידוד-צבע לקטגוריה - אותו עיקרון כמו הדסקטופ
-     (ui/settings_tab.py's _update_category_summaries/_CATEGORY_COLORS), גוון
-     גבול-ימין קבוע לכל קטגוריה (לא תלוי accent הניתן-להתאמה) לסריקה חזותית
-     מהירה בין 11 קטגוריות פתוחות בבת-אחת, ותווית תקציר דהויה ליד הכותרת. */
   #videoEditorOptions .ve-cat-summary { font-size:var(--fs-2xs); font-weight:normal; color:var(--text-muted); margin-inline-start:8px; }
   /* גל 18: צבע-זיהוי לכל אזור (--cat-color) - צובע את אייקון הכותרת ואת פס הצד כשהאזור פתוח */
   #videoEditorOptions .ve-category[data-cat="output"] { --cat-color: var(--hue-sky); }
@@ -181,9 +153,6 @@
   .ve-queue-toolbar input[type=date] { font-size:var(--fs-xs); }
   #videoEditorOptions .ve-category.ve-queue-drop-active { outline:2px dashed var(--accent); outline-offset:3px; }
   /* גל 6: פרופילים */
-  .ve-profile-chips { flex-wrap:wrap; gap:4px; }
-  .ve-profile-chips button { font-size:var(--fs-xs); padding:3px 10px; border-radius:var(--r-pill); font-weight:normal; }
-  .ve-profile-chips button.active { background:var(--accent); color:var(--accent-text); }
   .ve-profile-notes { font-size:var(--fs-xs); color:var(--text-muted); white-space:pre-wrap; background:var(--surface3); border-radius:var(--r-sm); padding:4px 8px; }
   .ve-color-choices { display:flex; gap:6px; flex-wrap:wrap; }
   .ve-color-choices button { width:28px; height:28px; border-radius:50%; padding:0; border:2px solid transparent; font-size:var(--fs-sm); }
@@ -246,7 +215,6 @@
   .ve-mode-toggle { display:inline-flex; border:1px solid var(--border2); border-radius:var(--r-sm); overflow:hidden; }
   .ve-mode-toggle button { border:0; border-radius:0; background:transparent; }
   .ve-mode-toggle button[aria-pressed="true"] { background:var(--accent); color:var(--accent-text); }
-  .ve-profile-chips { display:flex; gap:4px; flex-wrap:wrap; }
   .ve-shell { display:grid; grid-template-columns:minmax(290px, 36%) minmax(0, 1fr); gap:10px; align-items:start; }
   .ve-side { display:flex; flex-direction:column; gap:8px; position:sticky; top:84px; max-height:calc(78vh - 110px); overflow:auto; }
   .ve-main { min-width:0; display:flex; flex-direction:column; gap:8px; }

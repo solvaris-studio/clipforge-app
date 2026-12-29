@@ -3,7 +3,7 @@
 _The user-facing overview, install steps and optional features are in the [README](../README.md) ([עברית](../README.he.md)). This page is for running ClipForge from source: setup, the code layout, tests and tools. It was the README until 30.10.2026._
 
 
-An internal automation toolkit for video processing, social media content generation (YouTube Shorts/TikTok), and stream monitoring. Features a desktop GUI control center, a companion Discord bot, a local web dashboard, and automated media editing pipelines.
+An internal automation toolkit for video processing, social media content generation (YouTube Shorts/TikTok), and stream monitoring. Features a browser studio, a companion Discord bot, a local status page, and automated media editing pipelines.
 
 ---
 
@@ -23,8 +23,6 @@ An internal automation toolkit for video processing, social media content genera
   - [1. Requirements & Dependencies](#1-requirements--dependencies)
   - [2. Environment & Configuration](#2-environment--configuration)
 - [Usage](#usage)
-  - [Quickest start: `Launcher.vbs`](#quickest-start-launchervbs)
-  - [Run Desktop Control Center (GUI) manually](#run-desktop-control-center-gui-manually)
   - [Run Discord Bot](#run-discord-bot)
   - [Run Web Dashboard](#run-web-dashboard)
   - [Run in a Browser (`web_app.py`)](#run-in-a-browser-web_apppy)
@@ -42,7 +40,6 @@ An internal automation toolkit for video processing, social media content genera
   - [Data Videos (`my_scripts/video/dataviz_maker.py`, engine in `src/dataviz/`)](#data-videos-my_scriptsvideodataviz_makerpy-engine-in-srcdataviz)
   - [Script Integration Conventions](#script-integration-conventions)
   - [Scheduling (⏰ Scheduler tab)](#scheduling--scheduler-tab)
-  - [Build Executable](#build-executable)
   - [Run Tests](#run-tests)
   - [Lint](#lint)
   - [Type Check](#type-check)
@@ -56,12 +53,13 @@ An internal automation toolkit for video processing, social media content genera
 
 ## Architecture
 
-Four separate processes can run independently (any subset at a time) and communicate only by sharing files on disk - there's no direct network call between them. All first-party Python source (`cogs/`, `ui/`, `utils/`, `entrypoints/`, `scripts/`, `templates/`) lives under `src/` - so a bare mention of e.g. `utils/foo.py` elsewhere in this README means `src/utils/foo.py`. These four processes' own source files live under `src/entrypoints/`:
+Three separate processes can run independently (any subset at a time) and communicate only by sharing files on disk - there's no direct network call between them. All first-party Python source (`cogs/`, `utils/`, `entrypoints/`, `scripts/`, `templates/`) lives under `src/` - so a bare mention of e.g. `utils/foo.py` elsewhere in this README means `src/utils/foo.py`. These three processes' own source files live under `src/entrypoints/`.
+
+Until 2.5 there was a fourth one, a desktop control center (`gui_manager.pyw` and `ui/`). It was removed; notes and code comments that still name `ui/*.py` or "the desktop" describe where something came from. The files are in the git history.
 
 ```mermaid
 graph TB
     subgraph Entry["Entry points (separate OS processes)"]
-        GUI["gui_manager.pyw<br/>Desktop GUI"]
         Bot["main.py<br/>Discord Bot"]
         WebApp["web_app.py<br/>Browser control (FastAPI)"]
         WebDash["web_dashboard.py<br/>Read-only status page"]
@@ -80,7 +78,6 @@ graph TB
     DB[("data/clipforge_data.db<br/>SQLite")]
     Files["data/*.json<br/>config + scheduler state"]
 
-    GUI --> Worker
     WebApp --> Worker
     Bot --> Cogs
     Cogs --> Worker
@@ -90,7 +87,6 @@ graph TB
     Worker --> Jobs
     Jobs --> DB
     WebDash -.reads job_history table directly.-> DB
-    GUI --> State
     WebApp --> State
     State --> Files
 ```
@@ -102,7 +98,6 @@ The key shared pieces that keep the four processes from stepping on each other:
 
 ## Key Components
 
-- **Desktop GUI (`gui_manager.pyw`)**: CustomTkinter control center for managing encoding presets, soundboard, rendering workflows, and local background jobs. Sidebar shows live CPU/RAM, (NVIDIA) GPU/VRAM, and a separate "Encoder (NVENC)" reading - the general GPU% is CUDA/shader engine load, a completely different metric from the dedicated NVENC encode ASIC; a render whose filters (delogo/scale/overlay) run on CPU with only the final encode on the GPU can show near-zero GPU% while NVENC is genuinely maxed out, so the encoder reading is what actually confirms a render is GPU-bound - including a small canvas graph of the last ~3 minutes (`utils/shared/hardware.py`'s rolling history arrays, item 17) underneath the instant percentage bars, so a gradual trend (e.g. a slow RAM leak during a long render) is visible without an external monitoring tool. A separate, longer-range history persists to `data/clipforge_data.db` (`utils/shared/hardware_history.py`, item: historical hardware usage graph) - `get_system_stats()` samples into it (throttled to once a minute so routine 1.5-2s polling doesn't produce tens of thousands of rows a day, auto-pruned past 7 days) so it survives an app restart, unlike the in-memory arrays. The Stats tab shows this as a second, 24-hour graph below the job history list; the web app shows the same 24-hour graph inside the "📊 סטטיסטיקות" dialog (`GET /api/hardware_history`). Both skip the GPU line entirely if any sample in the window has no GPU reading, rather than drawing a misleading flat-zero line. - a "⭐ favorites" section (click the star next to any script; condenses the sidebar to just favorites + recently-run by default once you have any) and a pinned "recently run" shortcut (from job history), lists scripts by human-readable name **and filename** (shown once a script is selected) with a description panel (read from each script's own header, see `utils/shared/script_metadata.py`) plus a ⚡/⚠️ badge for concurrency/file-safety, and supports Hebrew/English (toggle in the "⚙️ הגדרות" tab's "🎨 עיצוב" section, restart required - see `utils/shared/i18n.py`). The "⚙️ הגדרות" tab consolidates design/theme, global (webhook, backup, reset), and Rocket Shorts settings behind one sub-section switcher instead of three separate tabs; per-script settings (working folder, description, script-specific options) live directly in the Dashboard tab next to the Run button - the folder field itself is a normal editable text box (type/paste a path directly), and drag-and-drop of a folder or a single video file works anywhere on the whole window (not just that one field) - a dropped file's parent folder is used, since every script scans a whole `--input_dir`, not a single file. Network services (Docker/ClipForge status switches) live in the "⚙️ הגדרות" tab's "🌐 כללי" section rather than a permanent card next to the log. A "🔧" tools menu in the header holds the less-frequently-used diagnostics and waveform-viewer dialogs. Theme accent color is customizable live (5 presets or a custom color picker, plus a Dark/Light/High-Contrast base palette that - unlike the accent color - needs a restart to apply since `PALETTE` is baked into widgets at construction time), and a one-time welcome dialog on first launch points new users at the key actions - its system-readiness step (item: integrate diagnostics into the first-run wizard) used to just say "click 🩺 up top" as an instruction to go check separately; it now runs `utils/shared/diagnostics.py`'s real `run_diagnostics()` (the same ffmpeg/GPU/DB/disk checks as the standalone "🩺 אבחון מערכת" dialog, not a duplicated list) in a background thread and shows the ✅/❌ results inline in the wizard itself, in the same spot, before you've clicked anything else. Desktop-only - the web app has never had an onboarding wizard to extend this way (it does have its own independent `/api/diagnostics` + diagnostics modal, just not a first-run walkthrough around it). A run always ends with a Windows toast (`utils/shared/notifications.py`); a **heavy** task (a real render, not a quick light-weight script) also gets a "started" toast the moment it begins and a one-time "reached 50%" toast partway through, so you don't have to keep the window open just to know a long render is still progressing - a light script that finishes in seconds skips both of these extra toasts to avoid spamming three notifications for one near-instant run. GUI code is split across `ui/*.py` components rather than one monolithic file - see `ui/widgets.py`, `ui/style_settings_tab.py`, `ui/rocket_settings_tab.py`, `ui/unified_settings_tab.py`.
 
 **Reorderable stats row** (item: reorderable dashboard widgets) - the 5 cards at the top (CPU/RAM/GPU rings, Uptime, Docker) each get a tiny ◀/▶ pair that swaps their position with the neighbor in that logical direction, persisted (`state.dashboard_widget_order_csv`, a CSV of widget IDs surviving restarts) and applied via `rtl_column()` like the rest of the RTL layout - so "put GPU first since that's what I actually watch during a render" is a real, saved preference now, not a fixed order. Implemented as simple prev/next buttons rather than real drag-and-drop, since CTk/Tkinter has no built-in cross-cell grid dragging and building custom drag visuals + drop-zone detection for 5 fixed cards wasn't worth the complexity; the buttons re-`grid()` the existing card widgets into their new column rather than rebuilding them, so nothing that pushes live values into them elsewhere needs to change. Desktop-only - the web app's equivalent hardware readout is a compact sidebar list of bars, not a row of individually movable cards, so there's no matching layout to make reorderable there.
 - **Discord Bot (`main.py`)**: `ClipForgeBot` powered by `discord.py` and `aiosqlite`. A configuration error (no `DISCORD_TOKEN`, a token Discord rejects, or the Message Content Intent turned off) prints one clear line and exits with `CONFIG_ERROR_EXIT_CODE` (2), not the crash code 1, so whatever restarts the bot after a crash can stop instead of retrying. Dynamically loads cogs from `src/cogs/` (`approval_cog`, `batch_approval_cog`, `gui_schedule_cog`, `remote_execution`, `rss_monitor`, `steam_monitor`, `scheduler_cog`, `voice_presence_cog`). `scheduler_cog` automatically runs source cleanup daily and an optional weekly recap compilation, both configurable from the GUI's Rocket Settings panel. `/approve_all_pending` and `/reject_all_pending` (`cogs/batch_approval_cog.py`) resolve every clip currently awaiting approval in one shot, instead of clicking ✅/❌ on each one individually - it's a separate cog that calls `approval_cog`'s own `resolve_pending()` for each row rather than duplicating its logic. `/schedule_list`, `/schedule_toggle`, and `/schedule_remove` (`cogs/gui_schedule_cog.py`) read and edit the same `data/scheduled_tasks.json` the GUI's "⏰ מתוזמן" tab manages, so a task can be checked or turned off remotely without opening the desktop app - `toggle`/`remove` autocomplete against the current task list (script name + schedule description, not the internal task UUID). Adding a *new* scheduled task stays GUI-only, since it needs several fields that depend on each other (schedule type → time/weekday/interval) and fits a form much better than a single slash command. Approving/rejecting a pending clip isn't Discord-only either (item: mobile-friendly clip-approval view): both the web app's "✅ אישור קליפים" tab and the desktop's matching tab (`ui/approvals_tab.py`) read/write the same `pending_approvals` table directly via a new `utils/bot/approval_store.py` (sync `sqlite3`, since the bot's own `approval_cog.py` talks to it over `aiosqlite` from a separate process entirely - there's no live connection to share) - approving from the browser moves the file into `rocket_shorts_publisher.py`'s Import folder exactly like clicking ✅ on the Discord embed does, so a clip can be approved from a phone without opening Discord at all.
@@ -121,7 +116,7 @@ The key shared pieces that keep the four processes from stepping on each other:
 - Python 3.10+ (`.python-version` pins 3.14 for local dev via `uv`; the code itself only requires 3.10+, see `pyproject.toml`)
 - FFmpeg (pre-bundled in `/ffmpeg/bin/ffmpeg.exe`, or installed globally)
 
-Install required Python packages with [uv](https://github.com/astral-sh/uv) (preferred). The project ships a `pyproject.toml` + `uv.lock`, so `uv sync` creates `.venv` and installs the exact locked dependency versions in one step - this is what `Launcher.vbs` runs automatically:
+Install required Python packages with [uv](https://github.com/astral-sh/uv) (preferred). The project ships a `pyproject.toml` + `uv.lock`, so `uv sync` creates `.venv` and installs the exact locked dependency versions in one step - this is what `WebLauncher.vbs` runs automatically:
 ```bash
 uv sync
 ```
@@ -148,32 +143,11 @@ cp data/rocket_settings.example.json data/rocket_settings.json
 
 ## Usage
 
-### Quickest start: `Launcher.vbs`
-Double-click `dev/Launcher.vbs` (it left the project root on 23.10.2026 - the main entry point is `WebLauncher.vbs` there). It's the only file actually meant to be double-clicked - the batch script it wraps (`dev/_launcher_impl.bat`) lives in a separate folder and is named with a leading underscore specifically so it doesn't look like a second launch option (a `Launcher.bat` sitting next to `Launcher.vbs` is too easy to click by mistake, and a `.bat` run directly always opens a CMD window no matter what's inside it). `Launcher.vbs` runs `dev/_launcher_impl.bat` completely hidden and only pops up a message box if something actually fails. On first run it bootstraps a `uv`-managed `.venv` and installs dependencies automatically; on later runs it just verifies dependencies are up to date and launches the Desktop Control Center. This is the single entry point for the whole system - the GUI it opens can start/stop the Discord bot, run any automation script, and edit all settings from one place. All bootstrap output goes to `data/logs/launcher.log` (there's no visible console to print to) - check there if the message box reports a failure.
-
-Because the GUI itself runs via `pythonw.exe` (no console), any `subprocess` call it makes (or that a script it launches makes) would otherwise flash its own brand-new console window open-and-closed by default on Windows - `utils/shared/subprocess_flags.py`'s `NO_WINDOW_FLAGS` (passed as `creationflags=` everywhere the codebase shells out - GUI polling loops, "Run Script"/"Start Bot", ffmpeg/ffprobe/nvidia-smi calls in `my_scripts/*.py` and their `utils/*.py` helpers, the Discord cogs) prevents that.
-
-### Run Desktop Control Center (GUI) manually
-```bash
-uv run python src/entrypoints/gui_manager.pyw
-```
-(`uv run` picks the project's `.venv` automatically - a bare `python ...` uses whatever `python` resolves to on `PATH`, which usually isn't this venv and is missing the dependencies below.)
-
-"🔗 פייפליין" next to the Run/Stop buttons opens a dialog for chaining several scripts on the same working folder - e.g. `story_cutter.py` → `video_editor.py` → `rocket_shorts_publisher.py` run automatically in sequence, each step starting only after the previous one succeeds. A failed step stops the chain there instead of running the rest on whatever partial output exists; auto-backup and night-mode auto-shutdown only trigger once the whole chain finishes, not after each intermediate step.
-
-The "🔍" button next to it toggles a search bar over the Dashboard tab's own console (the current script's live output) - same highlight-all-matches behavior as the "🔍 חיפוש" button already in the unified log at the bottom of the window, just scoped to a single run's output instead of the whole session's stdout/stderr.
-
-"⏸️ השהה" next to Stop freezes the running script (and any child process it spawned, e.g. `ffmpeg`) via `psutil.suspend()` instead of killing it - zero CPU/GPU usage while paused, with no progress lost; "▶️ המשך" resumes it exactly where it was. Available in the browser too (`web_app.py`'s matching pause/resume buttons). Useful for freeing up the machine mid-render without losing the work already done. A paused *heavy* (GPU) run keeps holding `utils/shared/render_lock.py`'s cross-process lock the whole time it's paused (it's still "running", just frozen) - a background refresh keeps that lock from being mistaken for stale during a long pause.
-
-A few seconds after startup, the GUI checks GitHub Releases (`utils/shared/update_checker.py`, in a background thread so it never blocks the UI) against `utils/shared/version.py`'s `APP_VERSION`, and pops a small dialog with a link to the release page if a newer tag is published. Fails silently on any network error or if no release has been published yet, rather than showing an alarming error for what's a non-critical check.
-
-That dialog's "⬇️ עדכן עכשיו" button (item: true auto-update) actually applies the update now, instead of only linking to the release page: `apply_update()` runs `git pull --ff-only` then `uv sync` against the project's own working directory - the same two commands you'd run by hand, just behind one button with an explicit yes/no confirmation first (never automatic). This repo doesn't publish a pre-built binary/zip as a GitHub Release asset (no workflow does that - see `.github/workflows/ci.yml`), so "download and install a build" wouldn't have anything reliable to fetch; a git-based update matches how the project is actually distributed and run (`Launcher.vbs` already calls `uv sync` on every launch). Refuses outright if `git status --porcelain` shows uncommitted local changes, rather than risking a pull that conflicts with them, and `--ff-only` means it never attempts a merge or conflict resolution on your behalf - either the fast-forward succeeds cleanly or the whole thing fails with a clear message and touches nothing. Available in the browser too (`web_app.py`'s update banner gets the same button, `POST /api/update_check/apply`) - both surfaces need a restart afterward for the change to take effect, since neither relaunches the process for you.
-
 ### Run Discord Bot
 ```bash
 uv run python src/entrypoints/main.py
 ```
-If the bot process exits unexpectedly (not via the GUI's "Stop Bot" button), `ui/bot_tab.py` restarts it automatically, up to 5 times within a 5-minute window (`utils/shared/crash_supervisor.py`) - beyond that it's treated as a persistent failure and stops retrying, showing "crashed - manual restart needed" instead of looping forever. Use the `/status` slash command (`cogs/status_cog.py`) for a one-shot health snapshot - uptime, free disk space, Docker container status, last automated-maintenance run dates, and the most recent audit-log entry - instead of running `docker_status`/`audit_log` separately. The audit log (`utils/bot/audit_log.py`) covers `web_app.py`'s actions too, not just Discord commands - each entry is tagged 🤖 (Discord) or 🌐 (web, identified by IP since the web app has no per-user login) so `/audit_log` shows one unified trail. Beyond run/stop, the web app now also logs every other state-changing action reachable from the browser: token rotation, settings reset/import, scheduler task add/delete, RSS feed and Steam game add/delete, "undo last move batch," the credential-validity check, and the TikTok/YouTube export wizard - so the trail reflects everything that actually changed something, not just script runs.
+If the bot process exits unexpectedly (not via the "Stop Bot" button), `entrypoints/web/bot_process.py` restarts it automatically, up to 5 times within a 5-minute window (`utils/shared/crash_supervisor.py`) - beyond that it's treated as a persistent failure and stops retrying, showing "crashed - manual restart needed" instead of looping forever. Use the `/status` slash command (`cogs/status_cog.py`) for a one-shot health snapshot - uptime, free disk space, Docker container status, last automated-maintenance run dates, and the most recent audit-log entry - instead of running `docker_status`/`audit_log` separately. The audit log (`utils/bot/audit_log.py`) covers `web_app.py`'s actions too, not just Discord commands - each entry is tagged 🤖 (Discord) or 🌐 (web, identified by IP since the web app has no per-user login) so `/audit_log` shows one unified trail. Beyond run/stop, the web app now also logs every other state-changing action reachable from the browser: token rotation, settings reset/import, scheduler task add/delete, RSS feed and Steam game add/delete, "undo last move batch," the credential-validity check, and the TikTok/YouTube export wizard - so the trail reflects everything that actually changed something, not just script runs.
 
 ### Run Web Dashboard
 ```bash
@@ -183,7 +157,7 @@ Read-only status page (bot running?, disk free, uptime, recent jobs) - see `web_
 
 ### Run in a Browser (`web_app.py`)
 
-Quickest start: double-click `WebLauncher.vbs` in the project root (mirrors `dev/Launcher.vbs`'s pattern exactly, via `dev/_web_launcher_impl.bat`) - it starts the server hidden, waits for it to actually come up, and opens your default browser straight to the correct token URL. No terminal, no copying a URL out of a log file. Failures go to `data/logs/web_launcher.log`.
+Quickest start: double-click `WebLauncher.vbs` in the project root (it runs `dev/_web_launcher_impl.bat` hidden) - it starts the server hidden, waits for it to actually come up, and opens your default browser straight to the correct token URL. No terminal, no copying a URL out of a log file. Failures go to `data/logs/web_launcher.log`.
 
 Full details: [docs/web_ui.md](web_ui.md).
 
@@ -227,7 +201,7 @@ Full details: [docs/scripts.md](scripts.md).
 
 General-purpose quick-edit script, meant as the base for more one-off editing operations later - unlike the other `video/` scripts (which each do one specific job), this one composes several independent, optional operations in a single ffmpeg pass:
 - **Watermark/logo overlay** (`--watermark_path`, `--watermark_position top-left|top-center|top-right|bottom-left|bottom-center|bottom-right|center`, `--watermark_scale` as a fraction of output width (now a slider/field in both UIs, not just a CLI-only flag), `--watermark_opacity` 0.0-1.0, default 1.0 = fully opaque) - geometry (size/position, aspect-ratio preserved) is computed in pure Python (`utils/video/video_editor.py`) from the watermark image's real dimensions, not guessed. Both UIs show a live preview of this before you run anything, using the same `compute_watermark_geometry()`/`resolve_output_dimensions()` the real ffmpeg command uses - so what you see is what the render will produce, not an approximation - and updates live as you change the watermark file, its position/scale, or the vertical/horizontal toggle. `--watermark_opacity` applies `format=rgba,colorchannelmixer=aa=X` before the overlay (the same technique `rocket_shorts_publisher.py` already used) - ignored with `--hwaccel`, since the `nv12` pixel format the watermark gets converted to there before `overlay_cuda` has no alpha channel at all, so there's no way to express partial transparency on that path without dropping back to CPU (which would defeat the point of `--hwaccel`); the render still succeeds, just fully opaque.
-  - **Free placement by dragging the preview** (`--watermark_x`/`--watermark_y`, both required together, each a 0.0-1.0 fraction of output width/height for the watermark's *center*) - overrides `--watermark_position` entirely when both are set, for a spot no fixed preset covers. Both UIs let you just drag the watermark thumbnail around directly on the live preview instead of typing fractions by hand (desktop: a Tkinter drag on `wm_preview_label`; web: a `mousedown`/`mousemove`/`mouseup` drag on `#wmPreviewImg`) - dragging derives the center fraction from wherever you drop it and writes it back into the same fields. Using the *center* rather than the top-left corner means changing the scale afterward doesn't shift the point you actually dragged to. Picking a position from the dropdown again clears the custom fraction so the preset takes over; a dedicated "↩️ בטל מיקום מותאם"/"clear custom position" button does the same without touching the dropdown.
+  - **Free placement by dragging the preview** (`--watermark_x`/`--watermark_y`, both required together, each a 0.0-1.0 fraction of output width/height for the watermark's *center*) - overrides `--watermark_position` entirely when both are set, for a spot no fixed preset covers. The studio lets you just drag the watermark thumbnail around directly on the live preview instead of typing fractions by hand (a `mousedown`/`mousemove`/`mouseup` drag on `#wmPreviewImg`) - dragging derives the center fraction from wherever you drop it and writes it back into the same fields. Using the *center* rather than the top-left corner means changing the scale afterward doesn't shift the point you actually dragged to. Picking a position from the dropdown again clears the custom fraction so the preset takes over; a dedicated "↩️ בטל מיקום מותאם"/"clear custom position" button does the same without touching the dropdown.
 - **Old watermark removal/replacement** (`--remove_watermark_position` with the same position choices, `--remove_watermark_width_fraction`/`--remove_watermark_height_fraction` as fractions of the *input's* own width/height, default 0.2/0.12) - erases that rectangular region with ffmpeg's `delogo` filter, run at the input's native resolution before any scaling. This blurs/interpolates the region from its surroundings rather than reconstructing genuinely hidden detail - clean on simple backgrounds, a visible soft patch on busy/detailed ones. Combine with `--watermark_path` (same run) to place a new logo over the erased area, or anywhere else - that's a "replace watermark A with watermark B" edit in one pass, not two separate scripts.
 - **Vertical conversion** (`--vertical`) - same 1080x1920 TikTok/Shorts crop as `timelapse_maker.py`, or 1920x1080 horizontal (default) otherwise. `--smart-crop` (vertical only, ignored otherwise) picks where that crop window sits instead of always centering it - `utils/media/smart_crop.py`'s `compute_horizontal_crop_offset()` samples ~40 frames, tracks where most of the motion happens via optical flow, and returns a -1.0 (all the way left) to 1.0 (all the way right) offset baked directly into the `crop` filter's `x` expression, so action happening off-center doesn't get cut off by a naive center crop. A failed analysis (or none requested) falls back to the original centered behavior exactly. See `--blur-background` below for a way to convert to vertical *without* cropping the source at all.
 
@@ -266,7 +240,7 @@ Full details: [docs/scripts.md](scripts.md).
 ### Cleanup Old Sources (`my_scripts/video/cleanup_published_sources.py`)
 
 Moves (never deletes) source clips into an `Archived_Sources` subfolder once they're older than both `--retention_days` and the last successful `rocket_shorts_publisher.py` run recorded in `job_history` - a file that predates the last publish has almost certainly already been processed (every run scans the whole Import folder). Runs from the GUI's scheduler or manually; with no `--retention_days` (and none set in `rocket_settings.json`'s `cleanup_retention_days`) it's a no-op.
-- **Undo last move batch** (`utils/shared/move_undo_log.py`) - every successful (non-dry-run) run records the exact source→destination pairs it moved to `data/last_move_batch.json` (gitignored, only the most recent run - not a full history). An "↩️ בטל פעולה אחרונה" button appears in both UIs' history panel (desktop `ui/stats_tab.py`, web `web_app.py`'s `/api/undo/status` + `/api/undo/last_move_batch`) whenever a batch is pending, moving every file back to where it came from. A file whose archived copy no longer exists, or whose original location is now occupied by something else, is skipped rather than overwritten or erroring out the whole undo. This is scoped to this one script - `duplicate_cleaner.py` below moves files to the Recycle Bin via `send2trash`, which already has its own OS-level undo (restore from Recycle Bin) and no simple cross-platform "restore to this exact original path" API to build a matching feature on.
+- **Undo last move batch** (`utils/shared/move_undo_log.py`) - every successful (non-dry-run) run records the exact source→destination pairs it moved to `data/last_move_batch.json` (gitignored, only the most recent run - not a full history). An "↩️ בטל פעולה אחרונה" button appears in the history panel (`web_app.py`'s `/api/undo/status` + `/api/undo/last_move_batch`) whenever a batch is pending, moving every file back to where it came from. A file whose archived copy no longer exists, or whose original location is now occupied by something else, is skipped rather than overwritten or erroring out the whole undo. This is scoped to this one script - `duplicate_cleaner.py` below moves files to the Recycle Bin via `send2trash`, which already has its own OS-level undo (restore from Recycle Bin) and no simple cross-platform "restore to this exact original path" API to build a matching feature on.
 
 Full details: [docs/scripts.md](scripts.md).
 
@@ -309,18 +283,11 @@ uv run python dev/docs_search.py "watermark opacity"
 ```
 A personal search index over this project's own documentation (`README.md` - which, at this size, doubles as a running decision log where every feature explains *why* a particular approach was chosen, not just what it does - plus `docs/*.md`). A terminal tool, not a GUI script - it doesn't fit the "select a folder, click Run" model every other script uses (`web_app.py`'s `/api/run` requires a valid `--input_dir` for any script; a documentation search has no folder to point it at, just a text query), so it lives in `dev/` alongside `build_exe.py`/`generate_app_icon.py` rather than `my_scripts/`. Splits each document into sections by markdown heading, then does a simple case-insensitive substring search (`utils/shared/job_history.py`'s `search_jobs()` - not a real full-text index, `LIKE`-style matching is enough for a document this size) across both headings and body text - a heading match ranks well above a body-only match. Each result shows the source file, line number, and a short context snippet around the match, so you can jump straight to the right spot instead of `Ctrl+F`-ing through a multi-thousand-line file guessing at wording. `--limit N` caps how many results print (default 10).
 
-### Build Executable
-To package the Desktop GUI into a standalone Windows binary via PyInstaller:
-```bash
-uv run python dev/build_exe.py
-```
-The result lands in `dist/Launcher/`, and the build script also copies the project's `.venv` into `dist/Launcher/venv/` - "Run Script" and "Start Bot" spawn subprocesses, and in a frozen exe `sys.executable` is the exe itself, not a Python interpreter, so they need a real one with the project's exact dependencies (tqdm, openpyxl, pydub, etc.) available; the bundled venv provides that without requiring a separate Python install. If it's missing (e.g. an older build, or `.venv` didn't exist at build time) it falls back to a global `python`/`py` on `PATH`, and reports clearly if neither is found instead of silently doing nothing. The packaged `.exe`, the desktop window/taskbar icon, and the system tray icon all use `assets/app_icon.ico`/`app_icon.png` - regenerate them with `uv run python dev/generate_app_icon.py` if you want to change the branding.
-
 ### Run Tests
 ```bash
 uv run pytest tests/
 ```
-With a coverage report (`utils/`, `cogs/`, `dataviz/`, `entrypoints/web/`, `my_scripts/` only - `gui_manager.pyw`/`ui/*` are interactive Tkinter code that never runs under pytest, so including them would just show a permanent, meaningless 0%):
+With a coverage report (`utils/`, `cogs/`, `dataviz/`, `entrypoints/web/`, `my_scripts/` only):
 ```bash
 uv run pytest tests/ --cov --cov-report=term-missing
 ```
@@ -334,8 +301,6 @@ uv run pytest tests/ -m "not browser" -n auto --dist loadgroup --cov --cov-repor
 uv run pytest tests/ -m browser -n 2 --dist loadgroup
 ```
 
-Tk/GUI tests (anything importing `tkinter`/`customtkinter`/`ui.*`) get the `tk` marker automatically from `tests/conftest.py`. CI runs them as a separate parallel job: the main unit job uses `-m "not browser and not tk"` and the Tk job uses `-m tk -n auto --dist loadgroup`. Locally the `-m "not browser"` command above still runs them too.
-
 `tests/test_web_app.py` was split by topic into `tests/web/test_web_app_{build_args,clips,video,settings,youtube,runs,system,core}.py`; their shared helpers/fixtures live in `tests/web_app_support.py`.
 
 ### Lint
@@ -347,14 +312,14 @@ uv run ruff check .
 ```bash
 uv run mypy
 ```
-Scoped (via `[tool.mypy]` in `pyproject.toml`) to `utils/` modules with no dependency on `discord.py`/`customtkinter`/`pystray`/`keyboard`/`winsound`/`winotify` (none of which have type stubs) rather than the whole codebase - most of it was written without type hints from the start, so running mypy project-wide would surface thousands of pre-existing findings with no real signal. Grown from the original 5 files to 45 - every other dependency-light `utils/` module, which turned out to already be clean (only two needed an actual fix to pass: `script_metadata.py`'s cache dict needed an explicit type, `secrets_vault.py`'s `keyring = None` fallback needed a `# type: ignore[assignment]`, the standard pattern for an optional-import fallback). New small, pure-logic modules are expected to add type hints and a `files` entry here from day one instead.
+Scoped (via `[tool.mypy]` in `pyproject.toml`) to `utils/` modules with no dependency on `discord.py`/`pystray`/`keyboard`/`winsound`/`winotify` (none of which have type stubs) rather than the whole codebase - most of it was written without type hints from the start, so running mypy project-wide would surface thousands of pre-existing findings with no real signal. Grown from the original 5 files to 45 - every other dependency-light `utils/` module, which turned out to already be clean (only two needed an actual fix to pass: `script_metadata.py`'s cache dict needed an explicit type, `secrets_vault.py`'s `keyring = None` fallback needed a `# type: ignore[assignment]`, the standard pattern for an optional-import fallback). New small, pure-logic modules are expected to add type hints and a `files` entry here from day one instead.
 
 ### Mutation Testing (manual, WSL only)
 ```bash
 uv run mutmut run
 uv run mutmut results
 ```
-[mutmut](https://mutmut.readthedocs.io/) checks whether the test suite would actually *catch* a bug, not just execute the line - it mutates the source (flips a comparison, changes a constant, etc.) and confirms some test fails; a mutation nothing catches is a real gap even at 100% line coverage. **It refuses to run on native Windows at all** (WSL/Linux only - this project's own dev environment and CI are Windows, so this can't be run or verified from either). `[tool.mutmut]` in `pyproject.toml` scopes `only_mutate` to a handful of pure, cross-platform `utils/` modules already covered by direct tests (`video_editor.py`, `timelapse.py`, `retry.py`, `disk_space.py`, `render_lock.py`, `ffmpeg_progress.py`, `rtl_layout.py`, `seo_generator.py`, `backup_sync.py`) rather than the whole codebase - most other modules import Windows-only packages (`winsound`, `pystray`, `keyboard`, `winotify`) that won't even load under Linux. Not wired into CI for the same reason it can't run here at all; run it yourself from WSL if you want this signal.
+[mutmut](https://mutmut.readthedocs.io/) checks whether the test suite would actually *catch* a bug, not just execute the line - it mutates the source (flips a comparison, changes a constant, etc.) and confirms some test fails; a mutation nothing catches is a real gap even at 100% line coverage. **It refuses to run on native Windows at all** (WSL/Linux only - this project's own dev environment and CI are Windows, so this can't be run or verified from either). `[tool.mutmut]` in `pyproject.toml` scopes `only_mutate` to a handful of pure, cross-platform `utils/` modules already covered by direct tests (`video_editor.py`, `timelapse.py`, `retry.py`, `disk_space.py`, `render_lock.py`, `ffmpeg_progress.py`, `seo_generator.py`, `backup_sync.py`) rather than the whole codebase - most other modules import Windows-only packages (`winsound`, `pystray`, `keyboard`, `winotify`) that won't even load under Linux. Not wired into CI for the same reason it can't run here at all; run it yourself from WSL if you want this signal.
 
 ### Performance Benchmarks
 
@@ -461,7 +426,7 @@ at the site's pages. Preview it locally with `uv run mkdocs serve`; `uv run mkdo
 link to a page or a heading, as the workflow does.
 
 ### Pre-push hooks (optional)
-`.pre-commit-config.yaml` now has pre-push hooks for `mypy`, a fast Tk/GUI test subset (~10s) and `pip-audit`, next to the full pytest hook. Not enabled automatically: `pip install pre-commit && pre-commit install --hook-type pre-push`. Offline push: `SKIP=pip-audit git push`.
+`.pre-commit-config.yaml` now has pre-push hooks for `mypy` and `pip-audit`, next to the full pytest hook. Not enabled automatically: `pip install pre-commit && pre-commit install --hook-type pre-push`. Offline push: `SKIP=pip-audit git push`.
 
 ### Dataviz additions
 

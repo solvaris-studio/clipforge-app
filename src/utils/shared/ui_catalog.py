@@ -3,7 +3,7 @@
 # 28.12.2026 (2.5): שפות הממשק בדפדפן. המקור עברית, web/i18n/en.json הוא האנגלית, וכל שפה נוספת היא קובץ אחד -
 # web/i18n/<code>.json: {"strings": {"<הטקסט באנגלית>": "<התרגום>"}}. המפתח הוא האנגלית, כדי שמי שמתרגם לא יצטרך עברית,
 # וכדי שאותו קובץ ישמש גם את הטקסטים של השרת (dataviz/i18n_en.py, video_editor_field_help_en.py). מה שחסר מוצג באנגלית.
-# שפה בלי קובץ לא מוצעת. מצב התרגום ותבנית להשלמה: dev/i18n_status.py. האפליקציה השולחנית (i18n.py) ושמות הסקריפטים
+# שפה בלי קובץ לא מוצעת. מצב התרגום ותבנית להשלמה: dev/i18n_status.py. הטקסטים של השרת (i18n.py) ושמות הסקריפטים
 # (script_metadata.py) מתורגמים מאותם קבצים.
 import json
 import os
@@ -72,7 +72,7 @@ def _strings(code: str) -> Dict[str, str]:
 
 
 def split_icon(text: str) -> Tuple[str, str]:
-    """("🎨 ", "Design") - האפליקציה השולחנית שמה סמל לפני הטקסט, ובקובץ השפה הוא נשמר בלי הסמל (אותו מפתח כמו בדפדפן)."""
+    """("🎨 ", "Design") - סמל לפני הטקסט, כמו בשמות הסקריפטים; בקובץ השפה הטקסט נשמר בלי הסמל (אותו מפתח כמו בדפדפן)."""
     icon = _ICON.match(text)
     return (icon.group(), text[icon.end():]) if icon else ("", text)
 
@@ -97,8 +97,8 @@ def field_help(code: str) -> Dict[str, Any]:
             "categories": {key: from_english(title, code) for key, title in CATEGORY_TITLES_EN.items()}}
 
 
-def desktop_strings() -> List[str]:
-    """הטקסטים של האפליקציה השולחנית: הטבלה של i18n.py, והשם והתיאור שבראש כל סקריפט ב-my_scripts."""
+def server_strings() -> List[str]:
+    """הטקסטים של השרת: הטבלה של i18n.py, והשם והתיאור שבראש כל סקריפט ב-my_scripts."""
     from utils.shared.i18n import TRANSLATIONS
     texts = list(TRANSLATIONS.values())
     for folder, _, names in sorted(os.walk(SCRIPTS_DIR)):
@@ -113,7 +113,7 @@ def source_strings() -> List[str]:
     from dataviz.i18n_en import EN
     english, help_en = _load("en"), field_help("en")
     texts = [*english["exact"].values(), *(text for _, text in english["patterns"]), *EN.values(), *help_en["categories"].values(),
-             *(text for field in help_en["fields"].values() for text in field.values()), *desktop_strings()]
+             *(text for field in help_en["fields"].values() for text in field.values()), *server_strings()]
     return [text for text in dict.fromkeys(texts) if re.search(r"[A-Za-z]", _PLACEHOLDER.sub("", text))]
 
 

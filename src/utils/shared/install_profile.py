@@ -1,7 +1,7 @@
 # utils/shared/install_profile.py
 #
 # 30.10.2026 (לפני ההפצה הציבורית): הגדרות ב-config.json שהקוד צריך ערך בשבילן - מילות הסינון של RSS (ריק = הכל עובר), אזור
-# ושפת החנות של Steam, וקונטיינר ה-Docker שהדסקטופ מפעיל (ריק = בלי) - עם ברירות מחדל ניטרליות (DEFAULTS). והשפה: אין
+# ושפת החנות של Steam - עם ברירות מחדל ניטרליות (DEFAULTS). והשפה: אין
 # config.json = התקנה חדשה ("en"); config.json קיים בלי "language" = התקנה מלפני 30.10.2026 ("he"). ensure() כותב את
 # השפה ואת המפתחות החסרים פעם אחת (ensure_language של השרת והבוט קוראים לו); read() רק קורא, עם אותן ברירות מחדל.
 import json
@@ -11,7 +11,7 @@ from utils.shared.atomic_write import atomic_write_json
 from utils.shared.file_lock import file_lock
 from utils.shared.ui_language import EXISTING_INSTALL as EXISTING_LANGUAGE, LANGUAGES, NEW_INSTALL as NEW_LANGUAGE
 
-DEFAULTS: Dict[str, Any] = {"rss_keywords": [], "steam_country": "us", "steam_language": "english", "docker_container": ""}
+DEFAULTS: Dict[str, Any] = {"rss_keywords": [], "steam_country": "us", "steam_language": "english"}
 NEW_INSTALL = DEFAULTS   # השם הקודם - טסטים ומודולים שכבר מייבאים אותו
 
 

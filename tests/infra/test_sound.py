@@ -49,39 +49,3 @@ def test_play_board_sound_spawns_a_daemon_thread_targeting_beep_thread(monkeypat
     assert started["args"] == (523, 80)
     assert started["daemon"] is True
     assert started["started"] is True
-
-
-def test_play_system_sound_success_plays_three_ascending_tones(monkeypatch):
-    calls = []
-    monkeypatch.setattr(sound, "play_board_sound", lambda freq, duration: calls.append((freq, duration)))
-
-    sound.play_system_sound("success")
-
-    assert calls == [(523, 80), (659, 80), (784, 80)]
-
-
-def test_play_system_sound_error_plays_two_low_tones(monkeypatch):
-    calls = []
-    monkeypatch.setattr(sound, "play_board_sound", lambda freq, duration: calls.append((freq, duration)))
-
-    sound.play_system_sound("error")
-
-    assert calls == [(220, 120), (147, 250)]
-
-
-def test_play_system_sound_start_plays_two_tones(monkeypatch):
-    calls = []
-    monkeypatch.setattr(sound, "play_board_sound", lambda freq, duration: calls.append((freq, duration)))
-
-    sound.play_system_sound("start")
-
-    assert calls == [(587, 80), (880, 100)]
-
-
-def test_play_system_sound_unknown_type_plays_nothing(monkeypatch):
-    calls = []
-    monkeypatch.setattr(sound, "play_board_sound", lambda freq, duration: calls.append((freq, duration)))
-
-    sound.play_system_sound("not-a-real-type")
-
-    assert calls == []

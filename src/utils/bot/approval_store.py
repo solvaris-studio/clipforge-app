@@ -2,7 +2,7 @@
 #
 # גישה סינכרונית (sqlite3 רגיל, לא aiosqlite) לטבלת pending_approvals -
 # cogs/approval_cog.py כבר מנהל את הטבלה הזו אסינכרונית (self.bot.db,
-# aiosqlite) מתוך תהליך הבוט; web_app.py/gui_manager.pyw רצים כתהליכים
+# aiosqlite) מתוך תהליך הבוט; web_app.py רץ כתהליך
 # נפרדים לגמרי (אין חיבור aiosqlite חי לשתף), אז זו גישה עצמאית לאותו קובץ
 # DB - אותו דפוס בדיוק כמו web_app.py's _ensure_bot_tables() ל-rss_feeds/
 # steam_games (שכפול מכוון של סכימת הטבלה, לא ייבוא cogs.approval_cog - זה

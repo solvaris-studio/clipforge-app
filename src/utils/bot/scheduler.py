@@ -3,7 +3,7 @@
 # בודק אם משימה מתוזמנת (utils/bot/scheduler_store.py) "צריכה לרוץ עכשיו", ומריץ
 # אותה דרך אותו utils/shared/worker.py שהכפתור "הרץ סקריפט" משתמש בו - כדי שלא
 # תהיה שום התנהגות כפולה בין הרצה ידנית להרצה מתוזמנת. נבדק פעם בדקה
-# מ-thread הראשי (ראו gui_manager.pyw) - אין thread נפרד משלו.
+# מ-thread הראשי (ראו entrypoints/web/run_lifecycle.py) - אין thread נפרד משלו.
 import datetime
 import os
 

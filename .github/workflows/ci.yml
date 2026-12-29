@@ -41,7 +41,7 @@ concurrency:
 permissions:
   contents: read
 
-# windows-latest (unit, tk, browser) - הפרויקט משתמש בחבילות ייחודיות ל-Windows (winsound, pystray,
+# windows-latest (unit, browser) - הפרויקט משתמש בחבילות ייחודיות ל-Windows (winsound, pystray,
 # keyboard, winotify) שלא מותקנות/רלוונטיות בכלל בלינוקס, אז זה חייב לרוץ על
 # אותה מערכת הפעלה שהאפליקציה בפועל רצה עליה.
 #
@@ -90,7 +90,7 @@ jobs:
         shell: bash
         run: |
           set -e
-          for f in src/entrypoints/*.py src/entrypoints/*.pyw dev/*.py src/cogs/*.py src/ui/*.py src/utils/*.py src/utils/*/*.py tests/*.py tests/*/*.py my_scripts/*/*.py; do
+          for f in src/entrypoints/*.py dev/portable/*.pyw dev/*.py src/cogs/*.py src/utils/*.py src/utils/*/*.py tests/*.py tests/*/*.py my_scripts/*/*.py; do
             uv run python -m py_compile "$f"
           done
 
@@ -117,28 +117,7 @@ jobs:
         run: uv sync
 
       - name: Unit and integration tests (parallel, with coverage)
-        run: uv run pytest tests/ -m "not browser and not tk" -n auto --dist loadgroup --cov --cov-report=term-missing --durations=10
-
-  # Tk/GUI tests (marker `tk`, set automatically by tests/conftest.py) are the slowest in the suite, so they run
-  # as their own job in parallel with `unit` and `browser`. Locally `-m "not browser"` still runs them too.
-  tk:
-    needs: lint
-    if: github.event_name != 'push'
-    runs-on: windows-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-
-      - name: Sync dependencies (from uv.lock)
-        run: uv sync
-
-      - name: Tk / GUI tests (parallel)
-        run: uv run pytest tests/ -m tk -n auto --dist loadgroup --durations=10
+        run: uv run pytest tests/ -m "not browser" -n auto --dist loadgroup --cov --cov-report=term-missing --durations=10
 
   browser:
     needs: lint
@@ -172,7 +151,7 @@ jobs:
 
   # בדיקת החובה למיזוג: ירוק כשכל מה שהיה צריך לרוץ עבר, וגם כשאין מה להריץ (תיעוד בלבד)
   ci-ok:
-    needs: [changes, lint, unit, tk, browser]
+    needs: [changes, lint, unit, browser]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
