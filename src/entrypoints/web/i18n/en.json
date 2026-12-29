@@ -135,8 +135,6 @@
   "הערכים שנבחרו לא נמצאים בעמודה.": "The chosen values are not in the column.",
   "הפעל שמירת רגעים אחרונים": "Keep the last moments",
   "הפריים הזה כתמונה ממוזערת": "Use this frame as the thumbnail",
-  "הצג ובחר רגעים": "Show and pick moments",
-  "הציון הוא כמה השיא חזק מהממוצע של ההקלטה. נגן, תקן זמנים ובחר.": "The score is how much louder the peak is than the recording's average. Play, adjust the times and pick.",
   "הצע טקסט": "Suggest text",
   "הצע מילים להדגשה": "Suggest words to highlight",
   "הצע פרקים": "Suggest chapters",
@@ -149,7 +147,6 @@
   "הרץ בלי לבדוק": "Run without checking",
   "הרץ קליפ אחד": "Run one clip",
   "השחזור נכשל:": "The restore failed:",
-  "השתמש בבחירה": "Use the selection",
   "השתנה": "changed",
   "השתנו": "Changed",
   "התחלה ועצירה": "Start and stop",
@@ -175,7 +172,6 @@
   "חבר רמקולים או אוזניות ובחר אותם כברירת המחדל ב-Windows": "Connect speakers or headphones and set them as the Windows default",
   "חזק מדי, השמע ייחתך. הנמך את המיקרופון.": "Too loud, the sound will clip. Turn the microphone down.",
   "חזרה לאוטומטי": "Back to automatic",
-  "חזרה לבחירה אוטומטית": "Back to automatic selection",
   "חיפוש מסך, פרויקט או פעולה…": "Search a screen, project or action…",
   "חיתוך שעוקב": "Moving crop",
   "חיתוך, מיתוג וכתוביות לתיקייה שלמה": "Trim, brand and caption a whole folder",
@@ -195,7 +191,6 @@
   "יצירת הדוח נכשלה": "The report could not be made",
   "יש חיבור ל-OBS": "Connected to OBS",
   "יש כבר 60 ערכות. מחק אחת כדי לשמור חדשה.": "There are already 60 sets. Delete one to save a new one.",
-  "יש רגע עם זמן לא תקין (בין שנייה ל-3 דקות)": "One moment has an invalid time (between a second and 3 minutes)",
   "יש ריצה פעילה. חכה שתסתיים ואז שחזר.": "Something is running. Wait for it to finish, then restore.",
   "כבה שמירת רגעים": "Stop keeping moments",
   "כל אירוע": "Every event",
@@ -211,7 +206,6 @@
   "כתוב מילה או שם לחיפוש": "Type a word or a name to look for",
   "כתוביות לפי מילה עם תרגום לאנגלית - התזמון המילולי מגיע מהתרגום של Whisper ועלול להיות פחות מדויק.": "Word-by-word captions with English translation - the word timing comes from Whisper's translation and may be less accurate.",
   "לא הצלחתי לקרוא את הסרטון.": "The video could not be read.",
-  "לא נבחרו רגעים": "No moments selected",
   "לא נמצא אחרי מה לעקוב. אפשר למקם את המסגרת ידנית.": "Nothing to follow was found. You can place the frame by hand.",
   "לא נמצא לפי מה לחלק את הסרטון לפרקים (או שהוא קצר מדקה)": "Nothing was found to split the video by (or it is shorter than a minute)",
   "לא נמצאו מילים שכדאי להדגיש.": "No words worth highlighting were found.",
@@ -295,7 +289,6 @@
   "כל התאריכים": "All dates",
   "בשבוע האחרון": "In the last week",
   "בחודש האחרון": "In the last month",
-  "בחר סרטון מהרשימה": "Choose a video from the list",
   "סמן הכול": "Select all",
   "סמן ובדוק": "Mark and check",
   "סמן רגע": "Mark moment",
@@ -622,7 +615,6 @@
   "שמות הישויות": "Entity names",
   "בלי סדרה": "No series",
   "רענן את כל הצפיות": "Refresh all the views",
-  "GIF קצר סביב הרגע שנבחר (רווח)": "A short GIF around the chosen moment (Space)",
   "בטל (Ctrl+Z)": "Undo (Ctrl+Z)",
   "הסיום": "The end",
   "חזור (Ctrl+Y)": "Redo (Ctrl+Y)",
@@ -728,7 +720,6 @@
   "קיבוץ לפי תיקייה": "Group by folder",
   "התיקייה הראשית": "Main folder",
   "↩ חזרה לאוטומטי": "↩ Back to automatic",
-  "↩ חזרה לבחירה אוטומטית": "↩ Back to automatic selection",
   "↳ המסלול של הקליפ:": "↳ This clip's path:",
   "⏱️ הזז את כל הזמנים": "⏱️ Shift all times",
   "▶️ נגן / עצור": "▶️ Play / pause",
@@ -738,7 +729,6 @@
   "✂️ פצל כאן": "✂️ Split here",
   "✅ בדקתי, שמור": "✅ Checked, save",
   "✅ הסינון נשמר - קובץ הנתונים לא השתנה.": "✅ Filter saved - the data file did not change.",
-  "✅ השתמש בבחירה": "✅ Use the selection",
   "✏️ השתנו": "✏️ Changed",
   "✖ הסר": "✖ Remove",
   "✨ הצע טקסט": "✨ Suggest text",
@@ -793,14 +783,11 @@
   "בדוק התאמה": "Check the match",
   "📝 הטקסט מתבנית לפי המשחק": "📝 The text is from a template for the game",
   "📤 טופס פרסום": "📤 Publishing form",
-  "📤 פרסום": "📤 Publish",
   "📦 הכן חבילה": "📦 Prepare package",
   "📺 העלה": "📺 Upload",
   "🔁 החלף הכל": "🔁 Replace all",
   "🔍 בדוק התאמה": "🔍 Check the match",
   "השתמש במפה בפרק": "Use the map in the episode",
-  "🔎 בחירת הרגעים לשורטס": "🔎 Pick the moments for Shorts",
-  "🔎 הצג ובחר רגעים": "🔎 Show and pick moments",
   "🔎 מצא על המסך": "🔎 Find on screen",
   "🔎 סינון": "🔎 Filter",
   "🕵️ טשטוש פרטיות": "🕵️ Privacy blur",
@@ -918,7 +905,6 @@
   "עותק של הפרק בשם חדש - כל הקבצים וההגדרות; המקורי לא משתנה": "A copy of the episode under a new name - all files and settings; the original is unchanged",
   "עיצוב קבוע לכל הפרקים של הערוץ: ערכה, צבעים, פלטה ולוגו": "A fixed look for all of the channel's episodes: theme, colors, palette and logo",
   "ערכת ערוץ": "Channel kit",
-  "פרסום הפרק": "Publish this episode",
   "שלבי האשף": "Wizard steps",
   "⧉ שכפל פרק": "⧉ Duplicate episode",
   "הסרטון ביוטיוב": "The video on YouTube",
@@ -997,7 +983,6 @@
   "המוזיקה נגמרת לפני הסרטון": "The music ends before the video",
   "בטל טיוטה": "Discard draft",
   "חלקי העורך": "Editor sections",
-  "כל ההגדרות, אירועים, צבעים וישויות": "All settings, events, colors and entities",
   "כל שינוי מוצג מיד בתצוגה החיה. \"שמור\" כותב לקובץ השינויים של הפרק - config.yaml לא משתנה.": "Every change shows right away in the live preview. \"Save\" writes to the episode's changes file - config.yaml doesn't change.",
   "שמור שינויים": "Save changes",
   "אירועים": "Events",
@@ -3729,7 +3714,6 @@
   "עם מוזיקה": "with music",
   "שולח לתור הרינדור...": "Sending to the render queue...",
   "רץ... אפשר לעקוב גם בלוג של מסך הסקריפטים.": "Running... you can also follow it in the log of the scripts screen.",
-  "הסתיים בהצלחה - התוצרים למטה.": "Finished successfully - the outputs are below.",
   "ההרצה נכשלה - פרטים בלוג של מסך הסקריפטים.": "The run failed - details in the log of the scripts screen.",
   "אין עדיין תוצרים. בחר מה להפיק ולחץ \"הרץ\".": "No outputs yet. Choose what to produce and press \"Run\".",
   "הקובץ גדול מ-5MB.": "The file is larger than 5MB.",
@@ -4097,9 +4081,103 @@
   "ההגדרות יובאו בהצלחה. הפעל מחדש את הבוט כדי שהשינוי ייכנס לתוקף.": "The settings were imported. Restart the bot for the change to take effect.",
   "כדי שהשינוי ייכנס לתוקף גם בבוט, צריך להפעיל אותו מחדש.": "The bot needs a restart for the change to take effect there too.",
   "מגבה את ההגדרות הקיימות ל-config.json.bak קודם. השינוי נכנס לתוקף רק אחרי הפעלה מחדש של הבוט.": "Backs up the existing settings to config.json.bak first. The change takes effect only after restarting the bot.",
-  "עדיין אין קובץ הגדרות - שמור הגדרה כלשהי קודם.": "There is no settings file yet - save any setting first."
+  "עדיין אין קובץ הגדרות - שמור הגדרה כלשהי קודם.": "There is no settings file yet - save any setting first.",
+  "אורך כל Short": "Length of each Short",
+  "אזורים בטוחים, לפני / אחרי, הקלטת קריינות ושימור צופים": "Safe zones, before / after, narration recording and audience retention",
+  "בחירת רגעים": "Pick moments",
+  "גל הקול של ההקלטה, והרגעים שנמצאו בו": "The recording's waveform, with the moments found in it",
+  "הנפשה - קטע קצר סביב הרגע שנבחר (רווח)": "Play - a short clip around the chosen moment (Space)",
+  "חלקי המסך": "Parts of the screen",
+  "יצירת תמונה ממוזערת נכשלה.": "The thumbnail could not be made.",
+  "יש מה לבדוק": "Needs a look",
+  "מיון, סוג תרשים ופרקים מוסתרים": "Sorting, chart type and hidden episodes",
+  "מקור נתונים אחד": "1 data source",
+  "עוד ▾": "More ▾",
+  "קובץ לא נמצא.": "File not found.",
+  "רגישות לשיאים": "Sensitivity to peaks",
+  "שלבים": "Steps",
+  "תקין": "OK",
+  "הסתיים בהצלחה - בלשונית התוצרים.": "Finished successfully - see the Outputs tab.",
+  "אחרי סרטון מלא תיווצר כאן חבילת פרסום: תמונה, כותרת ותיאור לאישור. שום דבר לא עולה לבד.": "After a full video, a publishing package appears here: a thumbnail, a title and a description to approve. Nothing is uploaded on its own.",
+  "הגדרות, אירועים וצבעים": "Settings, events and colors",
+  "החלף הקלטה": "Change recording",
+  "הילוך איטי": "Slow motion",
+  "הפרקים": "Episodes",
+  "כאן הרגעים נבחרים לבד, מכל ההקלטות בתיקייה.": "Here the moments are picked automatically, from every recording in the folder.",
+  "מיקרופון בערוץ נפרד": "Microphone on its own track",
+  "מצלמת פנים": "Face cam",
+  "רגישות: גבוהה": "Sensitivity: high",
+  "רגישות: נמוכה": "Sensitivity: low",
+  "רגישות: רגילה": "Sensitivity: normal",
+  "מהקלטה ארוכה": "From a long recording",
+  "עורך רחב": "Wide editor",
+  "תצוגה גדולה": "Large preview",
+  "פתח בתוצרים": "Open in Outputs",
+  "לבחור רגעים בעצמי": "Pick the moments myself",
+  "בחר תיקייה עם הקלטות ארוכות, ומכל הקלטה אפשר לחתוך כמה Shorts.": "Choose a folder with long recordings; each one can be cut into several Shorts.",
+  "הדפדפן לא יודע לנגן את הקובץ הזה. הרינדור יעבוד כרגיל.": "The browser can't play this file. Rendering will work as usual.",
+  "מהחזק לחלש": "Strongest first",
+  "מחפש רגעים...": "Looking for moments...",
+  "ה-Shorts מוכנים": "The Shorts are ready",
+  "עוצמה": "Power",
+  "מתחיל...": "Starting...",
+  "אפשרויות": "Options",
+  "התקדמות": "Progress",
+  "בחירת הקלטה": "Pick a recording",
+  "אורך: 10 שניות": "Length: 10 s",
+  "אורך: 15 שניות": "Length: 15 s",
+  "אורך: 20 שניות": "Length: 20 s",
+  "אורך: 30 שניות": "Length: 30 s",
+  "אורך: 45 שניות": "Length: 45 s",
+  "אורך: 60 שניות": "Length: 60 s",
+  "אורך: 90 שניות": "Length: 90 s",
+  "אורך: 180 שניות": "Length: 180 s"
  },
  "patterns": [
+  [
+   "^(\\d+) מקורות נתונים$",
+   "$1 data sources"
+  ],
+  [
+   "^(\\d+) מקורות נתונים · עם מוזיקה$",
+   "$1 data sources · with music"
+  ],
+  [
+   "^מקור נתונים אחד · עם מוזיקה$",
+   "1 data source · with music"
+  ],
+  [
+   "^נמצאו (\\d+) רגעים, (\\d+) נבחרו$",
+   "$1 moments found, $2 selected"
+  ],
+  [
+   "^(\\d+) נבחרו$",
+   "$1 selected"
+  ],
+  [
+   "^המשך לייצוא \\((\\d+)\\)$",
+   "Continue to export ($1)"
+  ],
+  [
+   "^הרץ \\((\\d+)\\)$",
+   "Run ($1)"
+  ],
+  [
+   "^עוצמה (\\d+)$",
+   "Power $1"
+  ],
+  [
+   "^נגן את הרגע ב-([\\d:.]+)$",
+   "Play the moment at $1"
+  ],
+  [
+   "^\\+?(-?\\d+) dB מעל הממוצע של ההקלטה$",
+   "$1 dB above the recording's average"
+  ],
+  [
+   "^(.+) · מיקרופון בערוץ נפרד$",
+   "$1 · Microphone on its own track"
+  ],
   [
    "^שוחזר הגיבוי מ-(\\S+)\\. הקובץ הפגום נשמר: (.+)$",
    "The backup from $1 was restored. The damaged file was kept: $2"
@@ -4172,7 +4250,6 @@
   ["^אי אפשר להשוות את הנתונים: (.*)$", "The data cannot be compared: $1"],
   ["^נבחרו (\\d+) רגעים$", "$1 moments selected"],
   ["^מחפש רגעים: (\\d+) מתוך (\\d+)$", "Looking for moments: $1 of $2"],
-  ["^ירונדרו רק (\\d+) הרגעים שבחרת$", "Only the $1 moments you picked will be rendered"],
   ["^הרגע ב-([\\d:.]+)$", "The moment at $1"],
   ["^חלק (\\d+)$", "Part $1"],
   ["^הוחלפו (\\d+) מופעים\\.$", "$1 places were replaced."],
@@ -6978,10 +7055,6 @@
   [
    "^ייבוא\\ סגנון\\ משותף\\ \\(\"(.*?)\"\\)\\ \\-\\ שם\\ לשמירה:$",
    "Import a shared style (\"$1\") - name to save as:"
-  ],
-  [
-   "^(.+) · (\\d+) מקורות נתונים$",
-   "$1 · $2 data sources"
   ],
   [
    "^מרנדר (\\d+)%$",

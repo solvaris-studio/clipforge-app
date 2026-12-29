@@ -437,14 +437,6 @@ function onFolderTyped() {
 
 function updateRunEnabled() {
   document.getElementById("runBtn").disabled = !(state.selectedId && state.folder && !state.running);
-  document.getElementById("lsPicked").hidden = !_lsPicks();
-}
-
-// 28.12.2026: הרגעים שנבחרו במסך הבחירה (32-moments.js) - רק לתיקייה שבה נבחרו
-function _lsPicks() { return state.lsPicks && state.lsPicks.folder === state.folder ? state.lsPicks.files : null; }
-function openLsMoments() {
-  if (!state.folder) { uiToast("בחר תיקייה עם הקלטות.", "warn"); return; }
-  uiLoadLazy("moments").then(() => showMoments()).catch((e) => uiToast(e.message, "warn"));
 }
 
 async function openBrowser() {
@@ -619,7 +611,6 @@ function _collectRunOptions() {
     return {
       ls_count: el("lsCount").value, ls_length: el("lsLength").value, ls_mic: el("lsMic").value, ls_threshold: el("lsThreshold").value,
       ls_punch: el("lsPunch").checked, ls_slowmo: el("lsSlowmo").checked, ls_face: el("lsFace").checked, ls_follow: el("lsFollow").checked,
-      ls_moments: _lsPicks(),
     };
   }
   if (basename === "super_streamer.py") {
@@ -1581,6 +1572,8 @@ function switchTab(name) {
     populateSchedulerScriptDropdown();
     updateSchedulerFieldVisibility();
     refreshSchedulerTaskList();
+  } else if (name === "shorts") {
+    uiLoadLazy("shorts").then(() => loadShortsScreen()).catch((e) => uiToast(e.message, "warn"));   // 32-shorts-screen.js
   } else if (name === "rocket") {
     loadRocketSettings();
   } else if (name === "gallery") {

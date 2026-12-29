@@ -1,6 +1,6 @@
 # tests/studio/test_moments_and_chapters.py
 #
-# 28.12.2026 (2.5): בחירת הרגעים לפני "הקלטה ארוכה לכמה שורטס" (moment_finder.parse_picks, routes/moments.py, 32-moments.js)
+# 28.12.2026 (2.5): בחירת הרגעים לפני "הקלטה ארוכה לכמה שורטס" (moment_finder.parse_picks, routes/moments.py, 32-shorts-screen.js)
 # והצעת פרקים (utils/media/auto_chapters.py).
 import json
 import os
@@ -157,45 +157,116 @@ def moments_api(monkeypatch):
     monkeypatch.setattr(moments.marks, "read", lambda path: [])   # the real one asks ffprobe, and these files do not exist
 
 
-def test_browser_picked_moments_reach_the_run_and_belong_to_their_folder(editor_page, moments_api, tmp_path):
+OPEN_SHORTS = """([folder, threshold]) => { localStorage.setItem('shortsFolder', folder); closeVeEditor(); switchTab('shorts');
+  return uiLoadLazy('shorts').then(() => { document.getElementById('shThreshold').value = threshold; }); }"""
+
+
+def _open_shorts(page, folder, file="a.mp4"):
+    page.evaluate(OPEN_SHORTS, [str(folder), "12"])
+    page.click(f".short-file[data-file='{file}']")
+    page.wait_for_function("() => document.querySelectorAll('.short-card').length > 0 || document.querySelector('#shMoments .empty-msg')")
+
+
+def test_browser_picked_moments_reach_the_run_without_touching_the_studio_folder(editor_page, moments_api, tmp_path):
     page = editor_page
-    page.evaluate("(folder) => { state.folder = folder; _veEl('lsThreshold').value = '12'; _veEl('lsCount').value = '1'; openLsMoments(); }", str(tmp_path))
-    page.wait_for_function("() => document.querySelectorAll('.moment-file').length === 2 && !/^מחפש/.test(document.getElementById('momentsStatus').textContent)")
-    assert page.locator(".moment-row").count() == 2 and page.locator(".moment-pick:checked").count() == 1
-    page.click("#momentsAll")
-    page.fill(".moment-row:nth-of-type(1) .moment-start", "0:50")
-    page.click("#momentsSave")
-    picks = page.evaluate("() => _lsPicks()")
-    assert list(picks) == ["a.mp4"] and picks["a.mp4"][0][:3] == [50, 69, 60] and len(picks["a.mp4"]) == 2
-    assert page.evaluate("() => !document.getElementById('lsPicked').hidden")
-    # פתיחה חוזרת זוכרת את הבחירה ואת התיקון
-    page.evaluate("() => openLsMoments()")
-    page.wait_for_function("() => document.querySelectorAll('.moment-pick:checked').length === 2")
-    assert page.input_value(".moment-row:nth-of-type(1) .moment-start") == "0:50"
-    page.keyboard.press("Escape")
-    page.evaluate("() => { state.folder = 'C:\\\\other'; updateRunEnabled(); }")
-    assert page.evaluate("() => _lsPicks()") is None and page.evaluate("() => document.getElementById('lsPicked').hidden")
+    before = page.evaluate("() => state.folder")
+    _open_shorts(page, tmp_path)
+    assert page.locator(".short-card").count() == 2 and page.locator(".short-pick:checked").count() == 2      # the strongest are already picked
+    assert page.locator("#shWave i.on").count() > 0
+    page.fill(".short-card:nth-of-type(1) .short-start", "0:50")
+    page.uncheck(".short-card:nth-of-type(2) .short-pick")
+    assert "(1)" in page.inner_text("#shNext") and page.locator("#shWave i.near").count() > 0
+    # another recording and back: the picks and the fixed time are still there
+    page.click("#shStep2 button >> text=החלף הקלטה")
+    assert "1 נבחרו" in page.inner_text(".short-file[data-file='a.mp4']")
+    page.click(".short-file[data-file='b.mp4']")
+    page.wait_for_selector("#shMoments .empty-msg")
+    page.click("#shBack")
+    page.click(".short-file[data-file='a.mp4']")
+    page.wait_for_function("() => document.querySelectorAll('.short-pick:checked').length === 1")
+    assert page.input_value(".short-card:has(:checked) .short-start") == "0:50"
+    page.evaluate("""() => {
+      const realFetch = window.fetch;
+      window.fetch = (url, options) => {
+        if (url !== '/api/run') return realFetch(url, options);
+        window.__run = JSON.parse(options.body);
+        return Promise.resolve(new Response('{"ok": true}'));
+      };
+    }""")
+    page.click("#shNext")
+    page.click("#shFollow")
+    assert "a.mp4" in page.inner_text("#shExportList") and "b.mp4" not in page.inner_text("#shExportList")
+    page.click("#shNext")
+    page.wait_for_function("() => window.__run && state.running")
+    run = page.evaluate("() => window.__run")
+    assert run["script"].endswith("long_to_shorts.py") and run["folder"] == str(tmp_path) and page.evaluate("() => state.folder") == before
+    assert list(run["ls_moments"]) == ["a.mp4"] and [moment[0] for moment in run["ls_moments"]["a.mp4"]] == [50]
+    assert run["ls_punch"] and run["ls_slowmo"] and run["ls_face"] and run["ls_follow"] and run["ls_mic"] == "auto"
+    assert page.is_visible("#shStop") and page.is_disabled("#shNext")
+    page.evaluate("() => document.dispatchEvent(new CustomEvent('cf-progress', {detail: {pct: 40}}))")
+    assert page.evaluate("() => document.getElementById('shProgress').value") == 40
+    page.evaluate("() => { state.running = false; document.dispatchEvent(new CustomEvent('cf-finished', {detail: {success: true}})); }")
+    page.click("#shDone")
+    assert page.is_visible('[data-tab-panel="outputs"]')
 
 
 def test_browser_a_marked_moment_is_picked_and_labelled(editor_page, moments_api, tmp_path, monkeypatch):
     from entrypoints.web.routes import moments
     monkeypatch.setattr(moments.marks, "read", lambda path: [150.0] if path == "a.mp4" else [])
     page = editor_page
-    page.evaluate("(folder) => { state.folder = folder; _veEl('lsThreshold').value = '12'; _veEl('lsCount').value = '1'; openLsMoments(); }", str(tmp_path))
-    page.wait_for_function("() => document.querySelectorAll('.moment-file').length === 2")
-    assert page.locator(".moment-row").count() == 3 and page.locator(".moment-pick:checked").count() == 1
-    assert page.locator(".moment-row:has(.moment-marked) .moment-pick").is_checked()
-    assert page.locator(".moment-marked").bounding_box()["width"] > 60
+    _open_shorts(page, tmp_path)
+    assert page.locator(".short-card").count() == 3
+    first = page.locator(".short-card").first
+    assert first.locator(".short-marked").is_visible() and first.locator(".short-pick").is_checked()      # what was marked comes first
 
 
-def test_browser_a_moment_with_a_bad_time_is_not_saved(editor_page, moments_api, tmp_path):
+def test_browser_a_moment_with_a_bad_time_cannot_be_exported(editor_page, moments_api, tmp_path):
     page = editor_page
-    page.evaluate("(folder) => { state.folder = folder; _veEl('lsThreshold').value = '12'; openLsMoments(); }", str(tmp_path))
-    page.wait_for_function("() => document.querySelectorAll('.moment-pick:checked').length === 2")
-    page.fill(".moment-row:nth-of-type(1) .moment-end", "abc")
-    page.click("#momentsSave")
-    page.wait_for_selector(".moment-row.invalid")
-    assert page.evaluate("() => _lsPicks()") is None
+    _open_shorts(page, tmp_path)
+    page.fill(".short-card:nth-of-type(1) .short-end", "abc")
+    page.press(".short-card:nth-of-type(1) .short-end", "Tab")
+    assert page.locator(".short-card.invalid").count() == 1 and page.is_disabled("#shNext")
+    page.uncheck(".short-card:nth-of-type(1) .short-pick")
+    assert page.is_enabled("#shNext")
+    page.select_option("#shLength", "15")                              # new windows: the old picks do not stay at the old length
+    page.wait_for_function("() => document.querySelector('.short-card .output-time')?.textContent === '▶ 0:15'")
+    assert page.locator(".short-pick:checked").count() == 2
+
+
+def test_browser_picking_all_while_the_search_runs_changes_nothing(editor_page, moments_api, tmp_path):
+    page = editor_page
+    _open_shorts(page, tmp_path)
+    page.uncheck(".short-card:nth-of-type(1) .short-pick")
+    page.evaluate("""() => {
+      const realFetch = window.fetch;
+      window.fetch = async (url, options) => { if (String(url).includes('/long_shorts/moments')) await new Promise((go) => { window.__go = go; }); return realFetch(url, options); };
+      shSettingChanged();
+      shToggleAll();
+    }""")
+    assert page.evaluate("() => _sh.picks['a.mp4'].length") == 1
+    page.wait_for_function("() => window.__go")
+    page.evaluate("() => window.__go()")
+    page.wait_for_selector(".short-card")
+    assert page.locator(".short-pick:checked").count() == 1
+
+
+def test_the_waveform_and_the_frame_of_a_moment():
+    from entrypoints.web.routes import moments
+    assert moments.wave_bars([-60.0] * 100 + [0.0] + [-30.0] * 99, 4) == [0.0, 0.0, 1.0, 0.35]
+    assert moments.wave_bars([]) == [] and moments.wave_bars([-20.0] * 8, 4) == [0.0] * 4
+
+
+@needs_ffmpeg
+def test_a_moment_gets_a_vertical_picture(recording):
+    from PIL import Image
+    import io
+    client = TestClient(web_app.app)
+    client.cookies.set("web_app_token", web_app.ACCESS_TOKEN)
+    image = client.get("/api/long_shorts/frame", params={"folder": str(recording), "file": "session.mp4", "at": 20})
+    assert image.status_code == 200 and Image.open(io.BytesIO(image.content)).size[0] == 270
+    assert Image.open(io.BytesIO(image.content)).size[1] > 450
+    assert client.get("/api/long_shorts/frame", params={"folder": str(recording), "file": "../x.mp4", "at": 1}).status_code == 404
+    assert client.get("/api/long_shorts/frame", params={"folder": str(recording), "file": "session.mp4", "at": "nan"}).status_code == 404
 
 
 def test_browser_suggested_chapters_fill_the_field(editor_page, moments_api, tmp_path):

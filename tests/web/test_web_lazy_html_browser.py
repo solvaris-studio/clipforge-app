@@ -51,7 +51,8 @@ def test_the_graph_editor_html_arrives_with_the_screen(editor_page, screen):
     assert {name: page.evaluate(TEMPLATES, name) for name in before if name != "dataviz"} == {
         name: count for name, count in before.items() if name != "dataviz"}   # של מסכים אחרים - עד שהם נפתחים
     # אותו מקום כמו קודם: גוף המסך בלשונית שלו אחרי הסרגל העליון, החלונות לפני חלון השוואת הריצות
-    assert page.evaluate("() => document.querySelector('.dvz-topbar').nextElementSibling.className") == "dvz-studio"
+    assert page.evaluate("() => document.querySelector('.dvz-topbar').nextElementSibling.className") == "dvz-views"
+    assert page.evaluate("() => document.querySelector('.dvz-views').nextElementSibling.className") == "dvz-studio"
     assert page.evaluate("() => document.getElementById('dvzNewDialog').closest('[data-tab-panel]').dataset.tabPanel") == "dataviz"
     assert page.evaluate("() => document.getElementById('dvzWizardBg').nextElementSibling.id") == "veRunCompareModalBg"
     for bg, title in (("dvzHelpBg", "dvzHelpTitle"), ("dvzWizardBg", "dvzWizardTitle")):

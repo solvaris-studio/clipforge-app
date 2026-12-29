@@ -37,7 +37,8 @@ def screen(editor_server, tmp_path, monkeypatch):
 def _open_screen(page):
     page.evaluate(_STUB_OPEN_FOLDER)
     page.evaluate("() => { closeVeEditor(); switchTab('dataviz'); }")
-    page.wait_for_selector("#dvzOutputs .dvz-output[data-name='alpha_test.mp4']")
+    page.wait_for_selector("#dvzOutputs .dvz-output[data-name='alpha_test.mp4']", state="attached")
+    page.click("#dvzViews [data-view=outputs]")
 
 
 def test_the_outputs_say_where_they_are_saved_and_open_their_own_folder(editor_page, screen):

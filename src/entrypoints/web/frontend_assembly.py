@@ -85,8 +85,10 @@ LAZY_JS: Dict[str, Tuple[str, ...]] = {
     "crop_path": ("js/45-crop-path.js",),
     # 28.12.2026 (2.5): חלון "טשטוש פרטיות" - אזורים, פנים שזוהו וחיפוש מילים (openVePrivacy; גם ה-HTML שלו, lazy-html:privacy)
     "privacy": ("js/46-privacy.js",),
-    # 28.12.2026 (2.5): בחירת רגעים לשורטס (openLsMoments) והצעת פרקים (suggestVeChapters)
+    # 28.12.2026 (2.5): הצעת פרקים (suggestVeChapters)
     "moments": ("js/32-moments.js",),
+    # 29.12.2026 (2.5): מסך "Shorts" - הקלטה ארוכה, בחירת רגעים וייצוא (גם ה-HTML שלו, lazy-html:shorts)
+    "shorts": ("js/32-shorts-screen.js",),
     # 28.12.2026 (2.5): עורך התמלול (openVeTranscriptDialog)
     "transcript": ("js/48-transcript-editor.js",),
     # 29.12.2026 (2.5): מסך הבית והסיור המודרך (_uiRenderHome; גם ה-HTML שלו, lazy-html:home), וההפעלה הראשונה (startFirstRun)
@@ -100,6 +102,7 @@ LAZY_CSS: Dict[str, Tuple[str, ...]] = {
     "dataviz": ("styles/17-dataviz.css",),
     "dataviz_pro": ("styles/27-dataviz-pro.css",),
     "dataviz_plus": ("styles/28-dataviz-plus.css",),
+    "shorts": ("styles/32-shorts.css",),
     "outputs": ("styles/33-outputs.css",),
     "notifications": ("styles/34-notifications.css",),
     "frame": ("styles/35-ui-frame.css",),

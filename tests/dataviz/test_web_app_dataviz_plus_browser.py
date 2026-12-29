@@ -115,11 +115,13 @@ def test_side_by_side_safe_zones_and_before_after(editor_page, screen):
     page.wait_for_function("() => document.getElementById('dvzPreviewImg2') && document.getElementById('dvzPreviewImg2').naturalHeight > 0", timeout=30000)
     size = page.evaluate("() => { const i = document.getElementById('dvzPreviewImg2'); return [i.naturalWidth, i.naturalHeight]; }")
     assert size[1] > size[0]
+    page.click("#dvzMoreBtn")   # 2.5: בתפריט "עוד"
     page.click("#dvzSafeBtn")
     page.wait_for_selector("#dvzPreviewSide .dvz-safe-zones rect")
     assert page.is_disabled("#dvzBeforeAfterBtn")
     page.evaluate("async () => { await dvzLoadEditor(); _dvzStage('subtitle', 'אחרת'); await dvzLoadPreview(); }")
     page.wait_for_function("() => !document.getElementById('dvzBeforeAfterBtn').disabled")
+    page.click("#dvzMoreBtn")
     page.click("#dvzBeforeAfterBtn")
     page.wait_for_function("() => document.getElementById('dvzBeforeImg') && document.getElementById('dvzBeforeImg').naturalWidth > 0", timeout=30000)
 

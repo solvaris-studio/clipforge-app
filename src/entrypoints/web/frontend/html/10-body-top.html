@@ -83,7 +83,7 @@
       <span class="rail-title" id="railCreate">יצירה</span>
       <button class="tab-btn rail-studio" data-rail="studio" onclick="openStudio()" title="עורך-העל במסך מלא">🎬 סטודיו</button>
       <button class="tab-btn" data-tab="dataviz" onclick="switchTab('dataviz')">📊 סרטוני נתונים</button>
-      <button class="tab-btn" data-tab="rocket" onclick="switchTab('rocket')">🚀 Shorts</button>
+      <button class="tab-btn" data-tab="shorts" onclick="switchTab('shorts')">🚀 Shorts</button>
       <button class="tab-btn" data-tab="recording" onclick="switchTab('recording')" title="Replay, הקלטת מסך, קונסולות ו-OBS">🎥 הקלטה</button>
     </div>
     <div class="rail-group" role="group" aria-labelledby="railLibrary">
@@ -127,7 +127,7 @@
           <h2 class="home-title">מה תרצה לעשות?</h2>
           <div class="home-actions">
             <button type="button" class="home-action home-main" onclick="openStudio()"><span class="ha-ico">🎬</span><span class="ha-title">לערוך קליפים</span><span class="ha-desc">חיתוך, מיתוג וכתוביות לתיקייה שלמה</span></button>
-            <button type="button" class="home-action" onclick="homeOpenShorts()"><span class="ha-ico">🚀</span><span class="ha-title">להכין Shorts</span><span class="ha-desc">מהקלטה ארוכה לרגעים הטובים</span></button>
+            <button type="button" class="home-action" onclick="switchTab('shorts')"><span class="ha-ico">🚀</span><span class="ha-title">להכין Shorts</span><span class="ha-desc">מהקלטה ארוכה לרגעים הטובים</span></button>
             <button type="button" class="home-action" onclick="switchTab('dataviz')"><span class="ha-ico">📊</span><span class="ha-title">סרטון נתונים</span><span class="ha-desc">מטבלה לגרף מונפש</span></button>
             <button type="button" class="home-action" onclick="switchTab('recording')"><span class="ha-ico">🎥</span><span class="ha-title">להקליט</span><span class="ha-desc">מסך, מיקרופון ומצלמה</span></button>
           </div>
@@ -224,8 +224,8 @@
           <label><input type="checkbox" id="lsFollow"> החיתוך עוקב אחרי הפעולה</label>
         </div>
         <div class="ve-row">
-          <button type="button" onclick="openLsMoments()">🔎 הצג ובחר רגעים</button>
-          <span id="lsPicked" hidden><span id="lsPickedText"></span> <button type="button" onclick="state.lsPicks = null; updateRunEnabled()">↩ חזרה לבחירה אוטומטית</button></span>
+          <span class="hint">כאן הרגעים נבחרים לבד, מכל ההקלטות בתיקייה.</span>
+          <button type="button" onclick="switchTab('shorts')">🚀 לבחור רגעים בעצמי</button>
         </div>
       </div>
 

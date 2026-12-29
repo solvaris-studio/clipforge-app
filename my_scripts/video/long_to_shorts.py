@@ -128,7 +128,7 @@ def find_moments_in(path, args, ffmpeg_exe, duration):
     return moments
 
 
-def process_file(path, args, ffmpeg_exe, ffprobe_exe, dest, picked=None):
+def process_file(path, args, ffmpeg_exe, ffprobe_exe, dest, picked=None, progress=None):
     info = probe_video(path) or {}
     if picked is not None:   # המשתמש בחר בסטודיו - רק מה שבאמת בתוך הקובץ
         length = float(info.get("duration") or 0)
@@ -153,6 +153,8 @@ def process_file(path, args, ffmpeg_exe, ffprobe_exe, dest, picked=None):
         print("   🌈 הקלטת HDR - הצבעים מומרים ל-SDR")
     made = failed = 0
     for n, moment in enumerate(moments, start=1):
+        if progress and n > 1:
+            progress()
         out = free_name(dest, f"{stem}_short_{n}.mp4")
         print(f"🎬 {stem} #{n}: {moment.start:.0f}-{moment.end:.0f} שניות (שיא ב-{moment.peak:.0f}, +{moment.score:.0f}dB) -> {os.path.basename(out)}")
         if args.dry_run:
@@ -209,10 +211,18 @@ def main(argv=None):
     os.makedirs(dest, exist_ok=True)
     ffmpeg_exe, ffprobe_exe = get_ffmpeg_exe(), get_ffprobe_exe()
     total = failed = 0
+    done, count = 0, sum(map(len, picks.values())) if picks else 0
+
+    def one_done():
+        nonlocal done
+        done += 1
+        print(f"PROGRESS: {min(done, count)}/{count}", flush=True)
     with render_lock_if_needed():
         for path in files:
             made, bad = process_file(path, args, ffmpeg_exe, ffprobe_exe, dest,
-                                     picks[os.path.basename(path)] if picks is not None else None)
+                                     picks[os.path.basename(path)] if picks is not None else None, one_done if count else None)
+            if count:
+                one_done()
             total, failed = total + made, failed + bad
     if args.dry_run:
         print("✅ בדיקה בלבד - לא רונדר כלום")

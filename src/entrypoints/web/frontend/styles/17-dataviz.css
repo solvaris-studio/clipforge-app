@@ -4,10 +4,11 @@
     .dvz-card-wrap { display: flex; flex-direction: column; gap: var(--sp-1); }
     .dvz-card-wrap.is-hidden { opacity: 0.6; }
     .dvz-hide-btn { align-self: flex-start; }
-    .dvz-card { text-align: start; display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3); background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--r-md); color: var(--color-text); }
+    .dvz-card { text-align: start; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2); background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--r-md); color: var(--color-text); }
     .dvz-card.selected { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
     .dvz-card:disabled { opacity: 0.6; cursor: not-allowed; }
-    .dvz-card-title { font-weight: var(--fw-semibold); }
+    .dvz-card-text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+    .dvz-card-title { font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
     .dvz-card-meta { font-size: var(--fs-xs); color: var(--color-text-2); }
     .dvz-output { padding: var(--sp-3); margin-top: var(--sp-3); background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--r-md); }
     .dvz-output-head { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; margin-bottom: var(--sp-2); }
@@ -18,7 +19,7 @@
     .dvz-link { text-decoration: none; }
 
     /* שלושה אזורים כמו בסטודיו: פרקים | תצוגה חיה | הגדרות; במסך צר - אחד מתחת לשני */
-    .dvz-studio { display: grid; grid-template-columns: var(--dvz-episodes-w, minmax(220px, 300px)) minmax(0, 1fr) var(--dvz-settings-w, minmax(280px, 360px)); gap: var(--sp-3); align-items: start; position: relative; }
+    .dvz-studio { display: grid; grid-template-columns: var(--dvz-episodes-w, minmax(220px, 300px)) minmax(0, 1fr) var(--dvz-settings-w, minmax(280px, 360px)); gap: var(--sp-3); position: relative; }
     /* 23.10.2026 (המלצה 7): גבולות נגררים (_dvzSetupSplitters, 42-dataviz-screen.js) - בפריסה הרגילה; "editor" כשהעורך פתוח */
     .dvz-splitter { position: absolute; top: 0; bottom: 0; width: 12px; z-index: 2; cursor: col-resize; touch-action: none; }
     .dvz-splitter::after { content: ""; position: absolute; top: 12px; bottom: 12px; inset-inline-start: 5px; width: 2px; border-radius: 2px; transition: background-color var(--dur-2); }
@@ -26,6 +27,30 @@
     .dvz-studio[data-layout] > .dvz-splitter, .dvz-splitter[data-when="editor"], .dvz-studio:has(#dvzEditor[open], #dvzData[open]) > .dvz-splitter[data-when="normal"] { display: none; }
     .dvz-studio:not([data-layout]):has(#dvzEditor[open], #dvzData[open]) > .dvz-splitter[data-when="editor"] { display: block; }
     .dvz-pane { margin: 0; min-width: 0; }
+    /* 2.5: עריכה / תוצרים / פרסום - רשימת הפרקים נשארת, והחלק שנבחר לידה. המזהה הכפול גובר על כללי הפריסה של העריכה */
+    .dvz-views { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-block-end: var(--sp-3); }
+    #dvzStudio[data-view="edit"] > :is(.dvz-outputs-pane, .dvz-publish-pane), #dvzStudio[data-view="outputs"] > :not(.dvz-episodes-pane, .dvz-outputs-pane),
+    #dvzStudio[data-view="publish"] > :not(.dvz-episodes-pane, .dvz-publish-pane) { display: none; }
+    #dvzStudio#dvzStudio:not([data-view="edit"]) > .dvz-episodes-pane { display: block; }
+    .dvz-views:has([data-view="edit"][aria-pressed="false"]) > .dvz-layout-toggle { display: none; }
+    .dvz-outputs-pane .tc-row, .dvz-publish-pane .tc-row { flex-wrap: wrap; }
+    .dvz-episodes-pane > h3 { display: flex; align-items: center; justify-content: space-between; }
+    #dvzFilterBtn.is-on { border-color: var(--color-accent); }
+    .dvz-filter-box { flex: 1 0 100%; display: grid; gap: var(--sp-1); }
+    .dvz-filter-box[hidden] { display: none; }
+    #dvzStopBtn:disabled { display: none; }   /* בסרגל רק מה שאפשר ללחוץ עליו עכשיו */
+    @media (min-width: 1101px) {
+      #dvzStudio { min-block-size: calc(100vh - 124px); }
+      #dvzStudio#dvzStudio:not([data-view="edit"]) { grid-template-columns: var(--dvz-episodes-w, minmax(220px, 300px)) minmax(0, 1fr); }
+    }
+    /* עמודת ההגדרות: שלושה חלקים מתקפלים, ולכל אחד תקציר בצד השני של השורה */
+    .dvz-settings-pane > details { margin-block: 0; border-block-start: 1px solid var(--color-border); }
+    .dvz-settings-pane > details > summary { display: flex; align-items: center; gap: var(--sp-2); padding-block: var(--sp-3); cursor: pointer; font-size: var(--fs-md); font-weight: var(--fw-semibold); list-style: none; }
+    .dvz-settings-pane > details > summary .hint { font-weight: var(--fw-regular); font-size: var(--fs-xs); margin-inline-start: auto; }
+    .dvz-settings-pane > details > summary::after { content: "▾"; color: var(--color-text-3); }
+    .dvz-settings-pane > details > summary:not(:has(.hint))::after { margin-inline-start: auto; }
+    .dvz-settings-pane > details[open] > summary::after { rotate: 180deg; }
+    #dvzModeHint { margin-block-end: var(--sp-3); }
     /* גל 57: בלי התקרה של .tc-section (760) - התצוגה החיה ממלאת את העמודה שלה, והתוצרים ו"פרק חדש" ברוחב של שלושת האזורים */
     .dvz-pane, [data-tab-panel="dataviz"] > .tc-section { max-width: none; }
     #dvzOutputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--sp-3); }
@@ -51,7 +76,7 @@
     .dvz-hidden-chip:has(input:checked) { background: var(--color-accent-soft); border-color: var(--color-accent-line); }
 
     /* כרטיס פרק: תמונה, סוג תרשים, ריצה אחרונה וסטטוס פרסום */
-    .dvz-card-thumb { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm); background: var(--color-surface-3); }
+    .dvz-card-thumb { flex: 0 0 84px; inline-size: 84px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm); background: var(--color-surface-3); }
     .dvz-card-badges { display: flex; flex-wrap: wrap; gap: 4px; font-size: var(--fs-2xs); }
     .dvz-badge { padding: 0 6px; border-radius: var(--r-pill); background: var(--color-surface-3); color: var(--color-text-2); }
     .dvz-badge.is-hidden-badge { background: var(--color-warning-soft); color: var(--color-text); }

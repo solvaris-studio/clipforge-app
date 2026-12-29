@@ -55,8 +55,7 @@ function _dvzCardBadges(ep) {
   const badge = (text, cls) => { const b = document.createElement("span"); b.className = "dvz-badge" + (cls ? " " + cls : ""); b.textContent = text; box.appendChild(b); };
   const meta = dvzState.meta[ep.name] || {};
   if (ep.hidden) badge("🗄️ מוסתר", "is-hidden-badge");
-  if (meta.lastRun) badge(`🕘 ${_dvzRelativeDate(meta.lastRun)} · ${DVZ_MODE_LABELS[meta.lastMode] || meta.lastMode}`);
-  else if (ep.valid) badge("🆕 עוד לא הורץ");
+  if (!meta.lastRun && ep.valid) badge("🆕 עוד לא הורץ");
   if (meta.publish) badge(DVZ_PUBLISH_LABELS[meta.publish] || meta.publish);
   if (meta.views) badge(`👁 ${Number(meta.views).toLocaleString("he-IL")}`);
   if (ep.edited) badge("✏️ הגדרות ששונו");
@@ -70,6 +69,7 @@ function dvzRenderEpisodes() {
   const list = document.getElementById("dvzEpisodes");
   const query = document.getElementById("dvzSearch").value.trim().toLowerCase();
   const chart = document.getElementById("dvzChartFilter").value;
+  document.getElementById("dvzFilterBtn").classList.toggle("is-on", !!chart || dvzState.showHidden);   // הסינון סגור - שיראו שהוא פעיל
   const sort = document.getElementById("dvzSort").value;
   // 21.10.2026 (סבב הפישוט): בלי פרקים - רק כפתור גדול אחד (שאר הכלים של הרשימה מוסתרים, 27-dataviz-pro.css)
   document.querySelector(".dvz-episodes-pane").classList.toggle("dvz-empty", !dvzState.episodes.length);
@@ -156,9 +156,9 @@ async function dvzLoadPreview() {
     const date = decodeURIComponent(resp.headers.get("X-Frame-Date") || "");
     const kind = DVZ_KIND_LABELS[resp.headers.get("X-Frame-Kind")] || "";
     const frame = `פריים ${index + 1} מתוך ${count}`;
-    info.title = frame;
+    info.title = [frame, date, kind].filter(Boolean).join(" · ");   // 2.5: ליד הסרגל רק הזמן, כמו בכל נגן - התאריך כבר על הפריים
     info.textContent = dvzState.animate ? "▶ 3 שניות סביב הרגע הזה"
-      : fps ? [date && "📅 " + date, `⏱ ${_dvzClock(index / fps)} / ${_dvzClock(count / fps)}`, kind].filter(Boolean).join(" · ")
+      : fps ? `⏱ ${_dvzClock(index / fps)} / ${_dvzClock(count / fps)}`
       : `${frame} · ${kind}`;
     info.classList.remove("bad");
   } catch (e) {

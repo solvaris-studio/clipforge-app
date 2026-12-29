@@ -84,11 +84,13 @@ def test_nothing_waiting_hides_the_card(open_page):
     assert not page.is_visible("#homeWaiting")
 
 
-def test_shorts_action_opens_the_long_recording_tool(open_page):
+def test_shorts_action_opens_the_shorts_screen_and_the_publishing_settings_stay_next_to_it(open_page):
     page = open_page()
     page.click(".home-action >> text=להכין Shorts")
-    assert page.is_visible("#longShortsOptions")
-    assert page.inner_text("#screenTitle") == "סקריפטים"
+    page.wait_for_selector("#shStep1")
+    assert page.inner_text("#screenTitle") == "Shorts" and page.locator('[data-tab-panel="shorts"] .sub-tabs .active').count() == 1
+    page.click('[data-tab-panel="shorts"] .sub-tabs [data-tab="rocket"]')
+    assert page.is_visible("#rsPreset") and page.evaluate("() => document.querySelector('.nav-rail [data-tab=shorts]').classList.contains('active')")
 
 
 def test_first_run_goes_from_language_to_a_ready_studio(open_page, tmp_path):

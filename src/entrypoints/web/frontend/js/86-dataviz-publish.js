@@ -269,7 +269,7 @@ async function dvzLoadPackages() {
   try {
     const packages = (await (await fetch("/api/dataviz/packages")).json()).filter(p => _dvzMatchesEpisode(p.name, dvzState.selected));
     dvzState.packages = packages;
-    section.hidden = !packages.length;
+    document.getElementById("dvzPublishEmpty").hidden = packages.length > 0;
     list.replaceChildren(...packages.map(pkg => {
       const card = _datavizCard(pkg);
       const wizard = _dvzEdEl("button", "btn-sm btn-primary", "📦 אשף פרסום");
@@ -278,7 +278,10 @@ async function dvzLoadPackages() {
       card.append(wizard);
       return card;
     }));
-  } catch (e) { section.hidden = true; }
+  } catch (e) {
+    list.replaceChildren();
+    document.getElementById("dvzPublishEmpty").hidden = false;
+  }
 }
 
 // --- אשף הפרסום ---

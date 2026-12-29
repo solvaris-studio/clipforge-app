@@ -67,6 +67,7 @@ RECORDING_FAKE = """([he, console]) => {
                     available: {nvenc: ['hevc', 'av1'], amf: [], qsv: ['hevc'], cpu: ['hevc', 'av1']}, effective: {hevc: 'nvenc', av1: 'nvenc'}};
   window.fetch = async (url, options = {}) => {
     const u = String(url).split('?')[0];
+    if (u === '/api/video_editor/probe_batch') return realFetch(url, options);   // the Shorts screen asks about its files
     if ((options.method || 'GET') !== 'GET') return json({ok: true});
     if (u === '/api/recording/devices') return json(devices);
     if (u === '/api/recording/status') return json(status);
@@ -170,6 +171,27 @@ def _make_clip(ffmpeg, path, size="1280x720", seconds=8, seed=0):
                    check=True, timeout=120)
 
 
+RECORDING = "stream_2026-12-20.mp4"
+RECORDING_PEAKS = ((21, 1.0), (63, 0.82), (98, 0.5), (131, 0.66), (166, 0.42), (203, 0.74), (228, 0.35))   # second, loudness
+
+
+def _make_recording(ffmpeg, folder):
+    """A four-minute "stream" for the Shorts screen: six scenes, quiet noise, and seven loud moments."""
+    os.makedirs(folder)
+    parts = []
+    for i in range(6):
+        parts.append(os.path.join(folder, f"part{i}.mp4"))
+        _make_clip(ffmpeg, parts[-1], size="1280x720", seconds=40, seed=i)
+    loud = "+".join(f"{level}*exp(-abs(t-{at})*1.6)" for at, level in RECORDING_PEAKS)
+    inputs = [arg for part in parts for arg in ("-i", part)]
+    subprocess.run([ffmpeg, "-v", "error", "-y", *inputs, "-f", "lavfi", "-i", "anoisesrc=r=44100:c=pink:a=0.9:d=240:seed=7", "-filter_complex",
+                    "".join(f"[{i}:v]" for i in range(6)) + f"concat=n=6:v=1[v];[6:a]volume='0.03+0.02*sin(t*0.9)*sin(t*0.37)+{loud}':eval=frame[a]",
+                    "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
+                    os.path.join(folder, RECORDING)], check=True, timeout=180)
+    for part in parts:
+        os.remove(part)
+
+
 def _fruit_csv():
     rows = []
     for year in range(2018, 2026):
@@ -211,6 +233,8 @@ def seed(tmp, ffmpeg):
     os.makedirs(clips)
     for i in range(1, 4):
         _make_clip(ffmpeg, os.path.join(clips, f"match_{i:02d}.mp4"), seed=i)
+
+    _make_recording(ffmpeg, os.path.join(tmp, "videos", "Recordings"))
 
     workspace = os.environ["CLIPFORGE_WORKSPACE_DIR"]
     outputs = [("studio/vertical", "match_01_shorts.mp4", "1080x1920", 1), ("studio/vertical", "match_02_shorts.mp4", "1080x1920", 2),
@@ -440,10 +464,12 @@ def shoot(browser, url, lang, demo, out_dir):
             page.evaluate("() => document.getElementById('gsEncoder').closest('.tc-section').scrollIntoView({block: 'center'})")
             page.wait_for_load_state("networkidle")
             shot(page, "encoders")
-            page.evaluate("() => { switchTab('scripts'); selectScript(state.scripts.find(s => s.id.endsWith('long_to_shorts.py')).id); }")
-            page.wait_for_function("() => !document.getElementById('longShortsOptions').hidden", timeout=30000)
-            page.evaluate("(f) => { document.getElementById('folderInput').value = f; onFolderTyped(); }", clips)
-            page.evaluate("() => document.getElementById('longShortsOptions').scrollIntoView({block: 'center'})")
+            page.evaluate("(folder) => { localStorage.setItem('shortsFolder', folder); switchTab('shorts'); }",
+                          os.path.join(os.path.dirname(clips), "Recordings"))
+            page.click("#shFiles .short-file", timeout=30000)
+            page.select_option("#shLength", "15")
+            page.wait_for_function("() => document.querySelectorAll('.short-card').length >= 5", timeout=30000)
+            page.wait_for_function("() => [...document.querySelectorAll('.short-card img')].every(i => i.complete && i.naturalWidth)", timeout=60000)
             page.wait_for_load_state("networkidle")
             shot(page, "shorts")
         context.close()

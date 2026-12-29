@@ -119,10 +119,6 @@
     /* גל 59: סידור עורך הגרפים - שם הפרק עם תפריט ⋯, "שינויים להרצה הזו" מקופל, כפתורי הכרטיס בריחוף ו"פרק חדש" בחלון */
     .dvz-pane-head { display: flex; align-items: center; gap: var(--sp-2); }
     .dvz-pane-head h3 { flex: 1 1 auto; min-width: 0; margin: 0; }
-    .dvz-run-overrides { margin-block: var(--sp-2); }
-    .dvz-run-overrides > summary { cursor: pointer; font-size: var(--fs-sm); }
-    .dvz-run-overrides > summary .hint { font-size: var(--fs-xs); }
-    #dvzNewBtn { margin-inline-start: 4px; }
     .dvz-card-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; font-size: var(--fs-xs); }
     /* שקיפות ולא visibility - הכפתורים נשארים לחיצים ונגישים במקלדת, ובמגע (בלי ריחוף) תמיד גלויים */
     @media (hover: hover) {

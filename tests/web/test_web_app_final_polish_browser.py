@@ -84,7 +84,7 @@ def test_a_choice_made_during_start_up_is_kept(editor_page):
 def test_the_publishing_form_waits_for_a_video(editor_page):
     page = editor_page
     page.evaluate("() => { closeVeEditor(); switchTab('outputs'); }")
-    page.wait_for_selector("#outputsStatus", state="visible")
+    page.wait_for_selector("#outputsList > *")
     if page.evaluate("() => _selectedOutput === null"):
         assert not page.is_visible("#publishTitle")
 

@@ -173,7 +173,96 @@
     </div>
   </div>
 
+  <div class="tab-content" data-tab-panel="shorts" hidden>
+    <div class="sub-tabs" role="group" aria-label="Shorts">
+      <button type="button" class="tab-btn" data-tab="shorts" onclick="switchTab('shorts')">✂️ מהקלטה ארוכה</button>
+      <button type="button" class="tab-btn" data-tab="rocket" onclick="switchTab('rocket')">⚙️ פרסום והגדרות</button>
+    </div>
+    <!-- lazy-html:shorts -->
+    <div class="shorts-screen" id="shScreen">
+      <ol class="short-steps" id="shSteps" aria-label="שלבים">
+        <li data-step="1"><b aria-hidden="true">1</b><span>בחירת הקלטה</span></li>
+        <li data-step="2"><b aria-hidden="true">2</b><span>בחירת רגעים</span></li>
+        <li data-step="3"><b aria-hidden="true">3</b><span>ייצוא</span></li>
+      </ol>
+      <section class="short-step" id="shStep1" aria-label="בחירת הקלטה">
+        <div class="short-line">
+          <span class="hint u-grow" id="shFolder" dir="auto" data-no-i18n></span>
+          <button type="button" onclick="shChooseFolder()">📂 בחר תיקייה</button>
+        </div>
+        <div id="shFiles" class="short-files"></div>
+      </section>
+      <section class="short-step" id="shStep2" aria-label="בחירת רגעים" hidden>
+        <div class="short-box">
+          <div class="short-line">
+            <strong id="shName" dir="auto" data-no-i18n></strong>
+            <span class="hint u-grow" id="shFacts"></span>
+            <button type="button" onclick="_shSetStep(1)">החלף הקלטה</button>
+          </div>
+          <div id="shWave" class="short-wave" dir="ltr" role="img" aria-label="גל הקול של ההקלטה, והרגעים שנמצאו בו"></div>
+        </div>
+        <div class="short-line">
+          <strong id="shFound" role="status"></strong>
+          <span class="hint u-grow" id="shFoundHint"></span>
+          <button type="button" class="btn-ghost btn-sm" onclick="shToggleAll()">בחר הכל / נקה</button>
+          <select id="shThreshold" aria-label="רגישות לשיאים" onchange="shSettingChanged()">
+            <option value="18">רגישות: רגילה</option>
+            <option value="12">רגישות: גבוהה</option>
+            <option value="24">רגישות: נמוכה</option>
+          </select>
+          <select id="shLength" aria-label="אורך כל Short" onchange="shSettingChanged(true)">
+            <option value="10">אורך: 10 שניות</option>
+            <option value="15">אורך: 15 שניות</option>
+            <option value="20">אורך: 20 שניות</option>
+            <option value="30" selected>אורך: 30 שניות</option>
+            <option value="45">אורך: 45 שניות</option>
+            <option value="60">אורך: 60 שניות</option>
+            <option value="90">אורך: 90 שניות</option>
+            <option value="180">אורך: 180 שניות</option>
+          </select>
+        </div>
+        <div id="shMoments" class="short-moments"></div>
+      </section>
+      <section class="short-step" id="shStep3" aria-label="ייצוא" hidden>
+        <div class="short-box">
+          <ul id="shExportList" class="short-export"></ul>
+        </div>
+        <div class="short-line">
+          <label for="shMic" title="בהקלטה עם ערוצים נפרדים, המיקרופון מעורבב מעל המשחק">מיקרופון בערוץ נפרד</label>
+          <select id="shMic">
+            <option value="auto">אוטומטי (הקלטה של ClipForge)</option>
+            <option value="none">בלי</option>
+            <option value="1">ערוץ 2</option>
+            <option value="2">ערוץ 3</option>
+          </select>
+        </div>
+        <progress id="shProgress" max="100" aria-label="התקדמות" hidden></progress>
+        <div class="short-line">
+          <span id="shStatus" class="u-grow" role="status"></span>
+          <button type="button" class="btn-stop" id="shStop" onclick="stopScript()" hidden>🛑 עצור</button>
+          <button type="button" id="shDone" onclick="shShowOutputs()" hidden>📦 פתח בתוצרים</button>
+        </div>
+      </section>
+      <div class="short-bar" id="shBar" hidden>
+        <div class="chip-row" id="shOptions" role="group" aria-label="אפשרויות">
+          <button type="button" class="chip-btn" id="shPunch" aria-pressed="true">זום על השיא</button>
+          <button type="button" class="chip-btn" id="shSlowmo" aria-pressed="true">הילוך איטי</button>
+          <button type="button" class="chip-btn" id="shFace" aria-pressed="true" title="Facecam שעוקב אחרי הפנים">מצלמת פנים</button>
+          <button type="button" class="chip-btn" id="shFollow" aria-pressed="false">החיתוך עוקב אחרי הפעולה</button>
+        </div>
+        <button type="button" id="shBack" onclick="shBack()">חזרה</button>
+        <button type="button" class="btn-run" id="shNext" onclick="shNext()"></button>
+      </div>
+      <video id="shVideo" playsinline preload="metadata" aria-label="הקליפ" hidden></video>
+    </div>
+    <!-- /lazy-html:shorts -->
+  </div>
+
   <div class="tab-content" data-tab-panel="rocket" hidden>
+    <div class="sub-tabs" role="group" aria-label="Shorts">
+      <button type="button" class="tab-btn" data-tab="shorts" onclick="switchTab('shorts')">✂️ מהקלטה ארוכה</button>
+      <button type="button" class="tab-btn" data-tab="rocket" onclick="switchTab('rocket')">⚙️ פרסום והגדרות</button>
+    </div>
     <div class="tc-section">
       <h3>🎬 תיקיות ותמונת Overlay</h3>
       <div class="tc-row">

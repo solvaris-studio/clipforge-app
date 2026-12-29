@@ -68,6 +68,7 @@ def test_the_graph_editor_opens_full_screen_like_the_studio(editor_page, screen)
 def test_open_in_studio_gives_the_video_its_own_folder(editor_page, screen):
     page = editor_page
     _open(page)
+    page.click("#dvzViews [data-view=outputs]")
     card = page.locator('.dvz-output[data-name="alarms.mp4"]')
     card.wait_for()
     card.locator("button.dvz-to-studio").click()

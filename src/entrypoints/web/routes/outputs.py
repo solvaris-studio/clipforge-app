@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from dataviz.web import handoff as dataviz_handoff
+from utils.media.ffprobe_cache import probe_video
 from utils.shared import outputs_index, workspace_dir
 
 from entrypoints import web_app as W
@@ -17,7 +18,20 @@ router = APIRouter()
 
 @router.get("/api/outputs")
 def api_outputs():
-    return {"outputs": outputs_index.scan(W.WORKSPACE_DIR), "tools": list(workspace_dir.TOOLS), "limit": outputs_index.LIMIT}
+    return {"outputs": outputs_index.scan(W.WORKSPACE_DIR), "tools": list(outputs_index.TOOLS), "limit": outputs_index.LIMIT}
+
+
+@router.post("/api/outputs/durations")
+def api_output_durations(payload: dict):
+    """The length of each video, for the badge on its card. Separate from the list, so a first visit with hundreds of files
+    does not wait for ffprobe (which is cached on disk afterwards)."""
+    paths = payload.get("paths")
+    result = {}
+    for path in (paths if isinstance(paths, list) else [])[:40]:
+        found = outputs_index.locate(path, W.WORKSPACE_DIR) if isinstance(path, str) else None
+        if found and not W._is_under_data_dir(found["path"]):
+            result[path] = (probe_video(found["path"]) or {}).get("duration")
+    return {"durations": result}
 
 
 @router.post("/api/outputs/studio")

@@ -5,16 +5,10 @@
          לא בתחתית עמודת ההגדרות, שם פתיחת העורך דחפה אותם למטה -->
     <div class="dvz-topbar" role="toolbar" aria-label="עורך הגרפים">
       <button type="button" id="dvzNavBtn" class="ve-nav-btn" onclick="dvzToggleNav()" aria-expanded="false" aria-label="תפריט ראשי" title="תפריט ראשי - הצג/הסתר את סרגל הניווט (מסכים אחרים, הגדרות, סקריפטים)">☰</button>
-      <strong>📊 עורך הגרפים</strong>
+      <strong>סרטוני נתונים</strong>
       <span id="dvzTopbarEpisode" class="dvz-topbar-episode"></span>
       <span class="ve-topbar-spacer"></span>
       <button type="button" id="dvzOtherRunChip" class="ve-chip ve-other-run" hidden onclick="uiGoToRunOwner()" title="ריצה של כלי אחר בתור המשותף - לחיצה עוברת אליו"></button>
-      <button type="button" class="btn-sm dvz-episodes-toggle" onclick="dvzToggleEpisodes()" aria-pressed="false" title="רשימת הפרקים - בזמן עריכה היא מתקפלת כדי לפנות מקום לעורך">📋 פרקים</button>
-      <!-- 23.10.2026 (המלצה 8): עורך רחב או תצוגה גדולה בלחיצה אחת (dvzSetLayout, 87-dataviz-shell.js) -->
-      <div class="dvz-mode-toggle dvz-layout-toggle" role="group" aria-label="פריסת המסך">
-        <button type="button" id="dvzLayoutEditBtn" onclick="dvzSetLayout('edit')" aria-pressed="false" title="עורך רחב - ההגדרות והעורך מקבלים את רוב הרוחב. לחיצה נוספת מחזירה לפריסה הרגילה">✏️ עריכה</button>
-        <button type="button" id="dvzLayoutViewBtn" onclick="dvzSetLayout('view')" aria-pressed="false" title="תצוגה גדולה - רק התצוגה החיה, ברוחב מלא. לחיצה נוספת מחזירה לפריסה הרגילה">👁 צפייה</button>
-      </div>
       <span id="dvzRunGroup" class="dvz-run-group" hidden>
         <span class="dvz-run-status" id="dvzStatus" role="status" aria-live="polite"></span>
         <button type="button" id="dvzDataBadge" class="btn-sm dvz-data-badge" onclick="dvzOpenPrerender()" hidden title="הנתונים, המספרים על המסך מול הקבצים והקריאות לפי היעד - רשימה אחת עם התיקונים">✅ לפני רינדור</button>
@@ -36,39 +30,55 @@
         <button type="button" id="dvzModeRegularBtn" onclick="setDvzMode('regular')" title="כמו לפני הסבב: כל הכלים, בלי קבוצות ההגדרות הנדירות (מפה, שיתוף, כתוביות, סדרה, מיתוג, ניקוי) - הגדרה ששינית תמיד מוצגת">רגיל</button>
         <button type="button" id="dvzModeAdvancedBtn" onclick="setDvzMode('advanced')" title="כל ההגדרות, כולל הטכניות">מומחה</button>
       </div>
-      <button type="button" class="btn-sm" id="dvzSearchAllBtn" onclick="openCommandPalette()" aria-label="חיפוש בכל האפליקציה" title="חיפוש בכל האפליקציה - מסכים, סקריפטים, פרויקטים ופעולות (Ctrl+K)">🔍</button>
-      <button type="button" class="btn-sm" onclick="openStudio()" title="עורך הווידאו - חיתוך, צבע, שמע ושכבות">🎬 לסטודיו</button>
       <button type="button" class="btn-sm" onclick="goHome()" title="חזרה למסך הבית - הכל כבר שמור">✕ סגור</button>
       <div class="progress-wrap dvz-top-progress"><div class="progress-bar" id="dvzProgressBar"></div></div>
     </div>
     <!-- lazy-html:dataviz -->
-    <div class="dvz-studio">
+    <div class="dvz-views">
+      <div class="chip-row" id="dvzViews" role="group" aria-label="חלקי המסך">
+        <button type="button" class="chip-btn" data-view="edit" aria-pressed="true" onclick="dvzSetView('edit')">עריכה</button>
+        <button type="button" class="chip-btn" data-view="outputs" aria-pressed="false" onclick="dvzSetView('outputs')">תוצרים <span id="dvzOutputsCount"></span></button>
+        <button type="button" class="chip-btn" data-view="publish" aria-pressed="false" onclick="dvzSetView('publish')">פרסום</button>
+      </div>
+      <span class="ve-topbar-spacer"></span>
+      <button type="button" class="btn-sm dvz-episodes-toggle" onclick="dvzToggleEpisodes()" aria-pressed="false" title="רשימת הפרקים - בזמן עריכה היא מתקפלת כדי לפנות מקום לעורך">📋 פרקים</button>
+      <!-- 23.10.2026 (המלצה 8): עורך רחב או תצוגה גדולה בלחיצה אחת (dvzSetLayout, 87-dataviz-shell.js) -->
+      <div class="dvz-mode-toggle dvz-layout-toggle" role="group" aria-label="פריסת המסך">
+        <button type="button" id="dvzLayoutEditBtn" onclick="dvzSetLayout('edit')" aria-pressed="false" title="עורך רחב - ההגדרות והעורך מקבלים את רוב הרוחב. לחיצה נוספת מחזירה לפריסה הרגילה">✏️ עורך רחב</button>
+        <button type="button" id="dvzLayoutViewBtn" onclick="dvzSetLayout('view')" aria-pressed="false" title="תצוגה גדולה - רק התצוגה החיה, ברוחב מלא. לחיצה נוספת מחזירה לפריסה הרגילה">👁 תצוגה גדולה</button>
+      </div>
+      <button type="button" class="btn-sm" onclick="openStudio()" title="עורך הווידאו - חיתוך, צבע, שמע ושכבות">🎬 לסטודיו</button>
+      <button type="button" class="btn-sm" id="dvzSearchAllBtn" onclick="openCommandPalette()" aria-label="חיפוש בכל האפליקציה" title="חיפוש בכל האפליקציה - מסכים, סקריפטים, פרויקטים ופעולות (Ctrl+K)">🔍</button>
+    </div>
+    <div class="dvz-studio" id="dvzStudio" data-view="edit">
     <aside class="tc-section dvz-pane dvz-episodes-pane" aria-label="פרקים">
       <!-- 21.10.2026 (סבב הפישוט): מדריך המנוע, לוח הצפיות, הקטלוג, דוח התמונות, ההתראות והסל - ב"🧰 כלים" בסרגל העליון (87-dataviz-shell.js) -->
-      <h3 title="הפרקים נקראים מהתיקייה data/dataviz_episodes (לקריאה בלבד), והתוצרים נשמרים בתיקיית הייצוא שבהגדרות הכלליות (או ב-workspace).">📊 סרטוני נתונים
-        <button type="button" class="btn-xs" id="dvzNewBtn" onclick="dvzOpenNew()" title="מתיקייה (העורך בוחר הכל ומסביר), מקבצים או מהקטלוג - אפשר גם לגרור קובץ למסך">➕ פרק חדש</button></h3>
+      <h3 title="הפרקים נקראים מהתיקייה data/dataviz_episodes (לקריאה בלבד), והתוצרים נשמרים בתיקיית הייצוא שבהגדרות הכלליות (או ב-workspace).">הפרקים<button type="button" class="btn-xs" id="dvzNewBtn" onclick="dvzOpenNew()" title="מתיקייה (העורך בוחר הכל ומסביר), מקבצים או מהקטלוג - אפשר גם לגרור קובץ למסך">➕ פרק חדש</button></h3>
       <!-- גל 59: ההסבר רק כשאין פרקים (בשאר הזמן - בריחוף על הכותרת) -->
       <div class="hint u-block u-margin-bottom-8px" id="dvzIntroHint">פרק = תיקיית נתונים והגדרות. אחרי שיש פרק: בוחרים אותו, מה להפיק, ולוחצים "הרץ".</div>
       <div class="dvz-episode-tools" role="toolbar" aria-label="חיפוש, מיון וסינון פרקים">
         <input type="search" id="dvzSearch" placeholder="חיפוש פרק..." aria-label="חיפוש פרק" oninput="dvzRenderEpisodes()">
-        <select id="dvzSort" onchange="dvzRenderEpisodes()" aria-label="מיון הפרקים">
-          <option value="recent">ריצה אחרונה קודם</option>
-          <option value="title">לפי כותרת</option>
-          <option value="name">לפי שם התיקייה</option>
-        </select>
-        <select id="dvzChartFilter" onchange="dvzRenderEpisodes()" aria-label="סינון לפי סוג תרשים">
-          <option value="">כל סוגי התרשים</option>
-          <option value="bar_race">מרוץ עמודות</option>
-          <option value="line_race">מרוץ קווים</option>
-          <option value="stacked_area_race">שטח מוערם</option>
-          <option value="scatter_race">פיזור</option>
-          <option value="bump_race">גרף דירוגים</option>
-          <option value="heatmap_race">מפת חום</option>
-          <option value="map_race">מפה</option>
-          <option value="pie_race">עוגה</option><option value="small_multiples">גרפים קטנים</option>
-          <option value="treemap_race">מפת עץ</option><option value="bubble_map_race">בועות על מפה</option>
-        </select>
-        <label class="dvz-hidden-chip" title="פרקים שהוסתרו מהרשימה - לא נמחקו"><input type="checkbox" id="dvzShowHidden" onchange="dvzToggleHidden(this.checked)"> 🗄️ הצג מוסתרים <span id="dvzHiddenCount"></span></label>
+        <button type="button" class="btn-sm" id="dvzFilterBtn" onclick="dvzToggleFilter()" aria-expanded="false" aria-controls="dvzFilterBox" title="מיון, סוג תרשים ופרקים מוסתרים">🔍 סינון</button>
+        <div id="dvzFilterBox" class="dvz-filter-box" hidden>
+          <select id="dvzSort" onchange="dvzRenderEpisodes()" aria-label="מיון הפרקים">
+            <option value="recent">ריצה אחרונה קודם</option>
+            <option value="title">לפי כותרת</option>
+            <option value="name">לפי שם התיקייה</option>
+          </select>
+          <select id="dvzChartFilter" onchange="dvzRenderEpisodes()" aria-label="סינון לפי סוג תרשים">
+            <option value="">כל סוגי התרשים</option>
+            <option value="bar_race">מרוץ עמודות</option>
+            <option value="line_race">מרוץ קווים</option>
+            <option value="stacked_area_race">שטח מוערם</option>
+            <option value="scatter_race">פיזור</option>
+            <option value="bump_race">גרף דירוגים</option>
+            <option value="heatmap_race">מפת חום</option>
+            <option value="map_race">מפה</option>
+            <option value="pie_race">עוגה</option><option value="small_multiples">גרפים קטנים</option>
+            <option value="treemap_race">מפת עץ</option><option value="bubble_map_race">בועות על מפה</option>
+          </select>
+          <label class="dvz-hidden-chip" title="פרקים שהוסתרו מהרשימה - לא נמחקו"><input type="checkbox" id="dvzShowHidden" onchange="dvzToggleHidden(this.checked)"> 🗄️ הצג מוסתרים <span id="dvzHiddenCount"></span></label>
+        </div>
       </div>
       <div id="dvzEpisodes" class="dvz-episodes"></div>
       <!-- גל 41: תור של כמה פרקים בריצה אחת -->
@@ -79,16 +89,15 @@
       <div id="dvzQueueProgress" class="dvz-queue-progress" aria-live="polite" hidden></div>
     </aside>
     <section class="tc-section dvz-pane dvz-preview-pane" id="dvzPreviewPane" hidden aria-label="תצוגה חיה">
-      <h3>👁 תצוגה חיה</h3>
       <div class="dvz-preview-stage">
         <img id="dvzPreviewImg" alt="הפריים ברגע שנבחר">
         <div id="dvzPreviewBusy" class="dvz-preview-busy" hidden>⏳</div>
       </div>
-      <div class="tc-row dvz-preview-bar">
+      <div class="tc-row dvz-preview-bar" dir="ltr">
         <input type="range" id="dvzPreviewPos" min="0" max="1000" value="600" aria-label="הרגע בסרטון" oninput="dvzPreviewSoon()">
         <span id="dvzPreviewInfo" class="hint"></span>
       </div>
-      <div id="dvzStrip" class="dvz-strip" role="list" aria-label="פריימים לאורך הסרטון - לחיצה בוחרת את הרגע"></div>
+      <div id="dvzStrip" class="dvz-strip" dir="ltr" role="list" aria-label="פריימים לאורך הסרטון - לחיצה בוחרת את הרגע"></div>
       <div class="tc-row dvz-adv">
         <button type="button" class="btn-sm" onclick="dvzCompare('charts')" title="אותו רגע בכל סוגי התרשים - לחיצה על אחד בוחרת אותו להרצה">🔀 השווה סוגי תרשים</button>
         <button type="button" class="btn-sm" onclick="dvzCompare('themes')" title="אותו רגע בערכה הבהירה ובכהה, זו לצד זו">🌓 בהיר מול כהה</button>
@@ -112,12 +121,12 @@
         </div>
       </div>
       <div class="hint u-block u-margin-bottom-8px" id="dvzSelectedInfo"></div>
-      <div id="dvzKits" class="dvz-kits" hidden></div>
-      <div class="hint u-block" id="dvzModeHint"></div>
       <div class="hint u-block" id="dvzEstimate" aria-live="polite"></div>
+      <div class="hint u-block" id="dvzModeHint"></div>
+      <div id="dvzKits" class="dvz-kits" hidden></div>
       <!-- גל 59: מה שמשנים רק להרצה אחת - מקופל, עם תקציר (87-dataviz-shell.js) -->
       <details id="dvzRunOverrides" class="dvz-run-overrides">
-      <summary>⚙️ שינויים להרצה הזו <span id="dvzRunOverridesSummary" class="hint"></span></summary>
+      <summary>שינויים להרצה הזו<span id="dvzRunOverridesSummary" class="hint"></span></summary>
       <div class="tc-row">
         <label class="u-flex-0" for="dvzChart">סוג תרשים:</label>
         <select id="dvzChart">
@@ -154,7 +163,7 @@
       </details>
       <!-- גל 39: העורך המלא - כל ההגדרות בקבוצות, אירועים, צבעים, ישויות ומה שונה. טיוטה שמוצגת בתצוגה החיה עד "שמור" -->
       <details id="dvzEditor" class="dvz-editor" ontoggle="if (this.open) dvzLoadEditor()">
-        <summary>🧰 כל ההגדרות, אירועים, צבעים וישויות</summary>
+        <summary>הגדרות, אירועים וצבעים</summary>
         <div class="hint u-block">כל שינוי מוצג מיד בתצוגה החיה. "שמור" כותב לקובץ השינויים של הפרק - config.yaml לא משתנה.</div>
         <div class="tc-row dvz-editor-bar">
           <span id="dvzDraftCount" class="hint"></span>
@@ -169,30 +178,31 @@
       </details>
       <!-- גל 40: הנתונים - מקורות, בדיקה, מצטבר, קצב וציר זמן, פיזור ועדכון נתונים -->
       <details id="dvzData" class="dvz-editor" ontoggle="if (this.open) dvzLoadData()">
-        <summary>📊 נתונים ובדיקות</summary>
+        <summary>נתונים ובדיקות<span id="dvzDataSummary" class="hint"></span></summary>
         <div id="dvzDataTabs" class="dvz-editor-tabs" role="tablist" aria-label="חלקי הנתונים"></div>
         <div id="dvzDataBody"></div>
         <div class="hint u-block" id="dvzDataStatus" role="status" aria-live="polite"></div>
       </details>
     </div>
-    </div>
-    <div class="tc-section">
-      <h3>🎞️ תוצרים</h3>
+    <section class="tc-section dvz-pane dvz-outputs-pane" aria-label="תוצרים">
       <div class="tc-row">
         <button type="button" class="btn-sm btn-outline" id="dvzShowAllBtn" onclick="dvzToggleAll()">🔎 הצג את כל התוצרים</button>
         <button type="button" class="btn-sm btn-outline" onclick="loadDatavizOutputs()">🔄 רענן</button>
-        <button type="button" class="btn-sm btn-outline" onclick="switchTab('approvals')">📦 חבילות פרסום ואישור</button>
         <button type="button" class="btn-sm btn-outline" id="dvzCompareOutputsBtn" onclick="dvzCompareOutputs()" hidden>⇆ השווה את שני הנבחרים</button>
-        <button type="button" class="btn-sm btn-outline" id="dvzCaptionsBtn" onclick="dvzDownloadCaptions()" title="קובץ SRT עם האירועים והשיאים בזמנים של הסרטון המלא - בלי לרנדר">💬 כתוביות (SRT)</button>
       </div>
       <div id="dvzSavedTo" class="dvz-saved-to" hidden></div>
       <div id="dvzOutputCompare" class="dvz-output-compare" hidden></div>
       <div id="dvzOutputs"></div>
-    </div>
+    </section>
     <!-- גל 41: חבילות הפרסום של הפרק שנבחר, ואשף פרסום -->
-    <div class="tc-section" id="dvzPublishSection" hidden>
-      <h3>📦 פרסום הפרק</h3>
+    <section class="tc-section dvz-pane dvz-publish-pane" id="dvzPublishSection" aria-label="פרסום">
+      <div class="tc-row">
+        <button type="button" class="btn-sm btn-outline" onclick="switchTab('approvals')">📦 חבילות פרסום ואישור</button>
+        <button type="button" class="btn-sm btn-outline" id="dvzCaptionsBtn" onclick="dvzDownloadCaptions()" title="קובץ SRT עם האירועים והשיאים בזמנים של הסרטון המלא - בלי לרנדר">💬 כתוביות (SRT)</button>
+      </div>
+      <div id="dvzPublishEmpty" class="empty-msg">אחרי סרטון מלא תיווצר כאן חבילת פרסום: תמונה, כותרת ותיאור לאישור. שום דבר לא עולה לבד.</div>
       <div id="dvzPackages" class="approvals-list"></div>
+    </section>
     </div>
     <!-- גל 59: "פרק חדש" בחלון. 21.10.2026 (סבב הפישוט): כניסה אחת עם שלוש דרכים - מתיקייה (ברירת המחדל: תיקייה עם config.yaml
          מיובאת כמו שהיא, אחרת טיוטה חכמה ואז מסך הסקירה), מקבצים (הטופס) ובלי קבצים (הקטלוג). במקום "📂 ייבא תיקייה" ו"📂→🎬 מתיקייה" -->

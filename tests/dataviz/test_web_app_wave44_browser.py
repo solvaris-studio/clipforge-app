@@ -60,6 +60,7 @@ def test_views_show_on_the_card_and_the_package(editor_page, screen):
     _open(page)
     page.wait_for_selector('.dvz-card[data-episode="alarms"] .dvz-card-badges >> text=1,234')
     page.click('.dvz-card[data-episode="alarms"]')
+    page.click("#dvzViews [data-view=publish]")
     page.wait_for_selector("#dvzPackages .dvz-stats >> text=1,234")
 
 
@@ -72,7 +73,7 @@ def test_the_wizard_suggests_texts_and_offers_three_pictures(editor_page, screen
     page = editor_page
     _open(page)
     page.click('.dvz-card[data-episode="alarms"]')
-    page.wait_for_selector("#dvzPublishSection", state="visible")
+    page.click("#dvzViews [data-view=publish]")
     page.click("#dvzPackages >> text=אשף פרסום")
     page.wait_for_selector("#dvzWzTitle")
     page.click("#dvzWizardBody >> text=הצעה מ-Gemini")

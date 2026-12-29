@@ -892,7 +892,7 @@ function _dvzOnKey(e) {
     return;
   }
   if (_dvzTyping(e.target)) return;   // בתוך שדה - הדפדפן מבטל / מזיז את הסמן כרגיל
-  const rtl = document.documentElement.dir === "rtl";
+  const rtl = getComputedStyle(document.getElementById("dvzPreviewPos")).direction === "rtl";
   const step = e.shiftKey ? 100 : 10;
   if (ctrl && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); dvzRedoDraft(); }
   else if (ctrl && e.key.toLowerCase() === "z") { e.preventDefault(); dvzUndoDraft(); }
@@ -929,10 +929,11 @@ function _dvzInitEditor2() {
     const layer = _dvzEdEl("div", "dvz-markers");
     layer.id = "dvzMarkers";
     wrap.append(slider, layer);
-    const play = _dvzEdEl("button", "btn-sm", "▶ הנפשה");
+    const play = _dvzEdEl("button", "btn-sm", "▶");
     play.type = "button";
     play.id = "dvzAnimateBtn";
-    play.title = "GIF קצר סביב הרגע שנבחר (רווח)";
+    play.title = "הנפשה - קטע קצר סביב הרגע שנבחר (רווח)";
+    play.setAttribute("aria-label", "הנפשה");
     play.setAttribute("aria-pressed", "false");
     play.onclick = () => dvzToggleAnimation();
     wrap.before(play);   // לפני הסרגל, כמו בכל נגן

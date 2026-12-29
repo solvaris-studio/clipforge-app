@@ -68,6 +68,7 @@ def test_share_mode_map_chart_and_captions_download(editor_page, screen):
     page.wait_for_selector("#dvzCompareBox figure")
     labels = page.eval_on_selector_all("#dvzCompareBox figure", "els => els.map(e => e.textContent)")
     assert labels and not any("מפה" in text for text in labels)      # לפרק אין קובץ מפה
+    page.click("#dvzViews [data-view=publish]")
     with page.expect_download() as info:
         page.click("#dvzCaptionsBtn")
     page.wait_for_selector("#toastHost .toast[data-tone=ok] >> text=כתוביות")   # מיד: ההודעה נעלמת אחרי כמה שניות

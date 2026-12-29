@@ -1,11 +1,13 @@
 // 33-outputs-screen.js - מסך "תוצרים" (23.10.2026): כל הסרטונים שהכלים ייצרו (GET /api/outputs, utils/shared/outputs_index.py),
-// עם סינון לפי שם, כלי ותאריך. נטען רק כשפותחים את המסך (frontend_assembly.LAZY_JS["outputs"], וה-HTML ב-lazy-html:outputs).
+// עם סינון לפי שם, כלי ותאריך, ולצידם חלונית של הסרטון שנבחר. נטען רק כשפותחים את המסך (frontend_assembly.LAZY_JS["outputs"], וה-HTML ב-lazy-html:outputs).
 // הפעולות דרך routes קיימים: ניגון ותמונה ממוזערת של הסטודיו, /api/open_folder, /api/outputs/studio ואז openProject,
 // וטופס הפרסום (28.12.2026): כותרת, תיאור, תגיות ותמונה פעם אחת, ושורה עם מונה וכפתור לכל פלטפורמה (routes/publish.py).
-const OUTPUT_TOOL_LABELS = {studio: "🎬 סטודיו", timelapses: "⏱️ טיימלאפס", highlight_reels: "✨ היילייטס", dataviz: "📊 סרטוני נתונים", rocket_shorts: "🚀 Shorts"};
+const OUTPUT_TOOL_LABELS = {studio: "🎬 סטודיו", timelapses: "⏱️ טיימלאפס", highlight_reels: "✨ היילייטס", dataviz: "📊 סרטוני נתונים", long_to_shorts: "✂️ Shorts", rocket_shorts: "🚀 פרסום Shorts"};
 const OUTPUTS_SHOWN = 120;
 let _outputs = [];
 let _selectedOutput = null;
+let _outputTool = "";
+const _outputDurations = new Map();   // נתיב -> שניות. נשאר עד שסוגרים את הדף, כדי שסינון לא יבקש שוב
 
 async function loadOutputs() {
   const list = document.getElementById("outputsList");
@@ -15,10 +17,7 @@ async function loadOutputs() {
     if (!res.ok) throw new Error("טעינת התוצרים נכשלה");
     const data = await res.json();
     _outputs = data.outputs;
-    const select = document.getElementById("outputsFilterTool");
-    const chosen = select.value;
-    select.replaceChildren(new Option("כל הכלים", ""), ...data.tools.map((tool) => new Option((OUTPUT_TOOL_LABELS[tool] || tool).replace(/^[^\p{L}]+/u, ""), tool)));
-    select.value = chosen;
+    _renderOutputTools(data.tools.filter((tool) => _outputs.some((item) => item.tool === tool)));
   } catch (e) {
     _outputs = [];
     list.innerHTML = `<div class="empty-msg">${uiEscape(e.message)}</div>`;
@@ -27,14 +26,31 @@ async function loadOutputs() {
   renderOutputs();
 }
 
+const _outputToolName = (tool) => (OUTPUT_TOOL_LABELS[tool] || tool).replace(/^[^\p{L}]+/u, "");
+
+// כפתור לכל כלי שיש ממנו סרטונים. כלי שנבחר ונעלם (הסרטון האחרון נמחק) - חוזרים ל"הכל"
+function _renderOutputTools(tools) {
+  if (!tools.includes(_outputTool)) _outputTool = "";
+  document.getElementById("outputsFilterTool").replaceChildren(...["", ...tools].map((tool) => {
+    const chip = Object.assign(document.createElement("button"), {type: "button", className: "chip-btn", textContent: tool ? _outputToolName(tool) : "הכל"});
+    chip.dataset.tool = tool;
+    chip.setAttribute("aria-pressed", String(tool === _outputTool));
+    chip.onclick = () => {
+      _outputTool = tool;
+      for (const other of chip.parentElement.children) other.setAttribute("aria-pressed", String(other === chip));
+      renderOutputs();
+    };
+    return chip;
+  }));
+}
+
 function _outputsMatching() {
   const text = document.getElementById("outputsFilterName").value.trim().toLowerCase();
-  const tool = document.getElementById("outputsFilterTool").value;
   const days = Number(document.getElementById("outputsFilterDate").value);
   const since = new Date();
   since.setHours(0, 0, 0, 0);
   if (days > 1) since.setDate(since.getDate() - (days - 1));
-  return _outputs.filter((item) => (!text || item.name.toLowerCase().includes(text)) && (!tool || item.tool === tool)
+  return _outputs.filter((item) => (!text || item.name.toLowerCase().includes(text)) && (!_outputTool || item.tool === _outputTool)
     && (!days || item.mtime * 1000 >= since.getTime()));
 }
 
@@ -60,6 +76,7 @@ function renderOutputs() {
     card.className = "gallery-card output-card";
     card.classList.toggle("selected", _selectedOutput?.path === item.path);
     card.dataset.path = item.path;
+    const picture = Object.assign(document.createElement("span"), {className: "output-picture"});
     const img = document.createElement("img");
     img.loading = "lazy";
     img.src = "/api/video_editor/output_thumbnail?path=" + encodeURIComponent(item.path);
@@ -71,18 +88,55 @@ function renderOutputs() {
     name.title = item.path;
     const meta = document.createElement("div");
     meta.className = "gallery-card-name hint";
-    meta.textContent = [OUTPUT_TOOL_LABELS[item.tool] || item.tool, _formatFileSize(item.size), uiRelativeTime(new Date(item.mtime * 1000))].join(" · ");
-    card.append(img, name, meta);
+    meta.textContent = [_outputToolName(item.tool), uiRelativeTime(new Date(item.mtime * 1000))].join(" · ");
+    meta.title = _formatFileSize(item.size);
+    picture.append(img, Object.assign(document.createElement("span"), {className: "output-time", dir: "ltr"}));
+    card.append(picture, name, meta);
     card.onclick = () => selectOutput(item, card);
     grid.appendChild(card);
   }
   list.appendChild(grid);
+  _showOutputDurations();
+}
+
+// האורך מגיע אחרי הרשימה ובנתחים: ffprobe על מאות קבצים לא מעכב את פתיחת המסך, והחדשים מקבלים אותו ראשונים
+let _outputDurationsRun = 0;
+async function _showOutputDurations() {
+  const run = ++_outputDurationsRun, cards = [...document.querySelectorAll("#outputsList .output-card")];
+  const show = () => {
+    for (const card of cards) card.querySelector(".output-time").textContent = uiFormatDuration(_outputDurations.get(card.dataset.path));
+  };
+  show();
+  const missing = cards.map((card) => card.dataset.path).filter((path) => !_outputDurations.has(path));
+  while (missing.length) {
+    const paths = missing.splice(0, 20);
+    const data = await fetch("/api/outputs/durations", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({paths})})
+      .then((resp) => (resp.ok ? resp.json() : null)).catch(() => null);
+    if (!data) return;                                  // בלי אורך הכרטיס עדיין שימושי; הטעינה הבאה תנסה שוב
+    for (const path of paths) _outputDurations.set(path, data.durations[path] ?? null);
+    if (run !== _outputDurationsRun) return;            // הרשימה התחלפה (סינון), והיא מבקשת את השאר בעצמה
+    show();
+  }
+}
+
+function closeOutput() {
+  const path = _selectedOutput?.path, preview = document.getElementById("outputsPreview");
+  _selectedOutput = null;
+  preview.pause();
+  preview.removeAttribute("src");
+  preview.load();
+  preview.hidden = true;
+  document.getElementById("outputsDetails").hidden = true;
+  for (const btn of document.querySelectorAll(".output-action")) btn.disabled = true;
+  for (const card of document.querySelectorAll(".output-card.selected")) card.classList.remove("selected");
+  [...document.querySelectorAll(".output-card")].find((card) => card.dataset.path === path)?.focus();
 }
 
 function selectOutput(item, card) {
   _selectedOutput = item;
   document.getElementById("outputsDetails").hidden = false;
-  document.getElementById("outputsStatus").textContent = "נבחר: " + item.name;
+  document.getElementById("outputsName").textContent = item.name;
+  document.getElementById("outputsStatus").textContent = "";
   for (const btn of document.querySelectorAll(".output-action")) btn.disabled = false;
   const preview = document.getElementById("outputsPreview");
   preview.src = "/api/video_editor/stream?path=" + encodeURIComponent(item.path);
@@ -147,6 +201,7 @@ function publishFormChanged() {
 }
 
 async function _checkPublishForm() {
+  if (!_selectedOutput) return;                         // החלונית נסגרה בזמן ההמתנה
   const request = ++_publishRequest;   // תשובה ישנה שמגיעה אחרי חדשה לא מציגה מונה לא נכון
   try {
     const data = await _postOutput("/api/publish/check", _publishDraft());
@@ -155,6 +210,8 @@ async function _checkPublishForm() {
     if (request === _publishRequest) document.getElementById("publishPlatforms").replaceChildren(Object.assign(document.createElement("div"), {className: "empty-msg", textContent: e.message}));
   }
 }
+
+document.getElementById("outputsDetails").addEventListener("keydown", (e) => { if (e.key === "Escape") closeOutput(); });
 
 const PUBLISH_BUTTONS = {api: "📺 העלה", package: "📦 הכן חבילה", bot: "💬 שלח"};
 
@@ -192,7 +249,7 @@ async function suggestPublishText() {
   try {
     const data = await _postOutput("/api/publish/suggest");
     Object.assign(_publishDrafts.get(path), {title: data.title, description: data.description, tags: data.tags.join(", ")});
-    if (_selectedOutput.path === path) _loadPublishForm();
+    if (_selectedOutput?.path === path) _loadPublishForm();
     uiToast(data.source === "ai" ? "🤖 הטקסט מ-Gemini. כדאי לקרוא לפני שמפרסמים" : "📝 הטקסט מתבנית לפי המשחק", "ok");
   } catch (e) {
     uiToast(e.message, "warn");
@@ -306,6 +363,5 @@ async function sendOutputToDiscord() {
 function openPublishForm(path) {
   const card = [...document.querySelectorAll(".output-card")].find((el) => el.dataset.path === path);
   selectOutput({path, name: path.split(/[\\/]/).pop()}, card);
-  document.getElementById("publishTitle").scrollIntoView({block: "center"});
   document.getElementById("publishTitle").focus({preventScroll: true});
 }

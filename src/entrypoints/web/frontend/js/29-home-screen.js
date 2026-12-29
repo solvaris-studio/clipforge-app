@@ -1,12 +1,6 @@
 // 29-home-screen.js - מסך הבית (2.5): מה לעשות, הפרויקטים האחרונים, מה רץ עכשיו ומה מחכה למשתמש. bundle "home" - נטען
 // כשהמסך מוצג בפעם הראשונה (_uiRenderHome ב-65-ui-shell.js), יחד עם ה-HTML שלו (lazy-html:home) ועם הסיור המודרך.
 
-function homeOpenShorts() {
-  const script = (state.scripts || []).find((s) => s.id.endsWith("long_to_shorts.py"));
-  switchTab("scripts");
-  if (script) selectScript(script.id);
-}
-
 function _homeEl(tag, props, ...children) {
   const el = Object.assign(document.createElement(tag), props);
   el.append(...children);

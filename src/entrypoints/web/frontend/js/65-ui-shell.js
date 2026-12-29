@@ -177,7 +177,7 @@ document.getElementById("topMoreMenu").addEventListener("click", (e) => {
 }, true);
 
 // מסכים בתוך מסך: הגלריה והאישורים חולקים פריט אחד בסרגל
-const _UI_SCREEN_PARENT = {approvals: "gallery"};
+const _UI_SCREEN_PARENT = {approvals: "gallery", rocket: "shorts"};
 
 // --- פיד הפעילות: סיכום אנושי במקום "files_created: 24 | errors: 0 | ..." ---
 const _UI_RESULT_PARTS = [
@@ -313,7 +313,7 @@ function uiMarkRunOwner(owner, label) {
 }
 
 function uiGoToRunOwner() {
-  if (_uiRun.owner === "dataviz") switchTab("dataviz");
+  if (["dataviz", "shorts"].includes(_uiRun.owner)) switchTab(_uiRun.owner);
   else if (_uiRun.owner === "studio") openStudio();
   else switchTab("scripts");
 }
@@ -372,7 +372,7 @@ uiPaletteProviders.push(() => {
   add("🧭 מסכים", "🏠 מסך הבית", () => goHome());
   add("🧭 מסכים", "🎬 סטודיו (עורך-העל במסך מלא)", openStudio);
   add("🧭 מסכים", "📁 פרויקטים", openStudioJobs);
-  for (const btn of document.querySelectorAll('.nav-rail .tab-btn[data-tab], [data-tab-panel="approvals"] .sub-tabs [data-tab="approvals"]')) {
+  for (const btn of document.querySelectorAll('.nav-rail .tab-btn[data-tab], [data-tab-panel="approvals"] .sub-tabs [data-tab="approvals"], [data-tab-panel="rocket"] .sub-tabs [data-tab="rocket"]')) {
     const label = [...btn.childNodes].filter((node) => !(node.classList && node.classList.contains("badge"))).map((node) => node.textContent).join("").trim();
     add("🧭 מסכים", label, () => btn.click());
   }

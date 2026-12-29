@@ -57,59 +57,50 @@
 
   <div class="tab-content" data-tab-panel="outputs" hidden>
     <!-- lazy-html:outputs -->
-    <div class="tc-section">
-      <h3>📦 תוצרים</h3>
-      <div class="hint u-block u-margin-bottom-8px">כל הסרטונים שהכלים ייצרו, מ-workspace ומתיקיות הייצוא, החדשים ראשונים. הקבצים עצמם לא זזים ולא נמחקים מכאן.</div>
-      <div class="tc-row filter-row">
-        <input type="search" id="outputsFilterName" placeholder="חיפוש לפי שם..." aria-label="חיפוש תוצר לפי שם" oninput="renderOutputs()">
-        <select id="outputsFilterTool" aria-label="סינון לפי כלי" onchange="renderOutputs()">
-          <option value="">כל הכלים</option>
-        </select>
-        <select id="outputsFilterDate" aria-label="סינון לפי תאריך" onchange="renderOutputs()">
-          <option value="">כל התאריכים</option>
-          <option value="1">היום</option>
-          <option value="7">בשבוע האחרון</option>
-          <option value="30">בחודש האחרון</option>
-        </select>
-        <button class="btn-sm btn-outline" onclick="loadOutputs()">🔄 רענן</button>
-      </div>
-      <div class="hint u-margin-bottom-8px" id="outputsSummary"></div>
-      <div id="outputsList"></div>
-    </div>
-    <div class="tc-section">
-      <div id="outputsStatus" class="hint u-block u-margin-bottom-8px">בחר סרטון מהרשימה</div>
-      <video id="outputsPreview" controls class="u-w-full u-max-height-360px u-bg-media u-rounded u-margin-bottom-10px" hidden></video>
-      <div id="outputsDetails" hidden>
-      <div class="tc-row">
-        <button id="outputsFolderBtn" class="output-action" disabled onclick="openOutputFolder()">📂 פתח תיקייה</button>
-        <button id="outputsStudioBtn" class="output-action" disabled onclick="openOutputInStudio()">🎬 פתח בסטודיו</button>
-      </div>
-      <h4>📤 פרסום</h4>
-      <div class="hint u-block u-margin-bottom-8px">טקסט אחד לכל הפלטפורמות. טופס ריק: יוטיוב מקבל טקסט מוצע, והשאר את שם הקובץ.</div>
-      <div class="tc-row">
+    <div class="outputs-screen" id="outputsScreen">
+      <section class="outputs-main" aria-label="תוצרים">
+        <div class="outputs-bar">
+          <div id="outputsFilterTool" class="chip-row" role="group" aria-label="סינון לפי כלי"></div>
+          <input type="search" id="outputsFilterName" placeholder="חיפוש לפי שם..." aria-label="חיפוש תוצר לפי שם" oninput="renderOutputs()">
+          <select id="outputsFilterDate" aria-label="סינון לפי תאריך" onchange="renderOutputs()">
+            <option value="">כל התאריכים</option>
+            <option value="1">היום</option>
+            <option value="7">בשבוע האחרון</option>
+            <option value="30">בחודש האחרון</option>
+          </select>
+          <button class="btn-outline icon-only" onclick="loadOutputs()" title="רענן" aria-label="רענן">🔄</button>
+        </div>
+        <div class="hint" id="outputsSummary" role="status" title="כל הסרטונים שהכלים ייצרו, מ-workspace ומתיקיות הייצוא, החדשים ראשונים. הקבצים עצמם לא זזים ולא נמחקים מכאן."></div>
+        <div id="outputsList"></div>
+      </section>
+      <aside class="outputs-panel" id="outputsDetails" aria-labelledby="outputsName" hidden>
+        <div class="outputs-panel-head">
+          <h3 id="outputsName" dir="auto" data-no-i18n></h3>
+          <button type="button" class="btn-ghost icon-only" onclick="closeOutput()" title="סגור" aria-label="סגור">✕</button>
+        </div>
+        <video id="outputsPreview" controls playsinline class="u-w-full u-bg-media u-rounded" hidden></video>
+        <div class="outputs-actions">
+          <button id="outputsStudioBtn" class="output-action" disabled onclick="openOutputInStudio()">🎬 פתח בסטודיו</button>
+          <button id="outputsFolderBtn" class="output-action" disabled onclick="openOutputFolder()">📂 פתח תיקייה</button>
+        </div>
+        <div id="outputsStatus" class="hint" role="status"></div>
         <label for="publishTitle">כותרת</label>
-        <input type="text" id="publishTitle" class="u-grow" oninput="publishFormChanged()">
-      </div>
-      <div class="tc-row">
+        <input type="text" id="publishTitle" oninput="publishFormChanged()">
         <label for="publishDescription">תיאור</label>
-        <textarea id="publishDescription" rows="4" class="u-grow" oninput="publishFormChanged()"></textarea>
-      </div>
-      <div class="tc-row">
+        <textarea id="publishDescription" rows="2" oninput="publishFormChanged()"></textarea>
         <label for="publishTags">תגיות</label>
-        <input type="text" id="publishTags" class="u-grow" placeholder="RocketLeague, goal" oninput="publishFormChanged()">
-      </div>
-      <div class="tc-row">
-        <button id="publishSuggestBtn" class="output-action btn-outline" disabled onclick="suggestPublishText()" title="Gemini כשיש מפתח, אחרת תבנית לפי המשחק">✨ הצע טקסט</button>
-        <button id="publishFrameBtn" class="output-action btn-outline" disabled onclick="pickPublishThumbnail()" title="עצור את הסרטון ברגע הרצוי ולחץ">🖼️ הפריים הזה כתמונה ממוזערת</button>
-        <canvas id="publishThumb" class="u-rounded" role="img" aria-label="התמונה הממוזערת שנבחרה" hidden></canvas>
-        <button id="publishFrameClear" class="btn-sm btn-outline" onclick="clearPublishThumbnail()" hidden>✖ הסר</button>
-      </div>
-      <div class="tc-row">
+        <input type="text" id="publishTags" placeholder="RocketLeague, goal" oninput="publishFormChanged()">
+        <div class="hint">טקסט אחד לכל הפלטפורמות. טופס ריק: יוטיוב מקבל טקסט מוצע, והשאר את שם הקובץ.</div>
+        <div class="outputs-actions">
+          <button id="publishSuggestBtn" class="output-action btn-outline" disabled onclick="suggestPublishText()" title="Gemini כשיש מפתח, אחרת תבנית לפי המשחק">✨ הצע טקסט</button>
+          <button id="publishFrameBtn" class="output-action btn-outline" disabled onclick="pickPublishThumbnail()" title="עצור את הסרטון ברגע הרצוי ולחץ">🖼️ הפריים הזה כתמונה ממוזערת</button>
+          <canvas id="publishThumb" class="u-rounded" role="img" aria-label="התמונה הממוזערת שנבחרה" hidden></canvas>
+          <button id="publishFrameClear" class="btn-sm btn-outline" onclick="clearPublishThumbnail()" hidden>✖ הסר</button>
+        </div>
+        <div id="publishPlatforms"></div>
         <label for="outputsYoutubeAt" title="ריק = עולה עכשיו כפרטי. זמן עתידי = יוטיוב מפרסם בעצמו בזמן הזה.">תזמון ליוטיוב</label>
         <input type="datetime-local" id="outputsYoutubeAt">
-      </div>
-      <div id="publishPlatforms"></div>
-      </div>
+      </aside>
     </div>
     <!-- /lazy-html:outputs -->
   </div>

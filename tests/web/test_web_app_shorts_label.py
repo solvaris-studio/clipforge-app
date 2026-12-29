@@ -28,7 +28,7 @@ def test_the_screens_say_shorts():
                     hits.append(f"{path.name}:{number}")
     assert hits == []
     top = (FRONTEND / "html" / "10-body-top.html").read_text(encoding="utf-8")
-    assert 'data-tab="rocket" onclick="switchTab(\'rocket\')">🚀 Shorts</button>' in top
+    assert 'data-tab="shorts" onclick="switchTab(\'shorts\')">🚀 Shorts</button>' in top
 
 
 def test_the_server_messages_and_the_english_dictionary_say_shorts():

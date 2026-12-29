@@ -38,7 +38,8 @@ blur, two new kinds of data video, and a round of work on security and reliabili
 - Two new caption styles: the spoken word in color, and short groups that pop in. You can highlight words in every style,
   and the transcript editor plays, splits, joins, replaces and shifts lines.
 - Suggested chapters, from pauses, scene cuts and strong moments. You edit them before the export.
-- Choose the moments of a long recording, with a preview and a score for each, before the Shorts are made.
+- A Shorts screen for long recordings: choose the recording, see its waveform with the strong moments marked, play and trim
+  each one, and export only the ones you want.
 
 ### Recording and publishing
 
@@ -50,10 +51,13 @@ blur, two new kinds of data video, and a round of work on security and reliabili
 - The game's sound follows the playback device when you switch it (for example to a headset) in the middle of a recording.
 - One publishing form: title, description, tags and thumbnail, with a counter for every platform. It is used for YouTube,
   Discord and the upload packages.
+- Outputs shows your videos as pictures, with filters by tool, and the chosen video opens in a panel next to them. Shorts
+  made from a long recording are listed there too.
 - Hovering a clip in the gallery plays three moments from it.
 
 ### Data videos
 
+- The editor is split into three parts, Edit, Outputs and Publishing, with the list of episodes next to each of them.
 - Two new charts: a treemap, whose tiles grow and shrink without jumping around, and bubbles on a map.
 - Before you render again, see what changed in the data: what was added, removed and changed.
 - Ready time ranges (the last year, five years, ten years and more), and a filter by category.

@@ -144,6 +144,7 @@ async function dvzRunSmart() {
 const DVZ_PATH_TABS = [["events", "events"], ["story.", "story"], ["colors", "colors"], ["entities", "entities"], ["translations", "langs"], ["narration", "voice"], ["map.", "map"]];
 
 async function dvzEditField(path) {
+  dvzSetView("edit");
   const editor = document.getElementById("dvzEditor");
   editor.open = true;
   await dvzLoadEditor();
@@ -179,7 +180,7 @@ function _dvzRunOverridesSummary() {
   if (publish !== "default") parts.push([publish === "on" ? "עם חבילת פרסום" : "בלי חבילת פרסום"]);
   const nodes = [];
   for (const [i, part] of (parts.length ? parts : [["לפי הגדרות הפרק"]]).entries()) {
-    nodes.push(_dvzEdEl("span", "", i ? " · " : "· "));
+    if (i) nodes.push(_dvzEdEl("span", "", " · "));
     for (const text of part) nodes.push(_dvzEdEl("span", "", text), document.createTextNode(" "));
   }
   box.replaceChildren(...nodes);

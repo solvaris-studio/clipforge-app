@@ -39,8 +39,9 @@ def test_the_screen_loads_on_demand_in_three_areas(editor_page, screen):
     _open(page)
     assert page.evaluate("() => window.__uiLazyLoaded && window.__uiLazyLoaded.dataviz") is True
     panes = page.eval_on_selector_all(".dvz-studio > .dvz-pane", "els => els.map(e => e.className.split(' ').pop())")
-    assert panes == ["dvz-episodes-pane", "dvz-preview-pane", "dvz-settings-pane"]
+    assert panes == ["dvz-episodes-pane", "dvz-preview-pane", "dvz-settings-pane", "dvz-outputs-pane", "dvz-publish-pane"]
     assert page.is_visible("#dvzPreviewPane") and page.is_visible("#dvzControls")
+    assert not page.is_visible(".dvz-outputs-pane") and not page.is_visible(".dvz-publish-pane")   # 2.5: בלשוניות משלהם
 
 
 def test_cards_have_a_picture_and_badges_and_the_list_filters(editor_page, screen):
@@ -51,6 +52,8 @@ def test_cards_have_a_picture_and_badges_and_the_list_filters(editor_page, scree
     page.fill("#dvzSearch", "מכוניות")
     assert page.eval_on_selector_all(".dvz-card", "els => els.map(e => e.dataset.episode)") == ["cars"]
     page.fill("#dvzSearch", "")
+    assert not page.is_visible("#dvzChartFilter")   # 2.5: מיון וסינון מאחורי כפתור אחד
+    page.click("#dvzFilterBtn")
     page.select_option("#dvzChartFilter", "bar_race")
     assert page.eval_on_selector_all(".dvz-card", "els => els.map(e => e.dataset.episode)") == ["alarms"]
     page.select_option("#dvzChartFilter", "")
@@ -61,7 +64,7 @@ def test_cards_have_a_picture_and_badges_and_the_list_filters(editor_page, scree
 def test_live_preview_follows_the_slider_and_the_strip(editor_page, screen):
     page = editor_page
     _open(page)
-    # גל 59: התאריך והזמן בסרטון בטקסט, מספר הפריים בריחוף (title)
+    # 2.5: ליד הסרגל רק הזמן; מספר הפריים, התאריך והחלק בריחוף (title)
     page.wait_for_function("() => document.getElementById('dvzPreviewInfo').title.startsWith('פריים')", timeout=30000)
     first = page.evaluate("() => document.getElementById('dvzPreviewInfo').title")
     page.evaluate("() => { const s = document.getElementById('dvzPreviewPos'); s.value = '0'; s.dispatchEvent(new Event('input')); }")

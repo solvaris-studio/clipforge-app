@@ -156,7 +156,9 @@ async function _dvzCheckView() {
 // סימון ליד "הרץ" כשיש מה לבדוק בנתונים - נטען ברקע לכל פרק שנבחר
 async function _dvzCheckBadge() {
   const badge = document.getElementById("dvzDataBadge");
+  const summary = document.getElementById("dvzDataSummary");   // 2.5: התוצאה גם ליד "נתונים ובדיקות", בלי לפתוח
   badge.hidden = true;
+  summary.textContent = "";
   if (!dvzState.selected) return;
   const name = dvzState.selected;
   try {
@@ -166,6 +168,7 @@ async function _dvzCheckBadge() {
     badge.hidden = false;   // 21.10.2026: תמיד - הכניסה לרשימה "✅ לפני רינדור"; עם אזהרות בנתונים - המספר
     badge.classList.toggle("is-warn", !!warnings);
     badge.textContent = warnings ? `⚠️ לפני רינדור (${warnings})` : "✅ לפני רינדור";
+    summary.textContent = warnings ? "יש מה לבדוק" : "תקין";
   } catch (e) { /* בלי סימון */ }
 }
 

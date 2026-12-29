@@ -48,10 +48,12 @@ def test_the_outputs_screen_lists_filters_opens_and_publishes(editor_page, edito
     page.wait_for_function(CARDS + " === 1")
     assert "lapse.mp4" in page.evaluate(LIST_TEXT)
     page.select_option("#outputsFilterDate", "")
-    page.select_option("#outputsFilterTool", "studio")
+    page.click("#outputsFilterTool [data-tool=studio]")
     page.wait_for_function(CARDS + " === 1")
     assert "edited.mp4" in page.evaluate(LIST_TEXT)
-    page.select_option("#outputsFilterTool", "")
+    assert page.eval_on_selector_all("#outputsFilterTool [aria-pressed=true]", "els => els.map(e => e.dataset.tool)") == ["studio"]
+    assert page.locator("#outputsFilterTool button").count() == 3      # all, studio, timelapse: only tools that made something
+    page.click("#outputsFilterTool [data-tool='']")
     page.fill("#outputsFilterName", "LAPSE")
     page.wait_for_function(CARDS + " === 1")
 
@@ -71,7 +73,7 @@ def test_the_outputs_screen_lists_filters_opens_and_publishes(editor_page, edito
       };
       window.open = () => null;
     }""")
-    assert page.is_disabled("#outputsStudioBtn")
+    assert page.is_disabled("#outputsStudioBtn") and page.is_hidden("#outputsDetails")
     page.click("#outputsList .output-card")
     page.wait_for_function("() => !document.getElementById('outputsStudioBtn').disabled")
     page.click("#outputsStudioBtn")
@@ -112,7 +114,7 @@ def test_the_gallery_opens_the_form_on_its_clip_and_a_frame_becomes_the_thumbnai
     page.click("#galleryList .gallery-card")
     page.click("#galleryPublishBtn")
     page.wait_for_selector("#publishPlatforms [data-platform='shorts']")          # אנכי וקצר
-    assert "goal.mp4" in page.inner_text("#outputsStatus")
+    assert "goal.mp4" in page.inner_text("#outputsName")
     page.wait_for_function("() => document.getElementById('outputsPreview').readyState >= 2")
     page.evaluate("() => { document.getElementById('outputsPreview').currentTime = 1; }")
     page.wait_for_function("() => { const v = document.getElementById('outputsPreview'); return !v.seeking && v.currentTime === 1; }")
@@ -120,6 +122,31 @@ def test_the_gallery_opens_the_form_on_its_clip_and_a_frame_becomes_the_thumbnai
     assert page.evaluate("() => [_publishDraft().thumbnail_at, document.getElementById('publishThumb').height]") == [1, 96]
     page.click("#publishFrameClear")
     assert page.is_hidden("#publishThumb") and page.evaluate("() => _publishDraft().thumbnail_at") is None
+
+
+@needs_ffmpeg
+def test_cards_show_the_length_and_the_panel_closes_back_to_the_card(editor_page, editor_server, tmp_path, monkeypatch):
+    ws = tmp_path / "workspace"
+    monkeypatch.setattr(editor_server["web_app"], "WORKSPACE_DIR", str(ws))
+    monkeypatch.setattr(export_dir, "SETTINGS_PATH", str(tmp_path / "export_settings.json"))
+    monkeypatch.delenv(export_dir.ENV_VAR, raising=False)
+    video = ws / "studio" / "vertical" / "goal.mp4"
+    video.parent.mkdir(parents=True)
+    subprocess.run([get_ffmpeg_exe(), "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=180x320:r=10:d=3", "-c:v", "libx264",
+                    "-pix_fmt", "yuv420p", str(video)], check=True, timeout=60)
+    _video(ws / "studio" / "vertical" / "broken.mp4", days_old=2)
+    page = editor_page
+    page.evaluate("() => { closeVeEditor(); switchTab('outputs'); }")
+    page.wait_for_function("() => [...document.querySelectorAll('.output-time')].map(e => e.textContent).join() === '0:03,'")
+    page.click("#outputsList .output-card >> nth=0")
+    page.wait_for_selector("#outputsDetails")
+    page.set_viewport_size({"width": 390, "height": 800})              # narrow: the panel replaces the grid
+    assert page.is_hidden("#outputsList") and page.is_visible("#publishTitle")
+    page.focus("#publishTitle")
+    page.keyboard.press("Escape")
+    assert page.is_hidden("#outputsDetails") and page.is_visible("#outputsList")
+    assert page.evaluate("() => document.activeElement.dataset.path").endswith("goal.mp4")
+    assert page.is_disabled("#outputsStudioBtn")
 
 
 def test_a_clip_that_is_being_sent_to_discord_is_not_reported_as_stuck(editor_page):

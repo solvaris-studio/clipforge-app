@@ -76,8 +76,11 @@ def test_wide_screen_editing_layout_and_run_in_the_top_bar(editor_page, screen):
     assert page.is_visible("#dvzRunBtn") and page.is_visible("#dvzMode")
     sizes = page.evaluate("""() => ({preview: document.getElementById('dvzPreviewPane').getBoundingClientRect().width,
                                      grid: document.querySelector('.dvz-studio').getBoundingClientRect().width,
-                                     outputs: document.getElementById('dvzOutputs').closest('.tc-section').getBoundingClientRect().width})""")
-    assert sizes["preview"] > 900 and abs(sizes["outputs"] - sizes["grid"]) < 2, sizes   # בלי התקרה של 760
+                                     episodes: document.querySelector('.dvz-episodes-pane').getBoundingClientRect().width})""")
+    page.evaluate("() => dvzSetView('outputs')")                           # 2.5: התוצרים בלשונית משלהם, ליד הפרקים
+    outputs = page.evaluate("() => document.querySelector('.dvz-outputs-pane').getBoundingClientRect().width")
+    page.evaluate("() => dvzSetView('edit')")
+    assert sizes["preview"] > 900 and outputs > sizes["grid"] - sizes["episodes"] - 60, (sizes, outputs)   # בלי התקרה של 760
     assert not page.is_visible(".dvz-episodes-toggle")
     page.evaluate("() => { document.getElementById('dvzEditor').open = true; dvzLoadEditor(); }")
     page.wait_for_selector("#dvzEditorTabs button")
