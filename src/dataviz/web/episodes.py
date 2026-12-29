@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Mapping
 # pandas/matplotlib-תלויי מנוע ה-dataviz נטענים רק בפעולה עצמה: ייבוא ברמת המודול הוסיף ~0.2 שנ' להפעלת השרת (pandas)
 import yaml
 from utils.shared import data_paths, ui_catalog
-from utils.shared.atomic_write import replace_file
+from utils.shared.atomic_write import remove_file, replace_file
 
 EPISODES_DIRNAME = data_paths.DATAVIZ_EPISODES
 CSV_NAME = "data.csv"
@@ -703,7 +703,7 @@ def _write_overrides(data_dir: str, name: str, folder: str, overrides: Dict[str,
     previous = load_overrides_for_path(folder) if folder else {}
     if not overrides:
         try:
-            os.remove(path)   # safe: רק קובץ ה-override שהאפליקציה עצמה יצרה
+            remove_file(path)   # safe: רק קובץ ה-override שהאפליקציה עצמה יצרה
         except FileNotFoundError:
             pass
         _remember(data_dir, name, folder, {}, previous)
