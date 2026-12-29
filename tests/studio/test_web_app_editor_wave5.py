@@ -279,6 +279,26 @@ def test_browser_queue_saved_with_profile_and_restored(editor_page, tmp_path):
     assert editor_page.evaluate("() => _veQueueState.map(f => [f.name, f.selected])") == expected
 
 
+def test_browser_queue_order_survives_a_slow_file_list(editor_page, tmp_path):
+    """30.12.2026: רשימת קבצים שהתחילה להיטען לפני שהמשתמש סידר את התור, וחזרה אחרי, החזירה את הסדר המקורי."""
+    _fake_clips(tmp_path, ["a.mp4", "b.mp4", "c.mp4"])
+    _open_queue(editor_page, tmp_path)
+    editor_page.wait_for_function("() => _veProjectLoadedFor === state.folder")
+    names = editor_page.evaluate("""async () => {
+        const realFetch = window.fetch;
+        let release;
+        const gate = new Promise(resolve => { release = resolve; });
+        window.fetch = async (url, ...rest) => { if (String(url).includes('/api/browse')) await gate; return realFetch(url, ...rest); };
+        const refresh = refreshVeQueue();
+        _veQueueState.reverse(); _veQueueDirty = true; _renderVeQueue();
+        release();
+        await refresh;
+        window.fetch = realFetch;
+        return _veQueueState.map(f => f.name);
+    }""")
+    assert names == ["c.mp4", "b.mp4", "a.mp4"]
+
+
 def test_browser_profile_queue_survives_a_slow_project_load(editor_page, tmp_path):
     """נמצא ב-CI: טעינת הפרויקט של התיקייה (ברקע, אחרי החלפת תיקייה) הסתיימה אחרי
     שהמשתמש כבר שחזר תור מפרופיל - ורעננה את התור לסדר ברירת-המחדל. עכשיו הבחירה
