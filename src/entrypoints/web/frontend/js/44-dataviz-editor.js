@@ -935,7 +935,7 @@ function _dvzInitEditor2() {
     play.title = "GIF קצר סביב הרגע שנבחר (רווח)";
     play.setAttribute("aria-pressed", "false");
     play.onclick = () => dvzToggleAnimation();
-    wrap.after(play);
+    wrap.before(play);   // לפני הסרגל, כמו בכל נגן
   }
   document.addEventListener("keydown", _dvzOnKey);
 }

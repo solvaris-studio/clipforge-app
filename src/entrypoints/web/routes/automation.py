@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 
 from entrypoints import web_app as W
 from utils.media import shorts_naming
+from utils.shared.i18n import request_language
 
 router = APIRouter()
 
@@ -29,13 +30,14 @@ async def api_soundboard_play(request: Request):
 
 
 @router.get("/api/scheduler/tasks")
-def api_scheduler_tasks_list():
+def api_scheduler_tasks_list(lang: str = ""):
     """זהה ל-ui/scheduler_tab.py/cogs/gui_schedule_cog.py - אותו
     utils/bot/scheduler_store.py בדיוק, כך שמשימה שנוספה מכאן מופיעה מיד גם
     ב-GUI וגם בפקודות /schedule_* בדיסקורד, בלי מקור אמת כפול."""
     tasks = W.scheduler_store.load_tasks()
-    for task in tasks:
-        task["script_name"] = W.get_script_metadata(task["script_path"])["name"]
+    with request_language(lang):
+        for task in tasks:
+            task["script_name"] = W.get_script_metadata(task["script_path"])["name"]
     return tasks
 
 

@@ -197,7 +197,10 @@ function renderScripts() {
     head.className = "category category-toggle";
     head.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
     head.dataset.category = key;
-    head.append((isCollapsed ? "\u25B8 " : "\u25BE ") + group.label, " (" + group.scripts.length + ")");
+    const count = document.createElement("span");   // כיוון קבוע: הסוגריים נשארו הפוכים כשהדף עבר לשפה משמאל לימין
+    count.dir = "ltr";
+    count.textContent = `(${group.scripts.length})`;
+    head.append((isCollapsed ? "\u25B8 " : "\u25BE ") + group.label, count);
     head.onclick = () => toggleCategory(key);
     container.appendChild(head);
     if (isCollapsed) continue;
@@ -1148,7 +1151,7 @@ async function openDiagnostics() {
   loadPlainCredentialsNotice();
   document.getElementById("problemReportBox").hidden = true;
   try {
-    const res = await fetch("/api/diagnostics");
+    const res = await fetch(uiLangUrl("/api/diagnostics"));
     const rows = await res.json();
     list.innerHTML = "";
     for (const row of rows) {

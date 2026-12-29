@@ -8,7 +8,7 @@
 
 import os
 
-from utils.shared.state import state
+from utils.shared.i18n import active_language
 from utils.shared.ui_catalog import from_english
 
 _CACHE: dict[tuple[str, float | None], dict[str, str]] = {}
@@ -21,7 +21,7 @@ def _prettify_filename(filename):
 
 def get_script_metadata(path):
     """קורא את שורות ה-Name/Description (עברית+אנגלית) מראש קובץ הסקריפט, ומחזיר
-    את הגרסה המתאימה לפי state.language. תוצאה נשמרת ב-cache לפי (path, mtime)
+    את הגרסה המתאימה לפי active_language. תוצאה נשמרת ב-cache לפי (path, mtime)
     כדי לא לפתוח מחדש כל קובץ בכל רענון של רשימת הסקריפטים."""
     try:
         mtime = os.path.getmtime(path)
@@ -80,9 +80,10 @@ def get_script_metadata(path):
         }
 
     entry = _CACHE[cache_key]
-    if state.language != "he":
-        result = {"name": from_english(entry["name_en"], state.language),
-                  "description": from_english(entry["desc_en"], state.language) or entry["desc_he"]}
+    language = active_language()
+    if language != "he":
+        result = {"name": from_english(entry["name_en"], language),
+                  "description": from_english(entry["desc_en"], language) or entry["desc_he"]}
     else:
         result = {"name": entry["name_he"], "description": entry["desc_he"]}
     result["concurrency"] = entry["concurrency"]

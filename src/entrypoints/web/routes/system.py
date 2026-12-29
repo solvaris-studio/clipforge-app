@@ -18,6 +18,7 @@ from utils.shared.credential_health import CREDENTIAL_NAMES
 from utils.shared.atomic_write import atomic_write_json
 from utils.shared.file_lock import file_lock
 from utils.shared.state import CONFIG_LOCK_FILE, DEFAULT_CUSTOM_ACCENT, THEMES, derive_theme_from_accent
+from utils.shared.i18n import request_language
 from utils.shared.ui_language import LANGUAGES, ensure_language
 
 from entrypoints import web_app as W
@@ -163,7 +164,12 @@ async def api_encoders_set(request: Request):
 
 
 @router.get("/api/scripts")
-def api_scripts():
+def api_scripts(lang: str = ""):
+    with request_language(lang):
+        return _scripts_list()
+
+
+def _scripts_list():
     favorite_names = W._get_favorite_script_names(W._load_raw_config())
     result = []
     for path in W._find_scripts():
@@ -206,11 +212,12 @@ def api_problem_report(request: Request):
 
 
 @router.get("/api/diagnostics")
-def api_diagnostics():
+def api_diagnostics(lang: str = ""):
     """זהה ל-gui_manager.pyw's open_diagnostics_dialog - אותו utils/shared/diagnostics.py
     בדיוק (FFmpeg/FFprobe/פרשן Python/DB/תחביר my_scripts/שטח פנוי/workspace/
     מנעול רינדור), רק כרשימת JSON במקום דיאלוג Tkinter."""
-    return [{"name": name, "ok": ok, "detail": detail} for name, ok, detail in W.run_diagnostics()]
+    with request_language(lang):
+        return [{"name": name, "ok": ok, "detail": detail} for name, ok, detail in W.run_diagnostics()]
 
 
 @router.post("/api/credentials/check_validity")

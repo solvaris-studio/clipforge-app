@@ -275,9 +275,10 @@
     .ve-stage-tool { font-size: var(--fs-xs); padding: 2px 6px; border-radius: var(--r-sm); }
     label.ve-stage-tool { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--color-border); background: var(--color-surface-2); cursor: pointer; }
     label.ve-stage-tool:has(input:checked) { border-color: var(--color-accent-line); background: var(--color-accent-soft); }
-    select.ve-stage-tool { padding-block: 1px; max-width: 170px; }
+    select.ve-stage-tool { padding-block: 1px; padding-inline-end: 26px; max-width: 170px; }
 
     /* תור: חיפוש + סינון מתקפל; פעולות קבוצתיות בפס צף רק כשמסמנים שורות */
+    #veQueueSearch { flex: 1 1 100%; }   /* שורה משלו: ליד הכפתורים נשארו לו 100 פיקסלים */
     #veQueueSearch { min-width: 0; padding-block: 3px; font-size: var(--fs-xs); }
     .ve-queue-bulkbar {
       position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;

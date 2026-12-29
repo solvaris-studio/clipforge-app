@@ -79,7 +79,8 @@
     .nav-rail .tab-btn:hover:not(:disabled) { background: var(--color-surface-3); color: var(--color-text); border-color: transparent; }
     .nav-rail :is(.tab-btn.active, .tab-btn.rail-active) { background: var(--color-accent-soft); color: var(--color-text); border-color: transparent; font-weight: var(--fw-semibold); }
     .nav-rail :is(.tab-btn.active, .tab-btn.rail-active) .ei { color: var(--color-accent); }
-    .rail-count { margin-inline-start: auto; background: var(--color-accent); color: var(--color-on-accent); }
+    /* על האייקון ולא אחרי השם: שם ארוך (גרמנית, "Gallery & approvals") דחף את המספר מחוץ לסרגל */
+    .rail-count { position: absolute; top: 3px; inset-inline-start: 18px; padding: 0 5px; line-height: 15px; border-color: transparent; background: var(--color-accent); color: var(--color-on-accent); }
     .rail-spacer { flex: 1; min-height: var(--sp-2); }
     .sub-tabs { display: flex; gap: var(--sp-1); margin-bottom: var(--sp-4); border-bottom: 1px solid var(--color-border); }
     .sub-tabs .tab-btn { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--color-text-2); }
@@ -92,7 +93,7 @@
       .nav-rail .brand { justify-content: center; padding-inline: 0; }
       .brand-name { display: none; }
       .nav-rail .tab-btn { flex-direction: column; justify-content: center; gap: 4px; padding: 6px 2px; font-size: var(--fs-2xs); line-height: 1.2; text-align: center; white-space: normal; word-break: break-word; }
-      .rail-count { position: absolute; top: 2px; inset-inline-end: 6px; }
+      .rail-count { top: 2px; inset-inline: auto 6px; }
     }
 
     /* --- לשונית הסקריפטים: סרגל | ראשי | פיד --- */
@@ -115,7 +116,7 @@
     .script-btn.selected { background: var(--color-accent-soft); color: var(--color-accent); font-weight: var(--fw-semibold); border-color: transparent; }
     .star-btn { flex: 0 0 auto; width: 28px; padding: 0; background: transparent; border-color: transparent; color: var(--color-text-3); }
     .star-btn:hover:not(:disabled) { background: var(--color-surface-3); border-color: transparent; color: var(--hue-amber); }
-    .category-toggle { display: flex; width: 100%; text-align: start; background: transparent; border-color: transparent; padding: 2px 6px; cursor: pointer; }
+    .category-toggle { display: flex; justify-content: flex-start; gap: 6px; width: 100%; text-align: start; background: transparent; border-color: transparent; padding: 2px 6px; cursor: pointer; }
 .category-toggle:hover:not(:disabled) { background: var(--color-surface-3); color: var(--color-text-2); }
 .archive-btn { opacity: .55; }
 .script-row:hover .archive-btn, .archive-btn:focus-visible { opacity: 1; }
@@ -139,7 +140,7 @@
       display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center;
     }
     .options-card label { font-size: var(--fs-sm); color: var(--color-text); display: flex; align-items: center; gap: 6px; }
-    .options-card select, .options-card input[type=text], .options-card input[type=number] { padding: 4px 8px; }
+    .options-card :is(select, input[type=text], input[type=number]) { padding-block: 4px; }   /* בלי padding לרוחב: הוא ביטל את המקום של חץ התפריט */
     .row { display: flex; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-3); }
     .row input[type=text] { flex: 1; }
     .run-row .btn-run { padding-inline: 18px; }

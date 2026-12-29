@@ -122,7 +122,7 @@ let _uiDict = null;
 let _uiI18nObserver = null;
 const _uiTranslatedText = new Map();   // צומת טקסט -> {orig, out}
 const _uiTranslatedAttrs = new Map();  // אלמנט -> {attr: {orig, out}}
-const _UI_I18N_ATTRS = ["title", "placeholder", "aria-label"];
+const _UI_I18N_ATTRS = ["title", "placeholder", "aria-label", "alt"];
 const _UI_I18N_SKIP = "script, style, textarea, pre, code, .console, [data-no-i18n]";
 const _UI_HEBREW = /[\u0590-\u05FF]/;
 const _UI_LEAD = /^[\s\u00B7\p{Extended_Pictographic}\u2190-\u21FF\u2300-\u23FF\u25A0-\u25FF\u2600-\u27BF\u27F0-\u27FF\u2B00-\u2BFF\uFE0F\u200D]*/u;
@@ -343,7 +343,12 @@ async function _uiApplyLanguage(lang) {
   }
   _uiSyncTranslationNote(info);
   _uiSyncPrefsMenu();
+  uiBus.emit("ui:language", lang);
 }
+
+// השרת כותב שמות של סקריפטים ובדיקות בשפה שמבקשים ממנו; בלי זה הם הגיעו בשפת ההתקנה
+function uiLangUrl(url) { return `${url}${url.includes("?") ? "&" : "?"}lang=${encodeURIComponent(_uiPrefGet("uiLang", "") || _uiLang)}`; }
+uiBus.on("ui:language", () => { if (state.scripts.length) loadScripts(); });
 
 // --- Ctrl+K: ערכות נושא, הדגשה ושפה ---
 uiPaletteProviders.push(() => {

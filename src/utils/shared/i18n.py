@@ -14,11 +14,30 @@
 # ב-utils/shared/state.py (אין רענון חי של widgets קיימים בלי לבנות מחדש את כל העץ).
 
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 
 from utils.shared.state import state
 from utils.shared.ui_catalog import from_english
-from utils.shared.ui_language import RTL_LANGUAGES
+from utils.shared.ui_language import LANGUAGES, RTL_LANGUAGES
+
+_requested: ContextVar[str] = ContextVar("requested_language", default="")
+
+
+def active_language():
+    """השפה של הבקשה הנוכחית (request_language), ואחרת שפת ההתקנה."""
+    return _requested.get() or state.language
+
+
+@contextmanager
+def request_language(code):
+    """לשרת: בדף אפשר לבחור שפה אחרת משפת ההתקנה. קוד לא מוכר או ריק - שפת ההתקנה."""
+    token = _requested.set(code if code in LANGUAGES else "")
+    try:
+        yield
+    finally:
+        _requested.reset(token)
 
 # כיוון הטקסט ב-Tk: אין לו כיוון פסקה, ולכן משפט מעורב ("פרסום Shorts עכשיו") או סימן פיסוק בסוף מצוירים משמאל לימין.
 # סימן כיוון (RLE ... PDF) סביב הטקסט מסדר את זה, בתנאי שהגופן מכיל את האותיות: בגופן בלי עברית (Roboto, ברירת המחדל של
@@ -35,7 +54,7 @@ def use_direction_marks(on=True):
 
 
 def mark_direction(text):
-    if not _marks_on or not text or state.language not in RTL_LANGUAGES or not _RTL_LETTER.search(text):
+    if not _marks_on or not text or active_language() not in RTL_LANGUAGES or not _RTL_LETTER.search(text):
         return text
     return "\n".join(f"\u202b{line}\u202c" if line else line for line in text.split("\n"))
 
@@ -567,7 +586,7 @@ def field_help_english():
 
 def _translate(text):
     english = TRANSLATIONS.get(text) or field_help_english().get(text)
-    return from_english(english, state.language) if english else text
+    return from_english(english, active_language()) if english else text
 
 
 def t(text, /, **kwargs):
@@ -577,7 +596,7 @@ def t(text, /, **kwargs):
     # שעברה דרך update_led_indicator() ב-gui_manager.pyw. positional-only מבטל
     # את ההתנגשות: "..." תמיד נקשר למיקום, וה-kwarg "text=" זורם ל-kwargs בלבד.
 
-    if state.language != "he":
+    if active_language() != "he":
         text = _translate(text)
 
     if kwargs:

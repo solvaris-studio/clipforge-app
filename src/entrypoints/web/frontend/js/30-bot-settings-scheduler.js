@@ -285,7 +285,7 @@ async function saveWakeTimer() {
 
 async function refreshSchedulerTaskList() {
   loadWakeTimer();
-  const res = await fetch("/api/scheduler/tasks");
+  const res = await fetch(uiLangUrl("/api/scheduler/tasks"));
   const tasks = await res.json();
   const container = document.getElementById("schedulerList");
   container.innerHTML = "";

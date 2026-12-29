@@ -91,3 +91,6 @@ desktop.ini
 /assets/PShorts Watermark.png
 /assets/RLShorts Watermark.png
 /assets/watermark-820x180.png
+
+# Superseded builds and retired parts kept on the owner's machine
+/archive/

@@ -1,7 +1,7 @@
 let state = { scripts: [], selectedId: null, folder: "", running: false, browsePath: "", videoEditorPresets: {}, videoEditorProfiles: {} };
 
 async function loadScripts() {
-  const [scriptsRes, recentRes] = await Promise.all([fetch("/api/scripts"), fetch("/api/scripts/recent")]);
+  const [scriptsRes, recentRes] = await Promise.all([fetch(uiLangUrl("/api/scripts")), fetch("/api/scripts/recent")]);
   state.scripts = await scriptsRes.json();
   const recentData = await recentRes.json();
   state.recentScriptNames = recentData.names || [];
