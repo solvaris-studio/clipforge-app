@@ -5,6 +5,7 @@ import subprocess
 
 import pytest
 
+from tests.media_support import needs_ffmpeg
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
@@ -35,6 +36,7 @@ def test_following_the_action_is_one_choice_in_the_fill_list(editor_page):
     assert page.evaluate("() => document.getElementById('veCropPathRow').hidden")
 
 
+@needs_ffmpeg
 def test_a_path_is_fixed_by_dragging_and_kept_for_one_clip(editor_page, tmp_path, monkeypatch):
     from utils.media import follow_crop
     monkeypatch.setattr(follow_crop, "track", lambda *a, **k: [(0.0, 0.3), (2.0, 0.3), (3.0, 0.7), (6.0, 0.7)])
@@ -68,6 +70,7 @@ def test_a_path_is_fixed_by_dragging_and_kept_for_one_clip(editor_page, tmp_path
     assert "a.webm" not in page.evaluate("() => _collectRunOptions()").get("clip_edits", {})
 
 
+@needs_ffmpeg
 def test_splitting_lets_one_part_move_alone(editor_page, tmp_path, monkeypatch):
     from utils.media import follow_crop
     monkeypatch.setattr(follow_crop, "track", lambda *a, **k: [(0.0, 0.5), (6.0, 0.5)])

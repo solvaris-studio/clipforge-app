@@ -9,6 +9,7 @@ import time
 
 import pytest
 
+from tests.media_support import needs_ffmpeg
 from utils.shared import export_dir
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
 
@@ -97,6 +98,7 @@ def test_the_outputs_screen_lists_filters_opens_and_publishes(editor_page, edito
                      "/api/clips/youtube_export": {**form, "publish_at": ""}}
 
 
+@needs_ffmpeg
 def test_the_gallery_opens_the_form_on_its_clip_and_a_frame_becomes_the_thumbnail(editor_page, editor_server, tmp_path, monkeypatch):
     web_app = editor_server["web_app"]
     monkeypatch.setattr(web_app, "WORKSPACE_DIR", str(tmp_path / "workspace"))

@@ -7,9 +7,11 @@ import subprocess
 
 import pytest
 
+from tests.media_support import needs_ffmpeg
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
 
 
+@needs_ffmpeg
 @pytest.mark.parametrize("layout", ["mono", "stereo", "5.1"])
 def test_faster_whisper_decodes_the_audio_of_a_real_clip(tmp_path, layout):
     from faster_whisper.audio import decode_audio

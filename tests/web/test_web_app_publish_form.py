@@ -11,6 +11,7 @@ from PIL import Image
 
 import utils.media.ffprobe_cache as fc
 from tests.web_app_support import client, web_app
+from tests.media_support import needs_ffmpeg
 from utils.bot import discord_outbox, platforms, publish_form
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
 
@@ -135,6 +136,7 @@ def real_clip(clip):
     return clip
 
 
+@needs_ffmpeg
 def test_the_chosen_frame_is_the_thumbnail_everywhere(real_clip, uploads):
     data = client.post("/api/publish/package", json={"path": str(real_clip), "platform": "tiktok", "thumbnail_at": 1.5}).json()
     with Image.open(data["thumbnail"]) as image:
@@ -144,6 +146,7 @@ def test_the_chosen_frame_is_the_thumbnail_everywhere(real_clip, uploads):
     assert [(vid, size) for vid, size, _ in uploads["thumbnails"]] == [("vid-1", (1280, 720))]
 
 
+@needs_ffmpeg
 def test_a_refused_thumbnail_does_not_fail_the_upload(real_clip, uploads, monkeypatch):
     monkeypatch.setattr(web_app.youtube_uploader, "set_thumbnail", MagicMock(side_effect=RuntimeError("403")))
     client.post("/api/clips/youtube_export", json={"path": str(real_clip), "title": "ג", "thumbnail_at": 0})

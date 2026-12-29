@@ -154,6 +154,7 @@ def moments_api(monkeypatch):
     monkeypatch.setattr(pro, "_cached", lambda kind, path, compute: {"cuts": []} if kind == "scenes" else {"levels": levels[path], "average": -20.0})
     monkeypatch.setattr(moments, "probe_video", lambda path: {"duration": len(levels[path]) / 10})
     monkeypatch.setattr(moments, "find_video_files", lambda folder: sorted(levels))
+    monkeypatch.setattr(moments.marks, "read", lambda path: [])   # the real one asks ffprobe, and these files do not exist
 
 
 def test_browser_picked_moments_reach_the_run_and_belong_to_their_folder(editor_page, moments_api, tmp_path):

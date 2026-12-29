@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from entrypoints import web_app
+from tests.media_support import needs_ffmpeg
 from utils.media import follow_crop as fc
 from utils.media import shorts_layout
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
@@ -78,6 +79,7 @@ def _clip(path):
                     "-map", "[v]", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", path], check=True)
 
 
+@needs_ffmpeg
 def test_the_action_stays_inside_the_vertical_frame_through_a_real_render(tmp_path):
     clip = str(tmp_path / "clip.mp4")
     _clip(clip)

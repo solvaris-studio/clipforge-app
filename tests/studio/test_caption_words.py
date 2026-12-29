@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from entrypoints import web_app
+from tests.media_support import needs_ffmpeg
 from utils.media import captions
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
 
@@ -82,6 +83,7 @@ def _burn(tmp_path, monkeypatch, text, **kwargs):
     return (frames[..., 0] > 180) & (frames[..., 1] > 140) & (frames[..., 2] < 90)                  # הצבע הזהוב
 
 
+@needs_ffmpeg
 @pytest.mark.parametrize("style", ["classic", "box", "active", "words", "karaoke"])
 def test_the_highlight_is_really_drawn(tmp_path, monkeypatch, style):
     gold = _burn(tmp_path, monkeypatch, "wow *BOSS* down", style=style, export_formats="srt")
@@ -89,16 +91,19 @@ def test_the_highlight_is_really_drawn(tmp_path, monkeypatch, style):
     assert "*" not in (tmp_path / "v.srt").read_text(encoding="utf-8")
 
 
+@needs_ffmpeg
 def test_without_a_highlight_nothing_is_painted(tmp_path, monkeypatch):
     assert _burn(tmp_path, monkeypatch, "wow BOSS down", style="bold").sum() == 0
 
 
+@needs_ffmpeg
 def test_the_spoken_word_moves_along_the_line(tmp_path, monkeypatch):
     gold = _burn(tmp_path, monkeypatch, "first middle final", style="active")
     centers = [np.argwhere(gold[index])[:, 1].mean() for index in (2, 10, 18)]
     assert centers == sorted(centers) and centers[2] - centers[0] > 100
 
 
+@needs_ffmpeg
 @pytest.mark.parametrize("style", ["classic", "active"])
 def test_a_colour_does_not_reverse_a_hebrew_line(tmp_path, monkeypatch, style):
     gold = _burn(tmp_path, monkeypatch, "*שלום* לכל הצופים" if style == "classic" else "שלום לכל הצופים", style=style)

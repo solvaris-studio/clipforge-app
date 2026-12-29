@@ -70,8 +70,8 @@ def test_share_mode_map_chart_and_captions_download(editor_page, screen):
     assert labels and not any("מפה" in text for text in labels)      # לפרק אין קובץ מפה
     with page.expect_download() as info:
         page.click("#dvzCaptionsBtn")
+    page.wait_for_selector("#toastHost .toast[data-tone=ok] >> text=כתוביות")   # מיד: ההודעה נעלמת אחרי כמה שניות
     download = info.value
     assert download.suggested_filename == "alarms.srt"
     text = open(download.path(), encoding="utf-8").read()
     assert text.startswith("1\n") and "-->" in text
-    page.wait_for_selector("#toastHost .toast[data-tone=ok] >> text=כתוביות")

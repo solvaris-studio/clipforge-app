@@ -4,6 +4,7 @@
 import pytest
 
 from tests.web.test_web_app_crop_path_browser import _open
+from tests.media_support import needs_ffmpeg
 from utils.media import privacy_blur
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
@@ -29,6 +30,7 @@ def _regions(page):
     return page.evaluate("() => _veParseRangesText(_collectRunOptions().blur_regions)")
 
 
+@needs_ffmpeg
 def test_an_area_is_drawn_timed_and_saved(studio):
     page = studio
     page.evaluate("() => openVePrivacy()")
@@ -43,6 +45,7 @@ def test_an_area_is_drawn_timed_and_saved(studio):
     assert not page.evaluate("() => document.querySelector('[data-card=\"privacy\"]').hidden")
 
 
+@needs_ffmpeg
 def test_one_clip_can_have_no_areas(studio):
     page = studio
     page.evaluate("() => _veSetFieldValue(_veEl('veBlurRegions'), JSON.stringify([{x: 0, y: 0, w: 0.5, h: 0.5}]))")
@@ -54,6 +57,7 @@ def test_one_clip_can_have_no_areas(studio):
     assert options["clip_edits"]["a.webm"]["blur_regions"] == [] and "0.5" in options["blur_regions"]
 
 
+@needs_ffmpeg
 def test_a_run_with_unchecked_faces_asks_first(studio):
     page = studio
     page.evaluate("() => { const el = document.getElementById('veBlurFaces'); el.checked = true; el.dispatchEvent(new Event('change', {bubbles: true})); }")

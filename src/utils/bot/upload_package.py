@@ -49,7 +49,7 @@ def shorten(text: str, limit: int, ellipsis: str = "…") -> str:
 
 
 # תו שממשיך את האימוג'י שלפניו: מחבר, בורר צורה, גוון עור, או חצי שני של דגל
-_JOINS_BACK = re.compile("[\u200d\ufe0e\ufe0f\u20e3\U0001f3fb-\U0001f3ff\U0001f1e6-\U0001f1ff]")
+_JOINS_BACK = re.compile("[\u200d\ufe0e\ufe0f\u20e3]|[\U0001f3fb-\U0001f3ff]|[\U0001f1e6-\U0001f1ff]")
 
 
 def hashtags(tags: List[str]) -> str:

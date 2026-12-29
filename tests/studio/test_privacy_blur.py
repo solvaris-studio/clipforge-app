@@ -12,6 +12,7 @@ import pytest
 
 from entrypoints import web_app
 from tests import PROJECT_ROOT
+from tests.media_support import needs_ffmpeg
 from utils.media import privacy_blur as pb
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
 from utils.video.editor_model import compile_clip_edit
@@ -77,6 +78,7 @@ def _detail(area):
     return float(np.abs(np.diff(area.astype(int), axis=1)).mean())
 
 
+@needs_ffmpeg
 @pytest.mark.parametrize("style", pb.STYLES)
 def test_a_region_is_hidden_only_where_and_when_it_was_marked(tmp_path, style):
     clip = tmp_path / "clip.mp4"
@@ -91,6 +93,7 @@ def test_a_region_is_hidden_only_where_and_when_it_was_marked(tmp_path, style):
         assert _detail(frames[index][92:, 162:]) < 5 and _detail(frames[index][:88]) > 200 and _detail(frames[index][:, :158]) > 200
 
 
+@needs_ffmpeg
 def test_a_phone_clip_is_covered_after_its_rotation(tmp_path):
     flat, clip = tmp_path / "flat.mp4", tmp_path / "phone.mp4"
     _noise_clip(flat)
@@ -127,6 +130,7 @@ def _outputs(tmp_path):
     return [os.path.join(root, name) for root, _dirs, names in os.walk(tmp_path / "ws") for name in names if name.endswith(".mp4")]
 
 
+@needs_ffmpeg
 def test_a_real_render_is_covered_and_an_older_uncovered_output_is_replaced(tmp_path):
     (tmp_path / "in").mkdir()
     _noise_clip(tmp_path / "in" / "clip.mp4")
@@ -139,6 +143,7 @@ def test_a_real_render_is_covered_and_an_older_uncovered_output_is_replaced(tmp_
     assert "[SKIP]" in _run(tmp_path, "--preserve-resolution", "--crf", "10", "--blur-regions", json.dumps([CORNER])).stdout
 
 
+@needs_ffmpeg
 def test_when_faces_cannot_be_checked_nothing_is_exported(tmp_path, monkeypatch):
     clip = tmp_path / "clip.mp4"
     _noise_clip(clip)
@@ -150,6 +155,7 @@ def test_when_faces_cannot_be_checked_nothing_is_exported(tmp_path, monkeypatch)
         pb.prepare(str(tmp_path / "gone.mp4"), 0.0, 4.0, 320, 180, get_ffmpeg_exe(), str(tmp_path), faces=False, regions=[CORNER])
 
 
+@needs_ffmpeg
 def test_broken_regions_stop_the_run_and_joining_clips_refuses_the_blur(tmp_path):
     (tmp_path / "in").mkdir()
     _noise_clip(tmp_path / "in" / "clip.mp4")
@@ -171,6 +177,7 @@ def test_the_studio_sends_the_blur():
     assert not any(str(a).startswith("--blur-") for a in web_app._build_extra_args("video_editor.py", {"blur_faces": False, "blur_regions": "[]", "blur_style": "solid"}))
 
 
+@needs_ffmpeg
 @pytest.mark.parametrize("mask_seconds", [2.0, 9.0])
 def test_the_cover_never_changes_the_length_and_never_ends_early(tmp_path, mask_seconds):
     clip = tmp_path / "clip.mp4"
@@ -180,6 +187,7 @@ def test_the_cover_never_changes_the_length_and_never_ends_early(tmp_path, mask_
     assert len(frames) == 120 and _detail(frames[-1][92:, 162:]) < 5
 
 
+@needs_ffmpeg
 def test_a_moving_face_is_really_found_and_hidden(tmp_path):
     import cv2
     still = np.full((720, 1280, 3), (120, 110, 90), np.uint8)                     # פנים מצוירות שהמודל האמיתי מזהה

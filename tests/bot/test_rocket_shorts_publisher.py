@@ -4,6 +4,7 @@
 # שמפנה ל-tmp_path). בלי ffmpeg אמיתי: ב---dry-run לא מרנדרים, ובלי --dry-run הסקריפט עוצר לפני הרינדור.
 import json
 from tests import PROJECT_ROOT
+from tests.media_support import needs_ffmpeg
 import os
 import subprocess
 import sys
@@ -223,6 +224,7 @@ def test_webm_clips_of_a_ps5_are_published_too(tmp_path):
     assert proc.returncode == 0 and "clip1.webm" in proc.stdout, proc.stdout + proc.stderr
 
 
+@needs_ffmpeg
 def test_smart_crop_follows_the_action_in_the_vertical_version_only(tmp_path):
     data_dir, _output_dir = _setup(tmp_path)
     settings = json.loads((data_dir / "rocket_settings.json").read_text(encoding="utf-8"))

@@ -50,6 +50,7 @@ def test_the_whole_report(tmp_path, monkeypatch):
     real = data_paths.path
     monkeypatch.setattr(pr.data_paths, "path", lambda name, *a: str(logs) if name == data_paths.LOGS else real(name, *a))
     monkeypatch.setattr("utils.shared.diagnostics.run_diagnostics", lambda: [("FFmpeg", True, "C:\\tools\\ffmpeg.exe"), ("DB", False, "locked")])
+    monkeypatch.setattr(pr, "_first_line", lambda cmd: "ffmpeg version 9.1" if "-version" in cmd else "not found")   # CI has no ffmpeg
     report = pr.build()
     assert "TOPSECRETTOKEN" not in report and "me too" not in report
     assert "[PROBLEM] DB: locked" in report and "FFmpeg: ffmpeg version" in report
