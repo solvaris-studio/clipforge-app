@@ -63,7 +63,7 @@ def test_the_outputs_screen_lists_filters_opens_and_publishes(editor_page, edito
       window.__posts = [];
       const realFetch = window.fetch;
       window.fetch = (url, options) => {
-        if (/^\/api\/(clips\/youtube_export|publish\/(package|discord|suggest))/.test(String(url))) {
+        if (/^\\/api\\/(clips\\/youtube_export|publish\\/(package|discord|suggest))/.test(String(url))) {
           window.__posts.push([String(url), JSON.parse(options.body)]);
           const body = {ok: true, configured: false, fallback_url: 'about:blank', upload_url: 'about:blank', caption: '', folder: 'x', channel_set: false,
                         title: 'מוצע', description: 'תיאור', tags: ['RL', 'goal'], source: 'ai'};
