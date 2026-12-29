@@ -155,9 +155,16 @@ scoop install clipforge
 ## פתרון בעיות
 
 <details>
-<summary><b>"Windows protected your PC" כשפותחים את <code>ClipForge.vbs</code>.</b></summary>
+<summary><b>"Windows protected your PC" כשפותחים את <code>ClipForge.exe</code> או את <code>ClipForge.vbs</code>.</b></summary>
 
 ‏ClipForge לא חתום בתעודת חתימת קוד, ולכן Windows SmartScreen מזהיר עליו כמו על כל קובץ לא חתום מהאינטרנט. לוחצים על **More info** (מידע נוסף), ואז על **Run anyway** (הפעל בכל זאת). כדי שהאזהרה לא תופיע על הקבצים שחולצו, לוחצים לחיצה ימנית על קובץ ה-zip *לפני* החילוץ, בוחרים **Properties** (מאפיינים), מסמנים **Unblock** (בטל חסימה) ולוחצים **OK**. כדי לוודא שה-zip הוא זה שפורסם, משווים את ה-SHA-256 שלו להערות הגרסה או לקובץ `SHA256SUMS.txt` שבעמוד ה-Release. ב-PowerShell: `Get-FileHash .\ClipForge-<version>-win64.zip`.
+
+</details>
+
+<details>
+<summary><b>פתחתי את <code>ClipForge.exe</code> ולא קרה כלום.</b></summary>
+
+עד גרסה 2.5.0 (כולל), ההפעלה הראשונה יכולה לקחת עד דקה בלי להציג כלום, בזמן ש-Windows סורק את הקבצים החדשים. מחכים שהדפדפן ייפתח, ולא מפעילים שוב.
 
 </details>
 

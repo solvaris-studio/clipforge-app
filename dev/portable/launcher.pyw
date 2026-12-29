@@ -10,6 +10,7 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 import webbrowser
@@ -17,8 +18,10 @@ import webbrowser
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = 8878   # entrypoints/web/server_startup.DEFAULT_PORT
 WAIT_SECONDS = 120
+START_MUTEX = "Local\\ClipForge-start"
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
+MB_ICONERROR, MB_ICONINFORMATION, MB_RIGHT_TO_LEFT, WM_CLOSE = 0x10, 0x40, 0x180000, 0x0010
 
 
 
@@ -93,8 +96,62 @@ def wait_for_server(token_path, before, timeout=WAIT_SECONDS, port=PORT):
     return False
 
 
-def _message(text):
-    ctypes.windll.user32.MessageBoxW(None, text, "ClipForge", 0x10)
+def _message(text, icon=MB_ICONERROR):
+    hebrew = any("\u0590" <= c <= "\u05ff" for c in text)
+    ctypes.windll.user32.MessageBoxW(None, text, "ClipForge", icon | (MB_RIGHT_TO_LEFT if hebrew else 0))
+
+
+def starting_text(language):
+    if language == "he":
+        return "ClipForge נפתח...\nבפעם הראשונה זה יכול לקחת עד דקה."
+    return "ClipForge is starting...\nThe first time can take up to a minute."
+
+
+def _close_windows_of(thread_id):
+    user32 = ctypes.WinDLL("user32")
+    found = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)
+    user32.PostMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
+    close = found(lambda hwnd, _: user32.PostMessageW(hwnd, WM_CLOSE, None, None) or 1)
+    user32.EnumThreadWindows(thread_id, close, None)
+
+
+def while_showing(text, work, show=None):
+    """30.12.2026: מריץ את work ומציג הודעה קטנה עד שהוא מסתיים. בלעדיה לחיצה על ClipForge.exe נראתה כאילו לא קרה כלום,
+    והמשתמש הפעיל שוב. סגירת ההודעה לא עוצרת את ההפעלה."""
+    result = []
+    worker = threading.Thread(target=lambda: result.append(work()), daemon=True)   # thread משלו: המנעול של ההפעלה משתחרר כשהוא נגמר
+    box = threading.Thread(target=show or _message, args=(text, MB_ICONINFORMATION), daemon=True)
+    worker.start()
+    box.start()
+    worker.join()
+    while box.is_alive():   # ההודעה אולי עוד לא הופיעה כש-work הסתיים
+        _close_windows_of(box.native_id)
+        box.join(0.1)
+    return result[0] if result else False
+
+
+def wait_for_my_turn(name=START_MUTEX, timeout=WAIT_SECONDS):
+    """לחיצה שנייה בזמן שהראשונה עוד מעלה את השרת מחכה לה, ולא מעלה שרת שני על אותם נתונים. המנעול משתחרר כשה-thread
+    שלקח אותו מסתיים."""
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
+    kernel32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    handle = kernel32.CreateMutexW(None, False, name)
+    if handle:
+        kernel32.WaitForSingleObject(handle, int(timeout * 1000))
+
+
+def start_server(token_path, log_path):
+    """True כשהאפליקציה עונה."""
+    wait_for_my_turn()
+    if port_open():   # הלחיצה הקודמת סיימה להעלות אותה
+        return True
+    before = _mtime(token_path)
+    with open(log_path, "a", encoding="utf-8") as log:
+        subprocess.Popen([os.path.join(ROOT, "python", "python.exe"), os.path.join(ROOT, "src", "entrypoints", "web_app.py")],
+                         cwd=ROOT, env=isolated_env(), stdout=log, stderr=subprocess.STDOUT,
+                         creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP)
+    return wait_for_server(token_path, before)
 
 
 def start_failed_text(language, log_path):
@@ -150,13 +207,8 @@ def main():
         log_dir = data_paths.path(data_paths.LOGS)
         os.makedirs(log_dir, exist_ok=True)
         log_path = os.path.join(log_dir, "portable_launcher.log")
-        before = _mtime(token_path)
-        with open(log_path, "a", encoding="utf-8") as log:
-            subprocess.Popen([os.path.join(ROOT, "python", "python.exe"), os.path.join(ROOT, "src", "entrypoints", "web_app.py")],
-                             cwd=ROOT, env=isolated_env(), stdout=log, stderr=subprocess.STDOUT,
-                             creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP)
-        if not wait_for_server(token_path, before):
-            from utils.shared import ui_language
+        from utils.shared import ui_language
+        if not while_showing(starting_text(ui_language.current()), lambda: start_server(token_path, log_path)):
             _message(start_failed_text(ui_language.current(), log_path))
             return 1
     try:

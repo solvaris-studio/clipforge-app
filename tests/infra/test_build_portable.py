@@ -2,10 +2,15 @@
 #
 # dev/build_portable.py ו-dev/portable/launcher.pyw: מה נכנס לחבילה הניידת ומה לא, הבדיקה ש-ffmpeg כולל את מה שהקוד צריך,
 # והסביבה המבודדת של ה-launcher. בלי לבנות zip אמיתי (מאות MB) - על תיקיות מזויפות ב-tmp_path.
+import ctypes
+import ctypes.wintypes
 import importlib.machinery
 import importlib.util
 import os
+import py_compile
 import socket
+import subprocess
+import sys
 import threading
 import time
 
@@ -240,6 +245,58 @@ def test_the_kept_discovery_docs_are_the_clients_the_code_builds():
                     text = open(os.path.join(current, name), encoding="utf-8").read()
                     builds |= set(re.findall(r'\bbuild\("(\w+)", "(v\d+)"', text))
     assert {f"{service}.{version}.json" for service, version in builds} == set(bp.GOOGLE_DISCOVERY_KEEP)
+
+
+def test_compiled_files_stay_valid_when_the_zip_is_extracted_in_another_time_zone(tmp_path, monkeypatch):
+    """30.12.2026: ב-2.5.0 כל קובצי ה-pyc נפסלו אצל מי שלא ב-UTC, והכול הודר מחדש בהפעלה הראשונה."""
+    app, used, unused = tmp_path / "src" / "app.py", tmp_path / "python" / "Lib" / "used.py", tmp_path / "python" / "Lib" / "unused.py"
+    for path in (app, used, unused):
+        _touch(path, "x = 1\n")
+    py_compile.compile(str(used))   # כמו שבדיקת ההפעלה משאירה: תקף רק כל עוד השעה של הקובץ לא זזה
+    real = subprocess.run
+    monkeypatch.setattr(bp.subprocess, "run", lambda cmd, **kwargs: real([sys.executable, *cmd[1:]], **kwargs))
+    assert bp.compile_for_any_clock(str(tmp_path)) == 2
+    for path in (app, used):
+        flags = int.from_bytes(open(importlib.util.cache_from_source(str(path)), "rb").read()[4:8], "little")
+        assert flags == 0b11, path   # לפי תוכן, ונבדק מול הקוד: עדכון שחולץ מעל גרסה ישנה לא מריץ קוד ישן
+    assert not os.path.exists(importlib.util.cache_from_source(str(unused)))
+
+
+def test_a_second_click_waits_for_the_first_instead_of_starting_another_server(tmp_path, monkeypatch):
+    monkeypatch.setattr(launcher, "START_MUTEX", f"Local\\ClipForge-test-{os.getpid()}")
+    monkeypatch.setattr(launcher.wait_for_my_turn, "__defaults__", (launcher.START_MUTEX, 20))
+    started, up = [], threading.Event()
+    monkeypatch.setattr(launcher.subprocess, "Popen", lambda *a, **k: started.append(a))
+    monkeypatch.setattr(launcher, "port_open", up.is_set)
+
+    def slow_start(token_path, before):
+        time.sleep(0.5)
+        up.set()
+        return True
+    monkeypatch.setattr(launcher, "wait_for_server", slow_start)
+    results = []
+    clicks = [threading.Thread(target=lambda: results.append(launcher.start_server("token", str(tmp_path / "log.txt")))) for _ in range(2)]
+    for click in clicks:
+        click.start()
+    for click in clicks:
+        click.join()
+    assert (results, len(started)) == ([True, True], 1)
+
+
+def test_a_message_shows_that_the_app_is_starting_until_it_is_up():
+    seen = []
+
+    def show(text, _icon):   # חלון הודעה אמיתי, מחוץ למסך של מי שמריץ את הטסטים: message-only window עם אותה הודעת סגירה
+        user32 = ctypes.WinDLL("user32")
+        user32.CreateWindowExW.restype = ctypes.c_void_p
+        hwnd = user32.CreateWindowExW(0, "Static", text, 0, 0, 0, 0, 0, None, None, None, None)
+        seen.append((text, bool(hwnd)))
+        message = ctypes.wintypes.MSG()
+        while user32.GetMessageW(ctypes.byref(message), None, 0, 0) > 0 and message.message != launcher.WM_CLOSE:
+            pass
+
+    assert launcher.while_showing(launcher.starting_text("en"), lambda: time.sleep(0.2) or True, show) is True
+    assert seen == [("ClipForge is starting...\nThe first time can take up to a minute.", True)]
 
 
 def test_the_launcher_error_follows_the_install_language():
