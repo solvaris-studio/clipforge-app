@@ -25,6 +25,7 @@ from utils.video.video_editor import compute_watermark_geometry, resolve_output_
 from utils.video.video_editor_field_help import field_help_as_json_dict
 
 from utils.video.editor_errors import annotate_manifest
+from utils.media.waveform import WaveformError, read_waveform
 from utils.video import media_pool
 from entrypoints import web_app as W
 
@@ -886,28 +887,30 @@ async def api_video_editor_schedule(request: Request):
     return {"ok": True, "id": task["id"]}
 
 
+_WAVEFORMS_KEPT = 40   # כל אחד 700 מספרים
+_waveforms: dict = {}
+
+
 @router.get("/api/waveform")
 def api_waveform(path: str = ""):
-    """זהה ל-ui/rocket_settings_tab.py's show_waveform_dialog - אותו אלגוריתם
-    בדיוק (pydub, ~700 שיאי עוצמה) כדי לכוון את סף הרעש של story_cutter.py
-    לפני ריצה. def רגיל (לא async) - Starlette מריץ handlers כאלה ב-thread
-    pool אוטומטית, כך שפענוח שמע של קובץ גדול לא חוסם את שאר הבקשות/ה-WS
-    בזמן שהוא רץ, בדיוק כמו שה-thread נפרד בגרסה השולחנית מונע קיפאון ה-UI."""
+    """שיאי העוצמה של פס הקול לציור (utils/media/waveform.py). הדפדפן ממיר לפיהם dB (סף שקט) לגובה בגרף ביחס ל-full_scale.
+    def רגיל: רץ ב-thread pool ולא חוסם בקשות אחרות. מי שחזר לאותו קובץ, או בחר אותו פעמיים, מקבל את התוצאה השמורה."""
     if not path or not os.path.isfile(path):
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)
     if W._is_under_data_dir(path):
         return JSONResponse({"error": "גישה לנתיב הזה נדחתה."}, status_code=403)
     try:
-        from pydub import AudioSegment
-        audio = AudioSegment.from_file(path).set_channels(1)
-        samples = audio.get_array_of_samples()
-        chunk_size = max(1, len(samples) // 700)
-        peaks = [max(abs(s) for s in samples[i:i + chunk_size]) for i in range(0, len(samples) - chunk_size, chunk_size)]
-        max_peak = max(peaks) if peaks else 1
-        # full_scale/duration (item 43: סף שקט על ה-waveform) - כדי שהדפדפן ימיר
-        # dB (silencedetect noise=-30dB) לגובה על הגרף ביחס לעוצמה-מלאה, לא ביחס לשיא.
-        return {"peaks": peaks, "max_peak": max_peak, "full_scale": audio.max_possible_amplitude, "duration": audio.duration_seconds}
-    except Exception as e:
+        stat = os.stat(path)
+        key = (os.path.normcase(os.path.realpath(path)), stat.st_mtime_ns, stat.st_size)
+        with media_pool.single_flight(f"waveform:{key[0]}"):
+            if key not in _waveforms:
+                with media_pool.slot("analysis"):
+                    result = read_waveform(path)
+                while len(_waveforms) >= _WAVEFORMS_KEPT:
+                    _waveforms.pop(next(iter(_waveforms)), None)
+                _waveforms[key] = result
+            return _waveforms.get(key) or read_waveform(path)
+    except (WaveformError, OSError) as e:
         return JSONResponse({"error": f"שגיאה בטעינת השמע: {e}"}, status_code=500)
 
 

@@ -21,6 +21,7 @@ import pandas as pd
 from dataviz.web import episodes as de
 from dataviz.web.data_diff import episode_changes
 from dataviz.web import preview as dp
+from utils.media.waveform import WaveformError, read_waveform
 
 PREVIEW_ROWS = 20
 MAX_POINTS = 400
@@ -563,7 +564,7 @@ def music_info(folder: str, overrides: Mapping[str, Any]) -> Dict[str, Any]:
 
 
 def waveform(folder: str, filename: str) -> Dict[str, Any]:
-    """שיאי עוצמה (0-1) של קובץ מוזיקה מתיקיית הפרק. WAV נקרא ישירות (בלי ffmpeg); שאר הסוגים דרך pydub."""
+    """שיאי עוצמה (0-1) של קובץ מוזיקה מתיקיית הפרק. WAV נקרא ישירות (בלי ffmpeg); שאר הסוגים דרך ffmpeg."""
     if filename not in music_files(folder):
         raise de.EpisodeError("קובץ המוזיקה לא נמצא בתיקיית הפרק.", status=404)
     path = os.path.join(folder, filename)
@@ -584,12 +585,11 @@ def waveform(folder: str, filename: str) -> Dict[str, Any]:
         duration = len(samples) / rate if rate else 0.0
     else:
         try:
-            from pydub import AudioSegment
-            audio = AudioSegment.from_file(path).set_channels(1)
-        except Exception as e:
+            audio = read_waveform(path)
+        except WaveformError as e:
             raise de.EpisodeError(f"לא הצלחתי לפענח את הקובץ: {str(e)[:150]}") from None
-        samples = np.abs(np.array(audio.get_array_of_samples(), dtype=float))
-        duration = len(audio) / 1000.0
+        samples = np.array(audio["peaks"], dtype=float)
+        duration = audio["duration"]
     if not len(samples):
         return {"peaks": [], "duration": 0.0}
     chunks = np.array_split(samples, min(WAVE_POINTS, len(samples)))

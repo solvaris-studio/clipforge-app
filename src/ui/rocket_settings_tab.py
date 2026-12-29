@@ -430,12 +430,9 @@ class RocketSettingsTabComponent(ctk.CTkFrame):
 
         def _load():
             try:
-                from pydub import AudioSegment
-                audio = AudioSegment.from_file(video_path).set_channels(1)
-                samples = audio.get_array_of_samples()
-                chunk_size = max(1, len(samples) // 700)
-                peaks = [max(abs(s) for s in samples[i:i + chunk_size]) for i in range(0, len(samples) - chunk_size, chunk_size)]
-                max_peak = max(peaks) if peaks else 1
+                from utils.media.waveform import read_waveform
+                wave_data = read_waveform(video_path)
+                peaks, max_peak = wave_data["peaks"], wave_data["max_peak"]
 
                 def _draw():
                     loading_spinner.stop()
