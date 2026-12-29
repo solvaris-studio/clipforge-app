@@ -230,3 +230,20 @@ def test_one_broken_task_does_not_block_the_tasks_after_it(tmp_path, monkeypatch
     assert worker.calls == ["my_scripts/tools/disk_scanner.py"]
     assert [t["script_path"] for t in triggered] == ["my_scripts/tools/disk_scanner.py"]
     assert scheduler_store.load_tasks()[0]["id"] == broken["id"]
+
+
+def test_a_task_saved_by_an_older_install_runs_the_script_of_this_one(tmp_path, monkeypatch):
+    # 29.12.2026: an update is a new folder, and the task kept running the script in the old one
+    new = tmp_path / "ClipForge-2.5.0-win64"
+    script = new / "my_scripts" / "video" / "video_editor.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("")
+    monkeypatch.setattr(scheduler_store, "PROJECT_ROOT", str(new))
+    monkeypatch.setattr(scheduler_store, "STORE_PATH", str(tmp_path / "tasks.json"))
+    old = "D:\\Apps\\ClipForge-2.0.1-win64\\my_scripts\\"
+    scheduler_store.save_tasks([{"id": "a", "script_path": old + "video\\video_editor.py"}, {"id": "b", "script_path": old + "video\\gone.py"},
+                                {"id": "c", "script_path": old + "..\\my_scripts\\..\\x.py"}, {"id": "d"}, "broken"])
+    tasks = scheduler_store.load_tasks()
+    assert tasks[0]["script_path"] == str(script)
+    assert [t["script_path"] for t in tasks[1:3]] == [old + "video\\gone.py", old + "..\\my_scripts\\..\\x.py"]   # not here: unchanged
+    assert tasks[3:] == [{"id": "d"}, "broken"]

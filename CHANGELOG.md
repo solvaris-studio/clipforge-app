@@ -96,6 +96,7 @@ blur, two new kinds of data video, and a round of work on security and reliabili
 - WebM clips from a PlayStation 5 reach the Shorts publisher.
 - Until you choose a folder, approved clips go to the import folder that the Shorts publisher reads, not to the folder
   ClipForge is installed in.
+- After an update, scheduled tasks run the scripts of the new version. They used to point at the folder of the old one.
 - Captions stay in time after a trim, a removed part or a speed change.
 - The studio works on a phone again.
 - The Hebrew titles in the yearly Wrapped video, and Hebrew file names in a contact sheet, had their letters reversed.
