@@ -117,7 +117,7 @@ def test_jobs_screen_lists_projects_and_opens_one(editor_page, tmp_path):
     # הכרטיס של התיקייה הזאת, ולא הראשון ברשימה: שמירה מאוחרת של הטסט הקודם על אותו שרת יכולה להקפיץ את הפרויקט שלו לראש
     job = page.locator("#veJobsList .ve-job-card", has_text=str(folder))
     job.wait_for()
-    card = job.inner_text()
+    card = job.text_content()   # not inner_text: content-visibility leaves it empty until the card is painted
     assert "match_day" in card and "Shorts" in card and "1 קליפים" in card and "טרם הורץ" in card
     assert page.evaluate("() => getComputedStyle(document.querySelector('.ve-shell')).display") == "none"
     job.locator("button:has-text('פתח')").click()
