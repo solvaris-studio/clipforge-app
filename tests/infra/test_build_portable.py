@@ -2,6 +2,8 @@
 #
 # dev/build_portable.py ו-dev/portable/launcher.pyw: מה נכנס לחבילה הניידת ומה לא, הבדיקה ש-ffmpeg כולל את מה שהקוד צריך,
 # והסביבה המבודדת של ה-launcher. בלי לבנות zip אמיתי (מאות MB) - על תיקיות מזויפות ב-tmp_path.
+import ctypes
+import ctypes.wintypes
 import importlib.machinery
 import importlib.util
 import os
@@ -11,7 +13,6 @@ import subprocess
 import sys
 import threading
 import time
-import types
 
 import pytest
 
@@ -282,38 +283,20 @@ def test_a_second_click_waits_for_the_first_instead_of_starting_another_server(t
     assert (results, len(started)) == ([True, True], 1)
 
 
-def test_a_window_shows_that_the_app_is_starting_and_closes_when_it_is_up(monkeypatch):
+def test_a_message_shows_that_the_app_is_starting_until_it_is_up():
     seen = []
 
-    class Window:
-        def __init__(self):
-            self.open, self.next = True, None
+    def show(text, _icon):   # חלון הודעה אמיתי, מחוץ למסך של מי שמריץ את הטסטים: message-only window עם אותה הודעת סגירה
+        user32 = ctypes.WinDLL("user32")
+        user32.CreateWindowExW.restype = ctypes.c_void_p
+        hwnd = user32.CreateWindowExW(0, "Static", text, 0, 0, 0, 0, 0, None, None, None, None)
+        seen.append((text, bool(hwnd)))
+        message = ctypes.wintypes.MSG()
+        while user32.GetMessageW(ctypes.byref(message), None, 0, 0) > 0 and message.message != launcher.WM_CLOSE:
+            pass
 
-        def after(self, _ms, call):
-            self.next = call
-
-        def destroy(self):
-            self.open = False
-
-        def mainloop(self):
-            while self.open:
-                time.sleep(0.02)
-                self.next()
-
-        def winfo_screenwidth(self):
-            return 1920
-        winfo_screenheight = winfo_reqwidth = winfo_reqheight = winfo_screenwidth
-
-        def __getattr__(self, _name):
-            return lambda *a, **k: None
-
-    fake = types.SimpleNamespace(Tk=Window, TclError=RuntimeError,
-                                 Label=lambda _w, text, **k: seen.append(text) or types.SimpleNamespace(pack=lambda: None))
-    monkeypatch.setitem(sys.modules, "tkinter", fake)
-    assert launcher.while_showing(launcher.starting_text("en"), lambda: time.sleep(0.2) or True) is True
-    assert seen == ["ClipForge is starting...\nThe first time can take up to a minute."]
-    monkeypatch.setitem(sys.modules, "tkinter", None)   # בלי tkinter ההפעלה ממשיכה בלי חלון
-    assert launcher.while_showing("x", lambda: True) is True
+    assert launcher.while_showing(launcher.starting_text("en"), lambda: time.sleep(0.2) or True, show) is True
+    assert seen == [("ClipForge is starting...\nThe first time can take up to a minute.", True)]
 
 
 def test_the_launcher_error_follows_the_install_language():

@@ -260,7 +260,8 @@ def smoke_check(stage):
     30.10.2026: כמו הפעלה ראשונה אמיתית - בלי CLIPFORGE_DATA_DIR, כך ש-data/ של החבילה נוצר ומאומץ למבנה לפי נושא, וכותבים
     את קובץ הטוקן (הקריסה של ה-zip הראשון: data/security לא נוצר). data/ שנוצר כאן נמחק לפני ה-zip."""
     base_env = {k: v for k, v in os.environ.items()
-                if k.upper() not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV", "CLIPFORGE_DATA_DIR")}
+                if k.upper() not in ("PYTHONPATH", "PYTHONHOME", "PYTHONDONTWRITEBYTECODE", "VIRTUAL_ENV",
+                                     "CLIPFORGE_DATA_DIR")}
     data_dir = os.path.join(stage, "data")
     with tempfile.TemporaryDirectory() as tmp:
         env = {**base_env, "PYTHONNOUSERSITE": "1", "PYTHONIOENCODING": "utf-8", "CLIPFORGE_WORKSPACE_DIR": os.path.join(tmp, "workspace")}
