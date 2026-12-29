@@ -9,6 +9,7 @@ import threading
 import subprocess
 import time
 
+from utils.shared import child_guard
 from utils.shared.logging_setup import setup_persistent_logging
 from utils.shared.python_locator import get_python_executable
 from utils.shared.render_lock import CALLER_HOLDS_LOCK_ENV_VAR, render_lock
@@ -256,6 +257,8 @@ class TaskWorker:
             with lock_ctx:
                 try:
                     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW_FLAGS, env=proc_env)
+                    # הסקריפט וה-ffmpeg שהוא מפעיל (יורש את השיוך) נסגרים יחד עם האפליקציה - גם כשהיא נהרגת באמצע רינדור
+                    child_guard.tie_to_this_process(proc)
                     with self._lock:
                         self.active_processes[id(proc)] = proc
                         self.is_running = True
