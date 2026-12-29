@@ -1,5 +1,7 @@
 <div align="center" markdown="1">
 
+**English** · [עברית](docs/readme/README.he.md) · [Español](docs/readme/README.es.md) · [Português (Brasil)](docs/readme/README.pt-BR.md) · [Deutsch](docs/readme/README.de.md) · [Русский](docs/readme/README.ru.md) · [العربية](docs/readme/README.ar.md)
+
 ![ClipForge logo](docs/images/logo.svg)
 
 # ClipForge
@@ -7,7 +9,7 @@
 **A video studio for gameplay clips and data videos, running on your own Windows PC.**<br>
 Edit, brand and export Shorts, TikToks and YouTube videos from your browser, with nothing uploaded anywhere unless you ask for it.
 
-[Download](https://github.com/solvaris-studio/clipforge-app/releases/latest) · [Install with Scoop](#or-with-scoop) · [Your first video](docs/getting_started.md) · [Docs site](https://solvaris-studio.github.io/clipforge-app/) · [Roadmap](ROADMAP.md) · [עברית](README.he.md)
+[Download](https://github.com/solvaris-studio/clipforge-app/releases/latest) · [Install with Scoop](#or-with-scoop) · [Your first video](docs/getting_started.md) · [Docs site](https://solvaris-studio.github.io/clipforge-app/) · [Roadmap](ROADMAP.md)
 
 [![Latest release](https://img.shields.io/github/v/release/solvaris-studio/clipforge-app)](https://github.com/solvaris-studio/clipforge-app/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/solvaris-studio/clipforge-app/total)](https://github.com/solvaris-studio/clipforge-app/releases)

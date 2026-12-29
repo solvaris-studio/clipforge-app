@@ -10,10 +10,11 @@ from typing import Iterable
 
 # documentation files that the tests read
 TESTED_DOCS = ("README.md", "docs/video_editor.md")
+TESTED_FOLDER = "docs/readme/"
 
 
 def is_docs(path: str) -> bool:
-    return path not in TESTED_DOCS and (path.endswith(".md") or path.startswith("docs/"))
+    return path not in TESTED_DOCS and not path.startswith(TESTED_FOLDER) and (path.endswith(".md") or path.startswith("docs/"))
 
 
 def needs_ci(paths: Iterable[str]) -> bool:

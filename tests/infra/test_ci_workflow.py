@@ -95,7 +95,7 @@ def test_code_changes_always_run_and_docs_only_changes_do_not():
     # תיעוד בלבד - לא; חוץ ממה שטסטים קוראים
     assert not _triggers(["AGENTS.md"], patterns)
     assert not _triggers(["docs/history/ROADMAP_2026-10-10.md", "docs/dataviz.md", "docs/web_ui.md"], patterns)
-    assert _triggers(["README.md"], patterns) and _triggers(["docs/video_editor.md"], patterns)
+    assert _triggers(["README.md"], patterns) and _triggers(["docs/video_editor.md"], patterns) and _triggers(["docs/readme/README.es.md"], patterns)
     assert _triggers(["AGENTS.md", "src/utils/shared/db.py"], patterns)
     # 28.12.2026: ב-PR ההחלטה עצמה עברה ל-dev/ci_changes.py, עם אותם כללים בדיוק
     for path in tracked:

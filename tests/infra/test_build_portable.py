@@ -38,7 +38,7 @@ def _touch(path, text="x"):
 
 def test_only_the_app_goes_in_without_the_internal_and_developer_files():
     for rel in ("src/entrypoints/web_app.py", "my_scripts/video/video_editor.py", "assets/fonts/OFL-Heebo.txt",
-                "docs/web_ui.md", "README.md", "README.he.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md"):
+                "docs/web_ui.md", "README.md", "docs/readme/README.he.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md"):
         assert bp.wanted_app_file(rel), rel
     for rel in ("AGENTS.md", "docs/handoff/2026-10-30-x.md", "docs/history/old.md", "tests/conftest.py", "dev/build_portable.py",
                 "my_scripts/tools/check_pos.py", "data/config.example.json", "uv.lock", ".github/workflows/ci.yml", "pyproject.toml"):

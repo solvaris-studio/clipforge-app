@@ -35,7 +35,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORTABLE_SRC = os.path.join(ROOT, "dev", "portable")
 
 # מה נכנס מהקבצים שבמעקב (תיקייה עם "/" בסוף), ומה לא - גם אם נמצא בתוך מה שנכנס
-APP_INCLUDE = ("src/", "my_scripts/", "assets/", "docs/", "README.md", "README.he.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md",
+APP_INCLUDE = ("src/", "my_scripts/", "assets/", "docs/", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md",
                ".env.example")
 APP_EXCLUDE = ("docs/handoff/", "docs/history/", "my_scripts/tools/check_pos.py")
 # הספריות שלא נכנסות: pyautogui ותלויותיו (MouseInfo ו-PyMsgBox הן GPLv3+) - רק my_scripts/tools/check_pos.py משתמש בהן
