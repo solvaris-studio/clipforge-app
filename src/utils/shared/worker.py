@@ -256,9 +256,9 @@ class TaskWorker:
 
             with lock_ctx:
                 try:
-                    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW_FLAGS, env=proc_env)
+                    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW_FLAGS | child_guard.SUSPENDED, env=proc_env)
                     # הסקריפט וה-ffmpeg שהוא מפעיל (יורש את השיוך) נסגרים יחד עם האפליקציה - גם כשהיא נהרגת באמצע רינדור
-                    child_guard.tie_to_this_process(proc)
+                    child_guard.tie_and_resume(proc)
                     with self._lock:
                         self.active_processes[id(proc)] = proc
                         self.is_running = True
