@@ -596,12 +596,14 @@ async function refreshVeQueue() {
   // רק הקריאה האחרונה קובעת: רשימה ישנה שחוזרת מאוחר (למשל מהחלפת תיקייה) לא דורסת
   // תור שכבר שוחזר מפרופיל/פרויקט בקריאה חדשה יותר (veFlow, 07-ui-flow.js)
   const seq = veFlow.beginQueueRefresh();
+  const wasDirty = _veQueueDirty;
   try {
     const res = await fetch("/api/browse?path=" + encodeURIComponent(state.folder));
     const data = await res.json();
     if (!veFlow.isLatestQueueRefresh(seq)) return;
+    if (_veQueueDirty && !wasDirty && !veFlow.hasPendingRestore()) return;   // סודר בזמן הטעינה
     const files = (data.files || []).filter(f => VE_VIDEO_EXTENSIONS.some(ext => f.name.toLowerCase().endsWith(ext)));
-    // דריסות פר-קובץ שכבר הוגדרו נשמרות לפי שם-קובץ ברענון (לא נמחקות בשקט).
+    // דריסות פר-קובץ נשמרות ברענון, לפי שם
     const previous = Object.fromEntries(_veQueueState.map(f => [f.name, f]));
     _veQueueState = files.map(f => ({
       name: f.name, selected: true, overrides: (previous[f.name] || {}).overrides || {}, size: f.size,
