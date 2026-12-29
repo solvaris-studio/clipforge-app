@@ -104,7 +104,7 @@ _veSyncRunMode = function () {
   _veSyncRunModeBeforeW12();
   const count = _veTargets().length;
   const button = _veEl("veStickyRunBtn");
-  if (count > 1 && button.textContent === VE_RUN_MODE_LABELS.normal) button.textContent = `▶ הרץ ל-${count} יעדים`;
+  if (count > 1 && button.textContent.startsWith(VE_RUN_MODE_LABELS.normal)) button.textContent = `▶ הרץ ל-${count} יעדים`;
 };
 
 // תצוגה מקדימה / בדיקה / הערכה לפי יעד מסוים (ברירת מחדל: הראשון)

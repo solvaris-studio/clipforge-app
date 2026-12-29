@@ -325,7 +325,7 @@ function _veToggleRowHelp(row, label, btn) {
   box = document.createElement("div");
   box.className = "ve-help-inline";
   const text = document.createElement("span");
-  text.textContent = label.title;
+  text.textContent = _veRowHelpText(row, label.title);
   box.appendChild(text);
   const key = _veFieldKeyForRow(row);
   if (key) {
@@ -341,8 +341,9 @@ function _veToggleRowHelp(row, label, btn) {
 }
 
 function _veSetupInlineHelp() {
-  for (const label of document.querySelectorAll("#veCategories .ve-row > label[title]")) {
-    const row = label.parentElement;
+  // 29.12.2026 (2.5): הסבר אחד לשדה - עד עכשיו היו "?" וגם ⓘ (51-editor-inputs.js) עם אותו טקסט
+  for (const label of document.querySelectorAll("#veCategories .ve-row label[title]")) {
+    const row = label.closest(".ve-row");
     if (row.dataset.veHelp || !label.title.trim()) continue;
     row.dataset.veHelp = "1";
     const btn = document.createElement("button");

@@ -222,7 +222,7 @@ def test_browser_last_run_status_badges(editor_page, editor_server, tmp_path, mo
     }), encoding="utf-8")
     _open_queue(editor_page, tmp_path)
     editor_page.wait_for_function("() => document.querySelectorAll('#veQueueList .ve-badge-status').length === 2", timeout=15000)
-    badges = editor_page.evaluate("() => Object.fromEntries(Array.from(document.querySelectorAll('#veQueueList .ve-queue-row')).map(r => [r.querySelector('.ve-queue-name').textContent.split('. ')[1], (r.querySelector('.ve-badge-status') || {}).textContent || '']))")
+    badges = editor_page.evaluate("() => Object.fromEntries(Array.from(document.querySelectorAll('#veQueueList .ve-queue-row')).map(r => [r.querySelector('.ve-queue-name').textContent, (r.querySelector('.ve-badge-status') || {}).textContent || '']))")
     assert badges == {"bad.mp4": "❌", "new.mp4": "", "ok.mp4": "✅"}
     editor_page.click("#veQueueFilterBtn")
     editor_page.check("#veQueueFilterNotCreated")

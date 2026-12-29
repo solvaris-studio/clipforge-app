@@ -24,6 +24,7 @@ def test_the_queue_groups_by_folder_and_lists_subfolders(editor_page, tmp_path):
     page.evaluate("(f) => { document.getElementById('folderInput').value = f; onFolderTyped(); }", str(tmp_path))
     page.wait_for_function("() => (_veQueueState || []).length === 2", timeout=15000)
     page.wait_for_function(IDLE)
+    page.evaluate("() => { document.getElementById('veQueueOptions').open = true; }")   # 2.5: מיון וקיבוץ מקופלים
     page.select_option("#veQueueGroup", "folder")
     labels = page.evaluate("() => [...document.querySelectorAll('#veQueueList .ve-queue-row')].map(r => r.dataset.groupLabel || '')")
     assert labels[0].endswith("התיקייה הראשית") and labels[1] == ""

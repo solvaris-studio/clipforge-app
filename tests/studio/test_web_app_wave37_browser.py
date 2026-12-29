@@ -30,7 +30,11 @@ def test_visible_controls_budget_per_level(editor_page):
     counts = {mode: _count(page, mode) for mode in ("simple", "regular", "advanced")}
     print("visible controls per level:", counts)
     assert counts["simple"] < counts["regular"] < counts["advanced"], counts
-    assert counts["advanced"] - counts["regular"] >= 15, counts   # "רגיל" באמת מסתיר את הנדירות
+    # "רגיל" באמת מסתיר את הנדירות. 2.5: נספרות הגדרות ולא כפתורים - לכל שורה היו גם ⓘ וגם "?" שניפחו את ההפרש
+    page.evaluate("() => setVeMode('regular')")
+    page.wait_for_function(IDLE)
+    rare = page.evaluate("() => { const rows = [...document.querySelectorAll('#veCategories .ve-row.ve-rare')]; return [rows.length, rows.filter(r => r.offsetParent !== null).length]; }")
+    assert rare[0] >= 15 and rare[1] == 0, rare
     assert counts["simple"] <= SIMPLE_CAP, counts
 
 

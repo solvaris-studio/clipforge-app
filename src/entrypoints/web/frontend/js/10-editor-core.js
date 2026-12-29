@@ -481,12 +481,18 @@ function _pushVeUndoSnapshot() {
   _veUndoStack.push(snap);
   if (_veUndoStack.length > 50) _veUndoStack.shift();
   _veRedoStack = [];
+  _veSyncUndoButton();
 }
 
 function _veResetUndoHistory() {
   _veUndoStack = [];
   _veRedoStack = [];
   if (_veIsActive()) _pushVeUndoSnapshot();
+  _veSyncUndoButton();
+}
+
+function _veSyncUndoButton() {
+  document.getElementById("veUndoBtn").disabled = _veUndoStack.length < 2;
 }
 
 function veUndo() {
@@ -495,7 +501,7 @@ function veUndo() {
   _veRedoStack.push(current);
   _veUndoSuppressed = true;
   try { _applyVideoEditorFields(JSON.parse(_veUndoStack[_veUndoStack.length - 1])); }
-  finally { _veUndoSuppressed = false; }
+  finally { _veUndoSuppressed = false; _veSyncUndoButton(); }
 }
 
 function veRedo() {
@@ -504,7 +510,7 @@ function veRedo() {
   _veUndoStack.push(snap);
   _veUndoSuppressed = true;
   try { _applyVideoEditorFields(JSON.parse(snap)); }
-  finally { _veUndoSuppressed = false; }
+  finally { _veUndoSuppressed = false; _veSyncUndoButton(); }
 }
 
 document.getElementById("videoEditorOptions").addEventListener("input", (e) => {
@@ -659,15 +665,17 @@ async function _veLoadQueueLastRun() {
   _renderVeQueue();
 }
 
-function _veQueueMetaText(info) {
+// 2.5: בשורה רק אורך וגודל תמונה, כדי שהשם ייכנס; כל השאר בריחוף
+function _veQueueMetaText(info, full = false) {
   if (!info) return "⏳";
   const parts = [];
   if (info.duration) parts.push(_veFormatTime(info.duration));
   if (info.width && info.height) parts.push(`${info.width}×${info.height}`);
+  if (!info.has_audio) parts.push("🔇");
+  if (!full) return parts.join(" · ");
   if (info.fps) { const fps = _veParseFps(info.fps); if (fps) parts.push(`${Math.round(fps * 100) / 100}fps`); }
   if (info.size) parts.push(_formatFileSize(info.size));
   if (info.mtime) parts.push(new Date(info.mtime * 1000).toLocaleDateString(uiLocale()));
-  if (!info.has_audio) parts.push("🔇");
   return parts.join(" · ");
 }
 
@@ -712,6 +720,7 @@ function _renderVeQueue() {
   _veRenderFileCount();
   _veScheduleTrimReference();
   document.getElementById("veQueueToolbar").hidden = !_veQueueState.length;
+  _veSyncRunMode();   // 2.5: "▶ הרץ 3 קליפים"
   // גל 27: הפעולות הקבוצתיות מופיעות רק כשמסמנים שורות - בפס צף מתחת לרשימה
   const picked = _veQueueState.filter(f => f._picked).length;
   document.getElementById("veQueuePickedCount").textContent = picked ? `${picked} מסומנים לפעולה` : "";
@@ -758,7 +767,7 @@ function _buildVeQueueRow(item, index, previousRow) {
   main.className = "ve-queue-main";
   const name = document.createElement("span");
   name.className = "ve-queue-name";
-  name.textContent = `${index + 1}. ${item.name}`;
+  name.textContent = item.name;
   // כיוון לפי השם: שם באנגלית בעמודה צרה נחתך מההתחלה ("…ugh.mp4" בכל השורות) ו-"1." הפך ל-".1"
   name.dir = "auto";
   name.title = item.name;
@@ -767,6 +776,7 @@ function _buildVeQueueRow(item, index, previousRow) {
   meta.className = "ve-queue-meta";
   meta.dir = "auto";
   meta.textContent = _veQueueMetaText(info);
+  meta.title = _veQueueMetaText(info, true);
   main.append(name, meta);
   row.append(checkbox, thumb, main);
   if (info && info.hdr) {

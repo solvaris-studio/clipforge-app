@@ -6,3 +6,41 @@
       position: sticky; bottom: 0; z-index: 3; flex-shrink: 0; max-height: 22vh; overflow: auto; box-shadow: 0 -8px 12px -10px var(--color-shadow);
     }
   }
+
+  /* --- 29.12.2026 (2.5): סטודיו מסודר. קבצים עם שם מלא, אזורים כאייקון ושם, ושדות באותו טור עם "?" אחד בקצה --- */
+  @layer studio {
+    .ve-queue-row { align-items: flex-start; gap: 6px; }
+    #veQueueList:not(.ve-queue-grid) .ve-queue-thumb { width: 60px; height: 34px; }
+    .ve-queue-row > input[type="checkbox"] { margin-block-start: 9px; }
+    .ve-queue-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .ve-queue-meta { white-space: normal; overflow: visible; }
+    .ve-queue-options { margin-block-start: var(--sp-2); border-block-start: 1px solid var(--color-border); }
+    .ve-queue-options > summary { padding-block: var(--sp-2); cursor: pointer; font-size: var(--fs-sm); color: var(--color-text-2); }
+    body.ve-focus #veCatTabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    body.ve-focus #veCatTabs[hidden] { display: none; }
+    body.ve-focus #veCatTabs button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; padding: 7px 2px; line-height: 1.2; text-align: center; white-space: normal; }
+    body.ve-focus #veCatTabs button .ei { width: 18px; height: 18px; }
+    body.ve-focus #veCatTabs button .ve-tab-changed { position: absolute; top: 2px; inset-inline-end: 2px; margin: 0; }
+    body.ve-focus #veCatTabs button .ei ~ .ei { position: absolute; top: 2px; inset-inline-start: 2px; width: 13px; height: 13px; }
+    #videoEditorOptions.ve-regular .ve-crumbs { display: none; }
+    #videoEditorOptions.ve-regular .ve-inspector-tools { flex-wrap: nowrap; }
+    #veCategories .ve-category-body .ve-row > label:first-child:not(:has(input, select, textarea)):has(+ .ve-help-toggle) { flex-basis: var(--ve-label-w, 124px); }
+    #veCategories .ve-row > .ve-help-toggle { order: 8; margin-inline-start: auto; }
+    #veCategories .ve-row > :is(.ve-help-inline, .ve-rel-note, .ve-dep-note, .ve-inline-warn) { order: 9; }
+    #videoEditorOptions.ve-regular #veCategories .ve-category-body .ve-row > label + .ve-help-toggle + :is(select, .ve-time) { flex: 1 1 140px; max-width: 280px; }
+    /* פס הנגן בשורה אחת: במסך צר נשארים האייקונים, והשם בריחוף */
+    #veLiveBar { flex-wrap: nowrap; }
+    #veLiveBar > :is(button, label) { flex: 0 0 auto; white-space: nowrap; }
+    @container ve (max-width: 1700px) { .ve-live-label { display: none; } }
+    .ve-highlights-row > span:first-of-type { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    #veStickyStopBtn:disabled { display: none; }
+    #veRareChip { align-self: flex-start; margin-block: var(--sp-2); }
+    #veRareChip[hidden] { display: none; }
+    /* טלפון: הכפתורים בסרגל ברוחב התוכן ולא ברוחב המסך, וציר הזמן לא מכסה את הנגן */
+    @media (max-width: 768px) {
+      #veStickyBar button { width: auto; flex: 0 0 auto; white-space: nowrap; }
+      body.ve-focus #videoEditorOptions.ve-tl-docked #veTimelineDock { position: static; max-height: none; }
+      #veViewer .ve-row, #veLiveBar { flex-wrap: wrap; }
+      #veViewer .ve-row > :is(label, input[type="number"]) { width: auto; min-width: 64px; flex: 0 1 auto; }
+    }
+  }

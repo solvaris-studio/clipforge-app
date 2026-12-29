@@ -277,7 +277,7 @@
 
     /* --- מובייל: ה-rail הופך לפס תחתון, העמודות נערמות --- */
     @media (max-width: 768px) {
-      body {
+      body, body.ve-focus, body.ve-focus.ve-nav-open {   /* 2.5: הסטודיו בטלפון קיבל עמודה ברוחב 0 (מסך שחור) */
         height: auto; min-height: 100vh; overflow: visible;
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto auto auto minmax(0, 1fr) auto;

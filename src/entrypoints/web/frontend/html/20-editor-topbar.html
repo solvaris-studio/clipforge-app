@@ -37,6 +37,7 @@
               <button type="button" id="veSaveStateUpdate" class="btn-sm" onclick="updateVideoEditorProfile()" hidden title="שומר את השינויים לסגנון הנבחר">🔄 עדכן</button>
               <button type="button" id="veSaveStateNew" class="btn-sm" onclick="veSaveAsNewProfile()" hidden title="שומר את ההגדרות הנוכחיות כסגנון חדש - הנבחר לא משתנה">💾 שמור כחדש</button>
             </span>
+            <button type="button" id="veUndoBtn" onclick="veUndo()" aria-label="בטל את השינוי האחרון" title="בטל את השינוי האחרון (Ctrl+Z)" disabled>↩️</button>
             <div class="ve-mode-toggle" role="group" aria-label="רמת פירוט">
               <button type="button" id="veModeSimpleBtn" onclick="setVeMode('simple')" title="רק ההגדרות העיקריות">פשוט</button>
               <button type="button" id="veModeRegularBtn" onclick="setVeMode('regular')" title="ההגדרות הנפוצות - בלי כ-40 הגדרות טכניות נדירות (הגדרה ששינית תמיד מוצגת)">רגיל</button>

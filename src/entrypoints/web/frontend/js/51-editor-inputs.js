@@ -304,24 +304,6 @@ function _veRowHelpText(row, fallback) {
   return help && help.tooltip && help.tooltip.length > (fallback || "").length ? help.tooltip : fallback;
 }
 
-// item: ⓘ בלחיצה במקום tooltip-הובר בלבד - במובייל/מגע אין הובר בכלל.
-function _veToggleInfo(row, btn, text) {
-  const next = row.nextElementSibling;
-  if (next && next.classList.contains("ve-info-box")) {
-    next.remove();
-    btn.setAttribute("aria-expanded", "false");
-    return;
-  }
-  for (const open of document.querySelectorAll("#veCategories .ve-info-box")) open.remove();
-  for (const other of document.querySelectorAll("#veCategories .ve-info-btn[aria-expanded=true]")) other.setAttribute("aria-expanded", "false");
-  const box = document.createElement("div");
-  box.className = "ve-info-box";
-  box.setAttribute("role", "note");
-  box.textContent = text;
-  row.after(box);
-  btn.setAttribute("aria-expanded", "true");
-}
-
 // item: סליידרים עם ערך מספרי לעריכה - לכל סליידר מצורף שדה מספר מסונכרן בשני
 // הכיוונים (במקום תווית-ערך לקריאה בלבד). סליידר "percent" (שבר 0-1) מוצג באחוזים.
 function _veSyncRangeNumber(range) {
@@ -332,7 +314,7 @@ function _veSyncRangeNumber(range) {
 }
 
 // מחבר את כל שיפורי-הקלט לשדות (פעם אחת בטעינה): 📂, אימות-נתיב, צבע, גופן,
-// רמז-זמן, ℹ️, שדה-מספר לסליידר, סליידר-חיתוך ועורך-טווחים.
+// רמז-זמן, שדה-מספר לסליידר, סליידר-חיתוך ועורך-טווחים.
 function _veEnhanceInputs() {
   const root = document.getElementById("veCategories");
   for (const input of root.querySelectorAll("input[data-ve-browse]")) {
@@ -394,17 +376,6 @@ function _veEnhanceInputs() {
     range.after(number);
     range.addEventListener("input", () => _veSyncRangeNumber(range));
     _veSyncRangeNumber(range);
-  }
-  for (const row of root.querySelectorAll(".ve-category-body .ve-row")) {
-    if (row.closest("#veFavoritesBox") || row.querySelector(".ve-info-btn")) continue;
-    const titled = row.querySelector("label[title]");
-    if (!titled) continue;
-    const btn = document.createElement("button");
-    btn.type = "button"; btn.className = "ve-info-btn"; btn.textContent = "ⓘ";
-    btn.setAttribute("aria-label", "הסבר על ההגדרה");
-    btn.setAttribute("aria-expanded", "false");
-    btn.onclick = () => _veToggleInfo(row, btn, _veRowHelpText(row, titled.getAttribute("title")));
-    titled.after(btn);
   }
   const trimDurationRow = document.getElementById("veTrimDuration").closest(".ve-row");
   const slider = document.createElement("div");

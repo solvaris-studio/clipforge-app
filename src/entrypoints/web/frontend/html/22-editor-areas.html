@@ -41,8 +41,7 @@
             <div id="veInspectorTools" class="ve-inspector-tools" role="toolbar" aria-label="כלי ההגדרות">
               <input type="search" id="veSearchInput" placeholder="🔍 חפש הגדרה... ( / )" aria-label="חיפוש הגדרה בעורך" oninput="onVeSearchInput()" onkeydown="if (event.key === 'Escape') { this.value = ''; onVeSearchInput(); }">
               <button type="button" id="veChangedChip" class="ve-chip" aria-pressed="false" onclick="toggleVeChangedChip()" title="מציג רק הגדרות שאינן בברירת המחדל">✎ רק מה ששיניתי</button>
-              <!-- גל 34: ב"רגיל" - כמה הגדרות טכניות מוסתרות; ספרייה אחת לסגנונות, מיתוג, יעדים ושכבות מוכנות -->
-              <button type="button" id="veRareChip" class="ve-chip" hidden onclick="setVeMode('advanced')" title="מעבר למצב מומחה - כל ההגדרות">🧰</button>
+              <!-- גל 34: ספרייה אחת לסגנונות, מיתוג, יעדים ושכבות מוכנות -->
               <button type="button" id="veLibraryBtn" onclick="openVeLibrary()" title="סגנונות, מיתוג, יעדים ושכבות מוכנות במקום אחד">📚 ספרייה</button>
             </div>
             <div id="veCatTabs" class="ve-cat-tabs" role="tablist" hidden></div>
@@ -854,5 +853,7 @@
                 </div>
               </details>
             </div>
+            <!-- גל 34: ב"רגיל" - כמה הגדרות טכניות מוסתרות. 2.5: בסוף ההגדרות -->
+            <button type="button" id="veRareChip" class="ve-chip" hidden onclick="setVeMode('advanced')" title="מעבר למצב מומחה - כל ההגדרות">🧰</button>
           </div>
         </div>

@@ -241,11 +241,11 @@ def test_browser_trim_slider_follows_first_file(editor_page, tmp_path):
 
 
 def test_browser_info_button_toggles_inline_help(editor_page):
-    btn = editor_page.locator("#veLoudnorm").locator("xpath=ancestor::div[contains(@class,'ve-row')]").locator(".ve-info-btn")
+    btn = editor_page.locator("#veLoudnorm").locator("xpath=ancestor::div[contains(@class,'ve-row')]").locator(".ve-help-toggle")
     btn.click()
-    assert "LUFS" in editor_page.inner_text(".ve-info-box")
+    assert "LUFS" in editor_page.inner_text(".ve-help-inline")
     btn.click()
-    assert editor_page.locator(".ve-info-box").count() == 0
+    assert editor_page.locator(".ve-help-inline").count() == 0
 
 
 def test_browser_every_text_field_gets_history(editor_page):

@@ -51,6 +51,8 @@
   "בחר מסך אחר בהגדרות. המסך הראשון הוא 0": "Choose another screen in the settings. The first screen is 0",
   "בחר תיקייה אחת. הקבצים המקוריים לא משתנים, ושום דבר לא עולה לאינטרנט.": "Choose one folder. The original files are not changed, and nothing is uploaded.",
   "בחר תיקייה עם הקלטות.": "Choose a folder with recordings.",
+  "בטל את השינוי האחרון": "Undo the last change",
+  "בטל את השינוי האחרון (Ctrl+Z)": "Undo the last change (Ctrl+Z)",
   "בית": "Home",
   "בסיסי": "Basic",
   "ברוך הבא ל-ClipForge": "Welcome to ClipForge",
@@ -134,6 +136,7 @@
   "הרגע הופך להצעה לפרק ול-Short": "The moment becomes a suggested chapter and Short",
   "הרגע סומן": "Moment marked",
   "הרץ בלי לבדוק": "Run without checking",
+  "הרץ קליפ אחד": "Run one clip",
   "השחזור נכשל:": "The restore failed:",
   "השתמש בבחירה": "Use the selection",
   "השתנה": "changed",
@@ -228,6 +231,7 @@
   "מחפש פנים בסרטון...": "Looking for faces in the video...",
   "מטבלה לגרף מונפש": "From a table to an animated chart",
   "מידות הסרטון לא ידועות - אי אפשר לזהות פנים": "The size of the video is unknown, so faces cannot be found",
+  "מיון, תתי-תיקיות ואיחוד": "Sort, subfolders and joining",
   "מילים להסתרה, מופרדות בפסיק": "Words to hide, separated by commas",
   "מילים מודגשות": "Highlighted words",
   "מילים קופצות": "Pop-in words",
@@ -4085,6 +4089,7 @@
   "בחבילה הניידת מעדכנים בהורדת הגרסה החדשה מעמוד ההורדה.": "In the portable package, update by downloading the new version from the download page."
  },
  "patterns": [
+  ["^הרץ (\\d+) קליפים$", "Run $1 clips"],
   ["^מסך (\\d+)$", "Screen $1"],
   ["^(\\d+×\\d+), (\\d+) הרץ$", "$1, $2 Hz"],
   ["^(\\d+) שניות בזיכרון$", "$1 seconds in memory"],

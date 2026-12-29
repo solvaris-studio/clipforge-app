@@ -83,9 +83,8 @@
       background: var(--color-accent); margin-inline-end: 6px; vertical-align: 1px;
     }
     #veCategories .ve-row input[type=text], #veCategories .ve-row input[type=number], #veCategories .ve-row select { padding-block: 4px; }
-    .ve-info-btn, .ve-field-reset { background: transparent; border-color: transparent; color: var(--color-text-3); padding: 2px 5px; }
-    .ve-info-btn:hover:not(:disabled), .ve-field-reset:hover:not(:disabled) { background: var(--color-surface-3); color: var(--color-text); border-color: transparent; }
-    .ve-info-box { background: var(--color-sunken); border: 1px solid var(--color-border); color: var(--color-text-2); }
+    .ve-field-reset { background: transparent; border-color: transparent; color: var(--color-text-3); padding: 2px 5px; }
+    .ve-field-reset:hover:not(:disabled) { background: var(--color-surface-3); color: var(--color-text); border-color: transparent; }
 
     /* מתג (switch) במקום תיבת סימון בשורות המפקח. RTL: כבוי = ידית בימין */
     #veCategories .ve-row input[type=checkbox] {
@@ -196,7 +195,7 @@
 
     /* --- פריסת הסטודיו: מפרידים נגררים בין העמודות --- */
     @container ve (min-width: 1100px) {
-      .ve-shell { grid-template-columns: var(--ve-side-w, minmax(220px, 19%)) minmax(0, 1.2fr) var(--ve-main-w, minmax(360px, 1fr)); }
+      .ve-shell { grid-template-columns: var(--ve-side-w, minmax(220px, 19%)) minmax(0, 1.5fr) var(--ve-main-w, minmax(360px, 1fr)); }
       .ve-shell > .ve-resizer { display: block; }
     }
     .ve-shell { position: relative; }
@@ -326,7 +325,6 @@
     #veCategories .ve-category-body .ve-row > input[type=range] { flex-grow: 1; max-width: 240px; }
     #veCategories .ve-category-body .ve-row > select { flex: 1 1 auto; min-width: 0; max-width: 280px; }
     #veCategories .ve-category-body .ve-row.u-indent > label:first-child:not(:has(input, select, textarea)) { flex-basis: calc(var(--ve-label-w, 124px) - 16px); }
-    .ve-info-btn { font-size: var(--fs-xs); line-height: 1; }
 
     /* שדה זמן: ⌖ לוקח את הזמן מהנגן */
     .ve-time-now { padding: 2px 6px; font-size: var(--fs-xs); line-height: 1; background: transparent; border-color: transparent; color: var(--color-text-3); }
@@ -543,14 +541,14 @@
     /* גל 57: הלוג מקופל לשורה אחת (65-ui-shell.js) - הגובה שהתפנה עובר לכרטיס ולעמודות, והנגן מחשב ממנו את גודלו */
     body.ve-focus:has(#consoleDrawer.collapsed) #videoEditorOptions.options-card { max-height: calc(100vh - 80px); }
     @container ve (min-width: 1100px) {
-      body.ve-focus:has(#consoleDrawer.collapsed) .ve-viewer, body.ve-focus:has(#consoleDrawer.collapsed) .ve-side { max-height: calc(100vh - 260px); }
+      body.ve-focus:has(#consoleDrawer.collapsed) .ve-viewer, body.ve-focus:has(#consoleDrawer.collapsed) .ve-side { max-height: calc(100vh - 180px); }
       body.ve-focus.ve-laptop:has(#consoleDrawer.collapsed) .ve-viewer, body.ve-focus.ve-laptop:has(#consoleDrawer.collapsed) .ve-side { max-height: calc(100vh - 140px); }
     }
     /* בחירת הקובץ וסוג התצוגה בשורה אחת - עוד גובה לנגן */
-    body.ve-focus.ve-laptop #veViewer details[data-cat="preview"] > .ve-category-body { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--sp-3); }
-    body.ve-focus.ve-laptop #veViewer details[data-cat="preview"] > .ve-category-body > * { flex: 1 1 100%; }
-    body.ve-focus.ve-laptop #veViewer details[data-cat="preview"] > .ve-category-body > .ve-row:nth-child(-n+2) { flex: 0 1 auto; }
-    body.ve-focus.ve-laptop #veViewer details[data-cat="preview"] > summary, body.ve-focus.ve-laptop #vePreviewStatus:not(.bad) { display: none; }
+    body.ve-focus #veViewer details[data-cat="preview"] > .ve-category-body { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--sp-3); }
+    body.ve-focus #veViewer details[data-cat="preview"] > .ve-category-body > * { flex: 1 1 100%; min-width: 0; }
+    body.ve-focus #veViewer details[data-cat="preview"] > .ve-category-body > .ve-row:nth-child(-n+2) { flex: 0 1 auto; }
+    body.ve-focus #veViewer details[data-cat="preview"] > summary, body.ve-focus #vePreviewStatus:not(.bad) { display: none; }
 
     /* מצב ריק מועיל בכל פאנל */
     .ve-empty { padding: var(--sp-3) var(--sp-2); }

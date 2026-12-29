@@ -204,7 +204,8 @@ const VE_RUN_MODE_LABELS = {normal: "▶ הרץ", force: "🔁 רנדר מחדש
 function _veSyncRunMode() {
   const mode = _veIsChecked("veValidateOnly") ? "validate" : _veIsChecked("vePreviewOnly") ? "contact" : _veIsChecked("veForce") ? "force" : "normal";
   for (const radio of document.querySelectorAll('input[name="veRunMode"]')) radio.checked = radio.value === mode;
-  _veEl("veStickyRunBtn").textContent = VE_RUN_MODE_LABELS[mode];
+  const picked = _veQueueState.filter((file) => file.selected).length;
+  _veEl("veStickyRunBtn").textContent = mode !== "normal" || !picked || _veIsChecked("veConcatMode") ? VE_RUN_MODE_LABELS[mode] : picked === 1 ? "▶ הרץ קליפ אחד" : `▶ הרץ ${picked} קליפים`;
 }
 for (const radio of document.querySelectorAll('input[name="veRunMode"]')) {
   radio.addEventListener("change", () => {
