@@ -8,8 +8,21 @@ ClipForge 2.5.0 is the current release. It added a home screen and a tidier inte
 
 ## Next
 
-- Checking the new translations with people who speak the languages. Corrections are welcome, see [Translating ClipForge](docs/translating.md).
+### Studio
+
+- The loudness figure of a clip that has a microphone mixed in.
+
+### Data videos
+
+- Default texts inside the video that follow your language. Today they are in Hebrew until an episode sets its own.
+
+### Performance
+
 - Color correction on the graphics card, if it proves faster than today's CPU path without changing the picture.
+
+### Languages
+
+- Checking the new translations with people who speak the languages. Corrections are welcome, see [Translating ClipForge](docs/translating.md).
 - The desktop control center in more languages.
 
 ## Later

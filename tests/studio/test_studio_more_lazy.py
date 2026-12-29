@@ -10,7 +10,9 @@ def test_the_studio_extras_are_not_in_the_main_page_and_load_when_the_studio_ope
     for name in ("_veRenderBrowseExtras", "_veBrowseIfExists", "_veParentPath"):
         assert f"function {name}(" in lazy and f"function {name}(" not in main_js, name
     studio = fa.read_part("js/62-editor-studio.js")
-    assert 'uiLoadLazy("studio_more")' in studio.split("function setVeFocus")[1].split("\n}\n")[0]
+    body = {name: studio.split(f"function {name}(")[1].split("\n}\n")[0] for name in ("setVeFocus", "_veApplyFocus")}
+    assert "_veApplyFocus();" in body["setVeFocus"]
+    assert 'uiLoadLazy("studio_more")' in body["_veApplyFocus"]   # 29.12.2026: כל דרך שמציגה את הסטודיו עוברת כאן, גם selectScript
     assert main_js.count('uiLoadLazy("studio_more")') == 1
 
 

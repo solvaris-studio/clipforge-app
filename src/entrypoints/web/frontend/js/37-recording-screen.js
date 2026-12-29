@@ -121,7 +121,7 @@ function _renderRecSources() {
   const screens = _recScreens.some((s) => s.index === chosen) ? _recScreens : [..._recScreens, {index: chosen, primary: chosen === 0}];
   const cards = screens.map((screen) => {
     if (!_recPictures.has(screen.index)) _recPictures.set(screen.index, _recPicture(screen.index));
-    const size = screen.width ? `${screen.width}×${screen.height}${screen.hz ? `, ${screen.hz} הרץ` : ""}` : "משחק או כל חלון";
+    const size = !screen.width ? "משחק או כל חלון" : screen.hz ? `${screen.width}×${screen.height}, ${screen.hz} הרץ` : `${screen.width}×${screen.height}`;
     return _recSourceCard(_recPictures.get(screen.index), _recScreenName(screen), size, source.value === "screen" && screen.index === chosen,
       () => { source.value = "screen"; number.value = screen.index; });
   });

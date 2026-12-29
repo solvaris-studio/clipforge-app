@@ -144,7 +144,7 @@ function uiToast(message, tone = "", {timeout, action} = {}) {
 function uiUndoToast(message, undo) {
   return uiToast(message, "ok", {timeout: 12000, action: {label: "↩️ החזר", run: async () => {
     try { await undo(); uiToast("הוחזר", "ok"); }
-    catch (e) { uiToast("הביטול נכשל: " + e.message, "bad"); }
+    catch (e) { uiToast(`הביטול נכשל: ${e.message}`, "bad"); }
   }}});
 }
 
