@@ -23,7 +23,7 @@ ClipForge is a video studio for gameplay clips and data videos that runs on the 
 
 ## Type
 
-- Python application for Windows 10/11 (Python 3.11 or newer, version pinned in `.python-version`), managed with `uv` (`pyproject.toml`, `uv.lock`, no build backend).
+- Python application for Windows 10/11 (Python 3.12 or newer, version pinned in `.python-version`), managed with `uv` (`pyproject.toml`, `uv.lock`, no build backend).
 - Three independent processes that talk only through files on disk: the browser studio (`src/entrypoints/web_app.py`, FastAPI + a browser UI), the Discord bot (`src/entrypoints/main.py`) and a read-only status page (`src/entrypoints/web_dashboard.py`).
 - Layout: `src/` (cogs, dataviz engine, entrypoints, templates, utils), `my_scripts/` (automation scripts run as subprocesses), `tests/`, `dev/` (build, export and docs tools), `docs/` (user docs and `docs/development.md`), `assets/`.
 - Needs FFmpeg on `PATH` or in `ffmpeg/bin/` (the code uses `libx264`, `vidstab`, `zscale`, `drawtext`, so a "full" or "essentials" GPL build). An NVIDIA GPU is optional (NVENC).

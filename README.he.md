@@ -16,7 +16,7 @@
 [![CI](https://github.com/solvaris-studio/clipforge-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/solvaris-studio/clipforge-app/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
-![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB)
 
 ![קליפ נטען לסטודיו, בוחרים סגנון, מריצים, וה-Short מופיע בתוצרים](docs/images/he/demo.gif)
 
