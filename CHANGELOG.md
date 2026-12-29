@@ -2,6 +2,34 @@
 
 What changed in each ClipForge release, by topic. Dates are release dates (YYYY-MM-DD).
 
+## 2.5.1 - 2026-12-30
+
+A small release that fixes the first start of 2.5.0. Settings, projects and styles stay as they are.
+
+### Starting
+
+- The first start is faster. The compiled files in the 2.5.0 zip were rejected on computers outside the UTC time zone,
+  so everything was compiled again on the first start.
+- `ClipForge.exe` shows a small "ClipForge is starting" window until the browser opens. Before, nothing appeared for up
+  to a minute and it looked as if the click did nothing.
+- A second click during the start waits for the first one, and does not start a second server on the same data.
+
+### Fixes
+
+- The first page after an update from an older version no longer shows an error while the database is upgraded.
+- Changing the order of the clips while the file list is still loading is no longer undone when the list arrives.
+- "Reset all" of a data video no longer fails when one of its files is being read at that moment.
+
+### README
+
+- The README is available in every language of the app: English, Hebrew, Spanish, Brazilian Portuguese, German, Russian
+  and Arabic, in `docs/readme`. The last five were translated with AI, and corrections are welcome.
+
+### Under the hood
+
+- Updated libraries, including google-genai 3 and cryptography 51. Running from source needs Python 3.12 or newer; the
+  download brings its own Python.
+
 ## 2.5.0 - 2026-12-29
 
 A large release: a new home screen and a tidier interface in seven languages, a crop that follows the action, privacy

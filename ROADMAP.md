@@ -2,9 +2,9 @@
 
 What we'd like ClipForge to do next, by area. Nothing here is a promise or has a date; plans change with what people need. Shipped changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-## Where we are: 2.5.0
+## Where we are: 2.5.1
 
-ClipForge 2.5.0 is the current release. It added a home screen and a tidier interface in seven languages, a crop that follows the action, privacy blur, new data videos, one publishing form, and a daily backup with a restore screen. Everything shipped is in [CHANGELOG.md](CHANGELOG.md).
+ClipForge 2.5.1 is the current release, with fixes for 2.5.0, which added a home screen and a tidier interface in seven languages, a crop that follows the action, privacy blur, new data videos, one publishing form, and a daily backup with a restore screen. Everything shipped is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Next
 
