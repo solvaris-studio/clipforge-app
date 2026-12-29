@@ -1,6 +1,6 @@
 # Translating ClipForge
 
-The web interface can be shown in more languages. Each language is one file, `src/entrypoints/web/i18n/<code>.json`, and it is keyed by the English text, so you do not need to know Hebrew:
+ClipForge can be shown in more languages. Each language is one file, `src/entrypoints/web/i18n/<code>.json`, and it is keyed by the English text, so you do not need to know Hebrew:
 
 ```json
 {"strings": {"Publishing form": "Formulario de publicación", "Filter ($1)": "Filtro ($1)"}}
@@ -30,4 +30,4 @@ uv run python dev/i18n_status.py es --merge todo.json   # after you filled in th
 
 A new language needs one line in `LANGUAGES` in `src/utils/shared/ui_catalog.py`: its code, its own name, the writing direction and the locale for dates. The language appears in the picker (the theme button in the top bar) once its file exists.
 
-The desktop control center and the documentation are in Hebrew and English only.
+The desktop control center and the names of the scripts use the same files, without the icon in front of the text. The documentation is in English.

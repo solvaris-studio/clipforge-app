@@ -5,6 +5,7 @@ import os
 from utils.shared.atomic_write import atomic_write_json
 from utils.shared.file_lock import file_lock
 from utils.shared import data_paths, install_profile
+from utils.shared.ui_language import LANGUAGES
 
 CONFIG_FILE = data_paths.path(data_paths.CONFIG)
 # מנעול חוצה-תהליכים סביב כל קריאה-שינוי-כתיבה של config.json - גם הדסקטופ
@@ -544,7 +545,7 @@ class AppState:
                 if self.theme_mode not in THEME_MODES:
                     print(f"[state] 'theme_mode' לא מוכר ({self.theme_mode!r}) - חוזר ל-'dark'.")
                     self.theme_mode = "dark"
-                if self.language not in ("he", "en"):
+                if self.language not in LANGUAGES:
                     print(f"[state] 'language' לא מוכר ({self.language!r}) - חוזר ל-'he'.")
                     self.language = "he"
                 if self.story_cutter_ai_provider not in ("gemini", "local"):

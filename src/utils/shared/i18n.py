@@ -1,7 +1,7 @@
 # utils/shared/i18n.py
 #
-# מנגנון תרגום פשוט: t(hebrew_text) מחזיר את התרגום לאנגלית אם state.language == "en",
-# אחרת מחזיר את הטקסט העברי המקורי כמו שהוא. המפתח במילון התרגומים הוא תמיד
+# מנגנון תרגום פשוט: t(hebrew_text) מחזיר בעברית את הטקסט המקורי כמו שהוא, באנגלית את התרגום
+# שכאן, ובכל שפה אחרת את התרגום של האנגלית מ-web/i18n/<code>.json (ui_catalog.py, 2.5) - ובלעדיו אנגלית. המפתח במילון התרגומים הוא תמיד
 # הטקסט העברי המקורי (לא מזהה סמלי מופשט) - כך שאין צורך להמציא/לתחזק שמות
 # מפתח נפרדים, וקל לראות בקוד בדיוק אילו טקסטים מתורגמים.
 #
@@ -14,28 +14,30 @@
 # ב-utils/shared/state.py (אין רענון חי של widgets קיימים בלי לבנות מחדש את כל העץ).
 
 import re
+from functools import lru_cache
 
 from utils.shared.state import state
+from utils.shared.ui_catalog import from_english
+from utils.shared.ui_language import RTL_LANGUAGES
 
-# מפצה על באג ידוע בפריסת הטקסט של Tk (הרכיב הגרפי הבסיסי של Tkinter/
-# customtkinter, לא קוד שלנו): Tcl/Tk הרגיל (אומת: אין הטמעת bidi משלו,
-# tk.call('info','patchlevel') -> 8.6.12 רגיל) לפעמים מציג טקסט עברי טהור
-# (בלי אותיות/ספרות לועזיות) עם סדר המילים הפוך על המסך - "זיהוי וחיתוך
-# קליפים אוטומטי" מוצג כ"אוטומטי קליפים וחיתוך זיהוי". האותיות *בתוך* כל
-# מילה מוצגות נכון (כנראה שכבת עיצוב הגופנים של Windows כבר מטפלת בכיוון
-# ברמת התו), והתופעה לא קרתה במחרוזות מעורבות עברית+אנגלית (כמו "פרסום
-# Rocket Shorts") - שם סדר המילים כבר מוצג נכון. לכן מתקנים (הופכים את סדר
-# המילים המופרדות ברווח) רק במקרה הטהור, כדי לא לשבור את מה שכבר עובד.
-_LATIN_OR_DIGIT_PATTERN = re.compile(r"[A-Za-z0-9]")
+# כיוון הטקסט ב-Tk: אין לו כיוון פסקה, ולכן משפט מעורב ("פרסום Shorts עכשיו") או סימן פיסוק בסוף מצוירים משמאל לימין.
+# סימן כיוון (RLE ... PDF) סביב הטקסט מסדר את זה, בתנאי שהגופן מכיל את האותיות: בגופן בלי עברית (Roboto, ברירת המחדל של
+# customtkinter, ו-Consolas) Windows מצייר כל מילה בנפרד משמאל לימין. לכן כל האפליקציה ב-Segoe UI (ui/widgets.py).
+# 2.5: קודם סדר המילים נהפך כאן בקוד. זה התאים ל-Roboto, והפך את כל הטקסטים שב-Segoe UI.
+_RTL_LETTER = re.compile("[\u0590-\u06ff]")
+_marks_on = False
 
 
-def fix_hebrew_word_order(text):
-    if not text or _LATIN_OR_DIGIT_PATTERN.search(text):
+def use_direction_marks(on=True):
+    """רק האפליקציה השולחנית מדליקה: השרת והסקריפטים צריכים את הטקסט בלי תווים נוספים."""
+    global _marks_on
+    _marks_on = on
+
+
+def mark_direction(text):
+    if not _marks_on or not text or state.language not in RTL_LANGUAGES or not _RTL_LETTER.search(text):
         return text
-    words = text.split(" ")
-    if len(words) < 2:
-        return text
-    return " ".join(reversed(words))
+    return "\n".join(f"\u202b{line}\u202c" if line else line for line in text.split("\n"))
 
 
 TRANSLATIONS = {
@@ -293,7 +295,7 @@ TRANSLATIONS = {
     "הבדיקה עצמה נכשלה: {error}": "The check itself failed: {error}",
     "תיקיית workspace/ (קליפים/תוצרים)": "workspace/ folder (clips/outputs)",
     "מנעול רינדור חוצה-תהליכים": "Cross-process render lock",
-    "פנוי": "Free",
+    "פנוי": "Available",
     "תקוע (PID {pid}) - ישוחרר אוטומטית בניסיון התפיסה הבא": "Stuck (PID {pid}) - will auto-release on the next acquire attempt",
     "תפוס כרגע (PID {pid}) - רינדור אחר פעיל": "Currently held (PID {pid}) - another render is active",
     "הערת המחשב למשימות מתוזמנות": "Waking the PC for scheduled tasks",
@@ -352,25 +354,231 @@ TRANSLATIONS = {
     "[ERROR] הרינדור של {name} נכשל: {error}": "[ERROR] Rendering {name} failed: {error}",
     "[APPROVED] נוצר: {path}": "[APPROVED] Created: {path}",
     "[SUCCESS] העיבוד הסתיים.": "[SUCCESS] Processing finished.",
+
+    # --- 2.5: טקסטים שהוצגו בעברית גם באנגלית (tests/gui/test_desktop_languages.py מוודא שלא חסר אף אחד) ---
+    "\n[קריסה] הבוט נסגר בלי שביקשת - מפעיל מחדש אוטומטית ({n}/{max})...":
+        "\n[Crash] The bot closed without being asked to - restarting it automatically ({n}/{max})...",
+    "סטטוס בוט: קרס - נדרשת הפעלה ידנית 🔴": "Bot status: Crashed - start it manually 🔴",
+    "סטטוס בוט: שגיאת הגדרה - ראו את הלוג 🔴": "Bot status: Configuration error - see the log 🔴",
+    "\n[שגיאת הגדרה] הבוט לא הופעל מחדש - תקן את ההגדרה שמופיעה למעלה ולחץ שוב על 'הפעל בוט'.":
+        "\n[Configuration error] The bot was not restarted - fix the setting shown above and click 'Start Bot' again.",
+    "\n[קריסה חוזרת] הבוט קרס {n} פעמים ב-5 הדקות האחרונות - עצירת ניסיונות הפעלה מחדש אוטומטיים. תקן את הבעיה ולחץ שוב על 'הפעל בוט' ידנית.":
+        "\n[Repeated crash] The bot crashed {n} times in the last 5 minutes - no more automatic restarts. Fix the problem and click 'Start Bot' again.",
+    "🔗 פייפליין - הרצת כמה סקריפטים ברצף": "🔗 Pipeline - Run several scripts in a row",
+    "⏸️ השהה": "⏸️ Pause",
+    "🔗 פייפליין": "🔗 Pipeline",
+    "🔍 חפש בקונסולה...": "🔍 Search the console...",
+    "מושהה": "Paused",
+    "סקריפטים זמינים": "Available scripts",
+    "סדר הפייפליין": "Pipeline order",
+    "📜 עוד לא בוצעו ריצות.": "📜 No runs yet.",
+    "📜 ריצות אחרונות: ": "📜 Recent runs: ",
+    "הריצה התחילה...": "The run has started...",
+    "▶️ המשך": "▶️ Resume",
+    "הגיע ל-50% מהריצה...": "The run has reached 50%...",
+    "בחר סקריפטים לפי הסדר הרצוי. כל שלב מתחיל רק אחרי שהקודם הצליח, על אותה תיקיית עבודה שנבחרה למעלה.":
+        "Choose scripts in the order you want. Each step starts only after the previous one succeeded, on the working folder selected above.",
+    "🗑️ נקה הכל": "🗑️ Clear All",
+    "▶ הרץ פייפליין": "▶ Run Pipeline",
+    " · עוד {n} בתור": " · {n} more queued",
+    "✅ הפייפליין הושלם בהצלחה ({n} שלבים).\n": "✅ The pipeline completed successfully ({n} steps).\n",
+    "❌ הפייפליין נעצר - שלב {step} נכשל.\n": "❌ The pipeline stopped - step {step} failed.\n",
+    "הפייפליין ריק - הוסף סקריפטים מלמעלה.": "The pipeline is empty - add scripts from the list above.",
+    "🔐 גיבוי מוצפן": "🔐 Encrypted Backup",
+    "הזן סיסמה לגיבוי (תידרש שוב בשחזור):": "Enter a password for the backup (you will need it to restore):",
+    "הגיבוי נוצר בהצלחה ({count} קבצים):\n{path}": "The backup was created ({count} files):\n{path}",
+    "♻️ שחזור מגיבוי מוצפן": "♻️ Restore from Encrypted Backup",
+    "הזן את הסיסמה של הגיבוי הזה:": "Enter this backup's password:",
+    "שוחזרו {count} קבצים. הפעל מחדש את התוכנה כדי שהשינוי ייכנס לתוקף.": "{count} files restored. Restart the app for the change to take effect.",
+    "שמור גיבוי מוצפן בשם": "Save encrypted backup as",
+    "בחר קובץ גיבוי מוצפן": "Choose an encrypted backup file",
+    "לשחזר מהגיבוי הזה? כל קובץ קיים שיידרס יגובה קודם ל-.bak, אבל מומלץ לוודא שהבוט אינו פעיל.\nיידרש הפעלה מחדש של התוכנה.":
+        "Restore from this backup? Every existing file that is overwritten is first saved as .bak, but make sure the bot is not running.\nThe app will need to be restarted.",
+    "🔐 צור גיבוי מוצפן": "🔐 Create an encrypted backup",
+    "♻️ שחזר מגיבוי מוצפן": "♻️ Restore from an encrypted backup",
+    "חודשי": "Monthly",
+    "שנתי": "Yearly",
+    "רינדורים מקבילים (NVENC):": "Parallel renders (NVENC):",
+    "🎮 גלה מגבלה בפועל": "🎮 Detect the actual limit",
+    "ריקאפ אוטומטי (דרך הבוט):": "Automatic recap (via the bot):",
+    "כתוביות אוטומטיות (תמלול Whisper):": "Automatic captions (Whisper transcription):",
+    "תרגם לאנגלית": "Translate to English",
+    "קיצור מקלדת ל-Clip That! (OBS, ריק=כבוי):": "Clip That! hotkey (OBS, empty = off):",
+    "תיקיית מעקב (Streamlabs/ShadowPlay, ריק=כבוי):": "Watch folder (Streamlabs/ShadowPlay, empty = off):",
+    "תיקיית הפלט של תוכנת הלכידה": "The capture program's output folder",
+    "בודק... (מריץ כמה קידודי NVENC זעירים בו-זמנית, עד כמה שניות)": "Checking... (running a few tiny NVENC encodes at once, up to a few seconds)",
+    "בחר את תיקיית הפלט של תוכנת הלכידה": "Choose the capture program's output folder",
+    "✅ הכרטיס תומך ב-{n} רינדורים מקבילים בפועל - הוחל אוטומטית (זכור/י ללחוץ 'שמור הגדרות').":
+        "✅ The card supports {n} parallel renders - applied automatically (remember to click 'Save Settings').",
+    "לא זוהה NVENC פעיל (אין GPU של NVIDIA, או שהוא לא נתמך) - ההגדרה הידנית נשארת ללא שינוי.":
+        "No active NVENC detected (no NVIDIA GPU, or it isn't supported) - the manual setting is unchanged.",
+    "ללא מחיקה": "Keep forever",
+    "בחר פרופיל...": "Choose a profile...",
+    "☁️ Gemini (מדויק יותר, בתשלום/מכסה)": "☁️ Gemini (more accurate, paid/quota)",
+    "💻 מקומי - Ollama (חינמי, פחות מדויק)": "💻 Local - Ollama (free, less accurate)",
+    "⬆️⬅️ שמאל-עליון": "⬆️⬅️ Top left",
+    "⬆️ מרכז-עליון": "⬆️ Top center",
+    "⬆️➡️ ימין-עליון": "⬆️➡️ Top right",
+    "⬇️⬅️ שמאל-תחתון": "⬇️⬅️ Bottom left",
+    "⬇️ מרכז-תחתון": "⬇️ Bottom center",
+    "⬇️➡️ ימין-תחתון": "⬇️➡️ Bottom right",
+    "⏺️ מרכז": "⏺️ Center",
+    "H.264 (CPU, תאימות מקסימלית)": "H.264 (CPU, most compatible)",
+    "AV1 (GPU NVENC, הדור הבא)": "AV1 (GPU NVENC, next generation)",
+    "👤 פרופילים": "👤 Profiles",
+    "📐 פורמט וקרופ": "📐 Format and crop",
+    "✂️ חיתוך וזמנים": "✂️ Trimming and timing",
+    "🔊 אודיו": "🔊 Audio",
+    "🎨 צבע ופילטרים ויזואליים": "🎨 Color and visual filters",
+    "🎞️ תנועה ו-FPS": "🎞️ Motion and FPS",
+    "💬 כתוביות": "💬 Captions",
+    "📦 קידוד ויצוא": "📦 Encoding and export",
+    "⚙️ משאבי-מחשב ותשתית": "⚙️ Computer resources",
+    "תחתון": "Bottom",
+    "עליון": "Top",
+    "מרכז": "Center",
+    "גבוה (ברירת מחדל)": "High (default)",
+    "בינוני": "Medium",
+    "נמוך": "Low",
+    "אוטומטי (לפי עומס)": "Auto (by load)",
+    "כבוי (ברירת מחדל)": "Off (default)",
+    "שניהם": "Both",
+    "📖 מקראה - כל ההגדרות בעורך-העל": "📖 Glossary - every setting in the super-editor",
+    "שינויים לא-שמורים": "Unsaved changes",
+    "יש שינויים לא-שמורים בפרופיל הנוכחי. לעבור בכל זאת ולוותר עליהם?": "The current profile has unsaved changes. Switch anyway and discard them?",
+    "⭐ הגדר מועדפים": "⭐ Choose Favorites",
+    "פרופיל נשמר": "Profile saved",
+    "פרופיל עודכן": "Profile updated",
+    "📂 עיון...": "📂 Browse...",
+    "שיפוט קליפים באמצעות:": "Judge clips using:",
+    "🔄 עדכן": "🔄 Update",
+    "✏️ שנה שם": "✏️ Rename",
+    "למשל: קליפים של משחקים": "For example: gameplay clips",
+    "🖼️ עיון...": "🖼️ Browse...",
+    "💡 אפשר לגרור את ה-watermark למעלה למיקום מדויק": "💡 You can drag the watermark above to an exact position",
+    "↩️ בטל מיקום מותאם (חזרה לרשימה)": "↩️ Cancel the custom position (back to the list)",
+    "עד הסוף": "To the end",
+    "למשל 30 או 30000/1001": "For example 30 or 30000/1001",
+    "שמור אודיו": "Keep audio",
+    "חפש מונח...": "Search a term...",
+    "● שינויים לא-שמורים": "● Unsaved changes",
+    "איפוס לברירת מחדל": "Reset to default",
+    "לאפס את כל הגדרות עורך-העל לברירת המחדל? פרופילים שמורים לא יימחקו.":
+        "Reset all super-editor settings to default? Saved profiles are not deleted.",
+    "שינוי שם פרופיל": "Rename Profile",
+    "גרור תיקייה/קובץ וידאו לכאן, או הקלד נתיב...": "Drag a folder or video file here, or type a path...",
+    "הקלד נתיב תיקייה...": "Type a folder path...",
+    "גרור תמונת watermark לכאן, או הקלד נתיב...": "Drag a watermark image here, or type a path...",
+    "הקלד נתיב לתמונת watermark...": "Type the path of a watermark image...",
+    "{n} מתגים פעילים": "{n} switches on",
+    "{n} שדות מלאים": "{n} fields filled in",
+    "ללא הגדרות מיוחדות": "No special settings",
+    "💾 שמור פרופיל": "💾 Save Profile",
+    '👋 טיפ: אפשר לסמן הגדרות כ⭐מועדפות (בקטגוריית "פרופילים"), לגרור watermark ישירות על התצוגה המקדימה, וללחוץ "📖 מקראה" לכל ההסברים במקום אחד.':
+        '👋 Tip: you can mark settings as ⭐favorites (in the "Profiles" category), drag the watermark right on the preview, and click "📖 Glossary" for all the explanations in one place.',
+    "הבנתי": "Got it",
+    "פרופיל מוכן:": "Ready-made profile:",
+    "📖 מקראה": "📖 Glossary",
+    "↺ אפס לברירת מחדל": "↺ Reset to default",
+    "שמור את ההגדרות הנוכחיות כפרופיל שלי:": "Save the current settings as my profile:",
+    "⭐ הגדר מועדפים...": "⭐ Choose favorites...",
+    "אורך יעד לטיימלאפס (שניות):": "Timelapse target length (seconds):",
+    "סגור": "Close",
+    "✅ סגור ושמור": "✅ Close and Save",
+    'אין מועדפים עדיין - לחץ "⭐ הגדר מועדפים..." בקטגוריית "פרופילים" כדי לבחור.':
+        'No favorites yet - click "⭐ Choose favorites..." in the "Profiles" category to pick some.',
+    "🕐 הורצו לאחרונה": "🕐 Recently run",
+    "📈 ניצולת לאורך זמן": "📈 Usage over time",
+    "מהיר יותר": "faster",
+    "איטי יותר": "slower",
+    "↩️ בטל פעולה אחרונה": "↩️ Undo the last action",
+    "⚡ --hwaccel ב-video_editor.py: {pct}% {direction} בממוצע ({n1} ריצות לעומת {n2})":
+        "⚡ --hwaccel in video_editor.py: {pct}% {direction} on average ({n1} runs compared with {n2})",
+    "לא נמצאו ריצות תואמות.": "No matching runs found.",
+    "↩️ הוחזרו {restored} קבצים למקורם ({skipped} דולגו)": "↩️ {restored} files moved back ({skipped} skipped)",
+    "📈 היסטוריית חומרה (24 שעות)": "📈 Hardware history (24 hours)",
+    "🔍 חפש בהיסטוריה (שם סקריפט, קובץ, סטטוס, תאריך...)": "🔍 Search the history (script name, file, status, date...)",
+    "כהה (Dark)": "Dark",
+    "בהיר (Light)": "Light",
+    "ניגודיות גבוהה (High-Contrast)": "High contrast",
+    "🎨 עיצוב": "🎨 Design",
+    "🌐 כללי": "🌐 General",
+    "אישור": "OK",
+    "ביטול": "Cancel",
+    "בודק את המערכת...": "Checking the system...",
+    "🔔 עדכון זמין": "🔔 Update Available",
+    "⬇️ עדכן עכשיו (git pull + uv sync)": "⬇️ Update now (git pull + uv sync)",
+    "חפש בלוג...": "Search the log...",
+    "⚡ בודק תוקף אמיתי מול Gemini/Twitch/Discord (שולח בקשות רשת) - לא רץ אוטומטית":
+        "⚡ Checks the keys with Gemini/Twitch/Discord (sends network requests) - never runs by itself",
+    "🔑 בדוק תוקף Credentials": "🔑 Check credential validity",
+    "🔄 גיל המפתחות (מתי כל credential הוחלף לאחרונה) - בלי קריאת רשת:": "🔄 Key age (when each credential was last rotated) - no network call:",
+    "עדכון אוטומטי": "Automatic Update",
+    "זה ירוץ 'git pull' ואז 'uv sync' על תיקיית הפרויקט הזו. ממשיכים?":
+        "This runs 'git pull' and then 'uv sync' in this project's folder. Continue?",
+    "מעדכן...": "Updating...",
+    "מריץ git pull + uv sync...": "Running git pull + uv sync...",
+    "לא מוגדר": "Not configured",
+    "2️⃣ בדיקת תקינות המערכת (ffmpeg, GPU, מסד נתונים, שטח דיסק):": "2️⃣ System check (ffmpeg, GPU, database, disk space):",
+    "🔔 גרסה חדשה זמינה: {version}": "🔔 A new version is available: {version}",
+    "הגרסה המותקנת: {version}": "Installed version: {version}",
+    "🔗 פתח את עמוד ההורדה": "🔗 Open the download page",
+    "סינון:": "Filter:",
+    "גיל לא ידוע (הוגדר ידנית ב-.env, לא דרך הכספת)": "Age unknown (set manually in .env, not through the vault)",
+    "ערך חדש...": "New value...",
+    "{days} ימים מאז הסבב האחרון": "{days} days since the last rotation",
+    "🔄 סבב": "🔄 Rotate",
+    "תהליכי ffmpeg/ffprobe יתומים": "Orphaned ffmpeg/ffprobe processes",
+    "Credentials מוגדרים (Gemini/Twitch/Discord)": "Credentials configured (Gemini/Twitch/Discord)",
+    "מפתח Gemini API": "Gemini API key",
+    "קובצי הנתונים ב-data/ (JSON)": "Data files in data/ (JSON)",
+    "{n} תהליכים יתומים רצים (PIDs: {pids}) - כנראה תהליך הורה שנסגר/קרס בזמן שה-ffmpeg עדיין רץ":
+        "{n} orphaned processes are running (PIDs: {pids}) - their parent process probably closed or crashed while ffmpeg was still running",
+    "חסר - זיהוי AI של קליפים, כותרות ו-SEO יעבדו רק בתבנית/שיפוט מקומי. הגדר GEMINI_API_KEY ב-.env או ב-Credential Manager":
+        "Missing - AI clip detection, titles and SEO will use only the template or the local model. Set GEMINI_API_KEY in .env or in Credential Manager",
+    "{n} קבצים תקינים": "{n} valid files",
+    "psutil לא מותקן - הבדיקה מדולגת": "psutil is not installed - the check is skipped",
+    "אין תהליכי ffmpeg/ffprobe יתומים": "No orphaned ffmpeg/ffprobe processes",
+    "מוגדר": "Configured",
+    "תיקיית data/ עוד לא נוצרה - תיווצר בהרצה הראשונה": "The data/ folder does not exist yet - it is created on the first run",
+    "קבצים פגומים (לא שונו): {files}": "Damaged files (not changed): {files}",
+    "✅ בדיקת תקינות בהפעלה: ffmpeg, מפתח Gemini, שטח בדיסק וקובצי data/ תקינים":
+        "✅ Startup check: ffmpeg, the Gemini key, disk space and the data/ files are fine",
+    "בדיקת תקינות בהפעלה - נמצאו {n} בעיות:": "Startup check - {n} problems found:",
+    "הבדיקה נכשלה: {error}": "The check failed: {error}",
+    "מבנה לא צפוי": "Unexpected structure",
+    " · נותרו כ-{time}": " · about {time} left",
+    'הפרופיל "{name}" נשמר בהצלחה.': 'The profile "{name}" was saved.',
+    'הפרופיל "{name}" עודכן בהצלחה.': 'The profile "{name}" was updated.',
+    'שם חדש לפרופיל "{name}":': 'New name for the profile "{name}":',
+    "קובצי תמונה": "Image files",
+    "כל הקבצים": "All files",
 }
 
 
-def t(text, /, _fix_word_order=True, **kwargs):
+@lru_cache(maxsize=1)
+def field_help_english():
+    """המונחים וההסברים של הגדרות הסטודיו: עברית -> אנגלית. הם כתובים ב-video_editor_field_help*.py, לא כאן."""
+    from utils.video.video_editor_field_help import FIELD_HELP
+    from utils.video.video_editor_field_help_en import FIELD_HELP_EN
+    return {he: en for key, texts in FIELD_HELP_EN.items() if key in FIELD_HELP
+            for he, en in zip((FIELD_HELP[key].term, FIELD_HELP[key].tooltip), texts)}
+
+
+def _translate(text):
+    english = TRANSLATIONS.get(text) or field_help_english().get(text)
+    return from_english(english, state.language) if english else text
+
+
+def t(text, /, **kwargs):
     # text מוגדר positional-only (ה-"/") בכוונה: קריאה כמו t("...{text}...", text=x)
     # (תבנית שמכילה placeholder בשם "text") הייתה מתנגשת עם הפרמטר הזה עצמו -
     # "t() got multiple values for argument 'text'" - וקרסה כל קריאה ל-run_task()
     # שעברה דרך update_led_indicator() ב-gui_manager.pyw. positional-only מבטל
     # את ההתנגשות: "..." תמיד נקשר למיקום, וה-kwarg "text=" זורם ל-kwargs בלבד.
-    # _fix_word_order (שם עם קידומת "_" מאותה סיבה - לא סביר שתבנית תשתמש
-    # ב-placeholder בשם הזה, אבל עדיף להיזהר) מאפשר לקורא לבקש את הטקסט
-    # המתורגם *בלי* תיקון סדר-המילים - למקרים שבהם הטקסט הזה רק "אבן בניין"
-    # שתורכב עם עוד טקסט אחר-כך (למשל icon+name), לא התצוגה הסופית בעצמה.
-    # אם התיקון קורה כאן ושוב על המחרוזת המורכבת בהמשך, זה הופך פעמיים
-    # (שקול לביטול) ולא מתקן שום דבר - זה בדיוק הבאג שהיה ב-get_script_metadata()
-    # ותוקן (ראו utils/shared/script_metadata.py) - אותה בעיה יכולה לקרות בכל t()
-    # שמחזיר "אבן בניין" ולא טקסט-תצוגה-סופי.
-    if state.language == "en":
-        text = TRANSLATIONS.get(text, text)
+
+    if state.language != "he":
+        text = _translate(text)
 
     if kwargs:
         try:
@@ -378,7 +586,4 @@ def t(text, /, _fix_word_order=True, **kwargs):
         except (KeyError, IndexError, ValueError):
             pass
 
-    if state.language != "en" and _fix_word_order:
-        text = fix_hebrew_word_order(text)
-
-    return text
+    return mark_direction(text)

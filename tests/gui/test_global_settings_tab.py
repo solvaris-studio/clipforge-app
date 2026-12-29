@@ -41,8 +41,6 @@ def comp(shared_tk_root):
 
 
 def test_encrypted_backup_buttons_are_constructed(comp):
-    # t() מפעיל fix_hebrew_word_order (הופך את סדר המילים) על כל טקסט עברי
-    # ללא ספרות/לטינית - אז בודקים מילים בודדות, לא צירוף רב-מילים בסדר קבוע.
     texts = [w.cget("text") for w in comp.card_left.winfo_children() if isinstance(w, ctk.CTkButton)]
     assert any("גיבוי" in t and "מוצפן" in t for t in texts)
     assert any("שחזר" in t for t in texts)

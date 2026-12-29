@@ -373,8 +373,9 @@ function _uiInitPrefs() {
   _uiBuildLanguageMenu();
   const saved = _uiPrefGet("uiLang", "");
   if (saved) { if (saved !== "he") setUiLanguage(saved).finally(_uiLangReady); else { _uiSyncPrefsMenu(); _uiLangReady(); } return; }
-  // 30.10.2026: בדפדפן עוד אין בחירה - השפה של ההתקנה (אנגלית בחדשה, עברית נשמרת בקיימת - utils/shared/ui_language.py)
+  // 30.10.2026: בדפדפן עוד אין בחירה - השפה של ההתקנה (אנגלית בחדשה, עברית נשמרת בקיימת,
+  // או מה שנבחר באפליקציה השולחנית - utils/shared/ui_language.py)
   _uiSyncPrefsMenu();
-  fetch("/api/settings/style").then(r => r.json()).then(s => s.language === "he" ? "he" : _uiBrowserLanguage()).catch(() => "en")
+  fetch("/api/settings/style").then(r => r.json()).then(s => s.language === "en" ? _uiBrowserLanguage() : s.language).catch(() => "en")
     .then((lang) => _uiPrefGet("uiLang", "") || _uiLangChosen ? null : setUiLanguage(lang)).finally(_uiLangReady);
 }

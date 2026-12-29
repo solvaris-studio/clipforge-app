@@ -10,22 +10,27 @@
 # ידנית (anchor="e" וכו') לא צריך להשתנות - זה כלי לעבודה הבאה.
 
 from utils.shared.state import state
+from utils.shared.ui_language import RTL_LANGUAGES
+
+
+def is_rtl():
+    return state.language in RTL_LANGUAGES
 
 
 def rtl_side(logical_side):
     """ממיר צד לוגי ("start"/"end") לצד pack() פיזי (left/right) לפי כיוון
-    השפה - בעברית start=right, end=left; באנגלית start=left, end=right.
+    השפה - בעברית ובערבית start=right, end=left; בשאר השפות להפך.
     "left"/"right" ממשי עובר כמו שהוא בלי שינוי, לנוחות קריאה."""
     if logical_side == "start":
-        return "left" if state.language == "en" else "right"
+        return "right" if is_rtl() else "left"
     if logical_side == "end":
-        return "right" if state.language == "en" else "left"
+        return "left" if is_rtl() else "right"
     return logical_side
 
 
 def rtl_column(index, total_columns):
     """ממיר אינדקס עמודה לוגי (0 = start, קרוב לתחילת הקריאה) לאינדקס grid()
     פיזי, לפי כיוון השפה וסך העמודות בשורה."""
-    if state.language == "en":
+    if not is_rtl():
         return index
     return total_columns - 1 - index

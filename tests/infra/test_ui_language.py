@@ -47,3 +47,11 @@ def test_a_broken_config_is_not_overwritten(tmp_path):
     (tmp_path / "config.json").write_text("{not json", encoding="utf-8")
     assert _ensure(tmp_path) == "he"
     assert (tmp_path / "config.json").read_text(encoding="utf-8") == "{not json"
+
+
+def test_current_is_english_for_a_language_without_its_own_server_texts(tmp_path):
+    """כותרות וכרטיסים קיימים רק בעברית ובאנגלית: CARD_TEXTS["es"] היה נופל."""
+    from utils.shared.ui_language import current
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({"language": "ar"}), encoding="utf-8")
+    assert current(str(config)) == "en" and _ensure(tmp_path) == "ar"

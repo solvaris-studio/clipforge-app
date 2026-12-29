@@ -21,7 +21,7 @@ blur, two new kinds of data video, and a round of work on security and reliabili
   **Restore**.
 - Five more languages: Spanish, Brazilian Portuguese, German, Russian and Arabic, next to English and Hebrew. They were
   translated with AI and have not been checked by native speakers, so corrections are welcome (see
-  [Translating ClipForge](docs/translating.md)). The desktop control center stays in English and Hebrew.
+  [Translating ClipForge](docs/translating.md)). The desktop control center has the same seven languages.
 - The page is smaller and opens faster, and text and colors are consistent on every screen.
 
 ### Studio
@@ -94,6 +94,8 @@ blur, two new kinds of data video, and a round of work on security and reliabili
   ClipForge is installed in.
 - Captions stay in time after a trim, a removed part or a speed change.
 - The studio works on a phone again.
+- The desktop control center showed about 175 texts in Hebrew also when it was set to English, and most of its Hebrew
+  titles with the words in reverse order.
 
 ### Good to know
 

@@ -6,7 +6,8 @@
 # את /api/settings/style כשבדפדפן עוד אין בחירה); הדסקטופ הקפוא ממשיך לקרוא את "language" מהקובץ, עם עברית כשאין.
 
 
-LANGUAGES = ("he", "en")
+LANGUAGES = ("he", "en", "es", "pt-BR", "de", "ru", "ar")   # כמו ui_catalog.LANGUAGES (טסט משווה)
+RTL_LANGUAGES = ("he", "ar")
 NEW_INSTALL = "en"
 EXISTING_INSTALL = "he"
 
@@ -19,7 +20,7 @@ def ensure_language(config_file: str, lock_file: str) -> str:
 
 
 def current(config_file: str = "") -> str:
-    """השפה של ההתקנה בלי לכתוב - לטקסטים שהשרת והסקריפטים מייצרים (כותרת ברירת מחדל, שם מכשיר, כרטיסי Wrapped). אותה
+    """"he" או "en" - השפה של ההתקנה בלי לכתוב, ואנגלית לכל שפה אחרת - לטקסטים שהשרת והסקריפטים מייצרים (כותרת ברירת מחדל, שם מכשיר, כרטיסי Wrapped). אותה
     החלטה כמו ensure_language (install_profile.language_of): בלי config.json - "en"; קובץ בלי המפתח או פגום - "he"."""
     from utils.shared import data_paths, install_profile
-    return install_profile.read_language(config_file or data_paths.path(data_paths.CONFIG))
+    return "he" if install_profile.read_language(config_file or data_paths.path(data_paths.CONFIG)) == "he" else "en"

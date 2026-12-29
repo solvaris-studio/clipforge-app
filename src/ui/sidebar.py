@@ -7,7 +7,7 @@ from utils.shared.state import PALETTE, state
 from utils.shared.hardware import get_system_stats, get_performance_history, get_gpu_stats, get_gpu_performance_history
 from utils.shared.script_metadata import get_script_metadata
 from utils.shared import job_history
-from utils.shared.i18n import t, fix_hebrew_word_order
+from utils.shared.i18n import t, mark_direction
 from ui.widgets import FONT_HEBREW_SUB, FONT_HEBREW_TEXT, FONT_HEBREW_TEXT_BOLD
 
 RECENTLY_RUN_LABEL = t("🕐 הורצו לאחרונה")
@@ -140,11 +140,8 @@ class SidebarComponent(ctk.CTkFrame):
             command=lambda b=basename: self._toggle_favorite(b)
         ).pack(side="right", padx=(4, 0))
 
-        # fix_hebrew_word_order על המחרוזת המורכבת השלמה (prefix+name), לא רק
-        # על metadata['name'] בבידוד - ראו utils/shared/script_metadata.py: get_script_metadata
-        # כבר לא מפעיל את זה בעצמו, בדיוק כדי שכל תצוגה תפעיל את זה בעצמה על
-        # הטקסט הסופי שהיא בונה (זה בדיוק מה שהיה שבור קודם).
-        button_text = fix_hebrew_word_order(f"{prefix}{metadata['name']}")
+        # השם מגיע בלי סימן כיוון - הוא חלק מטקסט שמורכב כאן
+        button_text = mark_direction(f"{prefix}{metadata['name']}")
         # הסקריפט הנבחר כרגע (state.selected_script) מודגש בצבע ה-accent - קודם
         # כל כפתור נראה זהה לחלוטין, בלי שום דרך לדעת מהסיידבר לבד מה רץ/נבחר.
         is_selected = path == state.selected_script

@@ -1,7 +1,10 @@
 # tests/infra/test_i18n.py
 
 
-from utils.shared.i18n import fix_hebrew_word_order, t
+import pytest
+
+from utils.shared import i18n
+from utils.shared.i18n import mark_direction, t
 from utils.shared.state import state
 
 
@@ -33,40 +36,26 @@ def test_kwarg_named_text_does_not_crash():
     assert "hello" in result
 
 
-def test_fix_hebrew_word_order_reverses_pure_hebrew_multiword():
-    assert fix_hebrew_word_order("זיהוי וחיתוך קליפים אוטומטי") == "אוטומטי קליפים וחיתוך זיהוי"
+@pytest.fixture
+def marks(monkeypatch):
+    monkeypatch.setattr(i18n, "_marks_on", True)
 
 
-def test_fix_hebrew_word_order_leaves_mixed_text_untouched():
-    assert fix_hebrew_word_order("פרסום Rocket Shorts (רינדור 4K)") == "פרסום Rocket Shorts (רינדור 4K)"
+@pytest.mark.parametrize("language", ["he", "ar"])
+def test_the_desktop_app_marks_the_direction_and_keeps_the_word_order(monkeypatch, marks, language):
+    # 2.5: קודם סדר המילים נהפך כאן, ורוב הכותרות (Segoe UI) הוצגו הפוך
+    monkeypatch.setattr(state, "language", language)
+    assert mark_direction("זיהוי וחיתוך קליפים") == "\u202bזיהוי וחיתוך קליפים\u202c"
+    assert mark_direction("فتح Shorts!\n\nنعم") == "\u202bفتح Shorts!\u202c\n\n\u202bنعم\u202c"
+    assert [mark_direction(text) for text in ("CPU: 45%", "", None)] == ["CPU: 45%", "", None]
 
 
-def test_fix_hebrew_word_order_leaves_single_word_untouched():
-    assert fix_hebrew_word_order("הגדרות") == "הגדרות"
+def test_no_mark_in_a_left_to_right_language(monkeypatch, marks):
+    monkeypatch.setattr(state, "language", "ru")
+    assert mark_direction("Детектор дежавю") == "Детектор дежавю"
+    assert mark_direction("קובץ.mp4") == "קובץ.mp4"
 
 
-def test_fix_hebrew_word_order_handles_empty_string():
-    assert fix_hebrew_word_order("") == ""
-
-
-def test_t_applies_word_order_fix_only_in_hebrew_mode(monkeypatch):
+def test_the_server_and_the_scripts_get_the_text_without_marks(monkeypatch):
     monkeypatch.setattr(state, "language", "he")
-    assert t("זיהוי וחיתוך קליפים") == "קליפים וחיתוך זיהוי"
-
-    monkeypatch.setattr(state, "language", "en")
-    # באנגלית אין תרגום למחרוזת הזו (לא במילון) - חוזרת כמו שהיא, בלי היפוך
-    assert t("זיהוי וחיתוך קליפים") == "זיהוי וחיתוך קליפים"
-
-
-def test_t_fix_word_order_false_skips_reversal_for_composable_fragments(monkeypatch):
-    # רגרסיה: get_script_metadata() ו-utils/shared/diagnostics.py היו הופכים "אבני
-    # בניין" (שם/תיאור) בזמן היצירה - עבד כשמוצג לבד, שבר כל מקום שמרכיב את זה
-    # לתוך מחרוזת גדולה יותר (icon+name). _fix_word_order=False מאפשר לקבל את
-    # הטקסט המתורגם בלי ההיפוך, כדי שהקורא יפעיל אותו בעצמו על התוצאה הסופית.
-    monkeypatch.setattr(state, "language", "he")
-    assert t("זיהוי וחיתוך קליפים", _fix_word_order=False) == "זיהוי וחיתוך קליפים"
-
-
-def test_t_fix_word_order_false_still_translates_in_english_mode(monkeypatch):
-    monkeypatch.setattr(state, "language", "en")
-    assert t("🚀 הסטודיו שלי", _fix_word_order=False) == "🚀 My Studio"
+    assert i18n._marks_on is False and t("זיהוי וחיתוך קליפים") == "זיהוי וחיתוך קליפים"

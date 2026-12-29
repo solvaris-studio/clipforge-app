@@ -63,7 +63,9 @@ from utils.media.game_playtime import record_playtime_tick
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
 from utils.shared.script_metadata import get_script_metadata
-from utils.shared.i18n import t, fix_hebrew_word_order
+from utils.shared.i18n import t, mark_direction, use_direction_marks
+use_direction_marks()   # לפני ui.*: חלק מהטקסטים שם מתורגמים בזמן הייבוא
+from utils.shared.rtl_layout import is_rtl
 from ui.sidebar import SidebarComponent
 from ui.dashboard import DashboardTabComponent
 from ui.settings_tab import SettingsTabComponent
@@ -79,7 +81,7 @@ from utils.bot.weekly_digest import maybe_send_weekly_digest
 from utils.shared.update_checker import check_for_update, RELEASES_PAGE_URL
 from utils.shared.version import APP_VERSION
 from utils.shared.data_dir import DATA_DIR
-from ui.widgets import FONT_FAMILY, FONT_HEBREW_TITLE, FONT_HEBREW_SUB, FONT_HEBREW_TEXT, FONT_BADGE, FONT_LOGS, TextRedirector, CommandPalette, NotificationDrawer, Spinner
+from ui.widgets import FONT_FAMILY, FONT_HEBREW_TITLE, FONT_HEBREW_SUB, FONT_HEBREW_TEXT, FONT_BADGE, FONT_LOGS, log_font, TextRedirector, CommandPalette, NotificationDrawer, Spinner
 
 BASE_DIR = _REPO_ROOT
 APP_ICON_ICO = os.path.join(BASE_DIR, "assets", "app_icon.ico")
@@ -225,9 +227,9 @@ class LauncherApp(*_APP_BASE_CLASSES):
                     row.pack(fill="x", pady=2)
                     icon = "✅" if ok else "❌"
                     color = state.current_theme["accent"] if ok else PALETTE["danger"]
-                    ctk.CTkLabel(row, text=fix_hebrew_word_order(f"{icon} {name}"), font=("Segoe UI", 11), text_color=color, anchor="e", justify="right").pack(fill="x")
+                    ctk.CTkLabel(row, text=mark_direction(f"{icon} {name}"), font=("Segoe UI", 11), text_color=color, anchor="e", justify="right").pack(fill="x")
                     if not ok:
-                        ctk.CTkLabel(row, text=detail, font=("Consolas", 9), text_color=PALETTE["text_muted"], anchor="e", justify="right", wraplength=400).pack(fill="x")
+                        ctk.CTkLabel(row, text=detail, font=log_font(9), text_color=PALETTE["text_muted"], anchor="e", justify="right", wraplength=400).pack(fill="x")
 
             self._main_dispatcher.call_soon(_show)
 
@@ -443,6 +445,7 @@ class LauncherApp(*_APP_BASE_CLASSES):
             border_color=accent_color, 
             segmented_button_selected_color=accent_color
         )
+        self.tabview._segmented_button.configure(font=(FONT_FAMILY, 12))   # ב-13 שמות הלשוניות ברוסית נחתכים
         self.tabview.grid(row=3, column=0, sticky="nsew", pady=(0, 10))
         
         tab_dash = self.tabview.add(t("🎮 לוח בקרה"))
@@ -493,8 +496,8 @@ class LauncherApp(*_APP_BASE_CLASSES):
         # בוחר אוטומטית רק את הכרטיסייה הראשונה שנוספת) הייתה תמיד יושבת הכי
         # משמאל. .move() מזיז את המיקום הוויזואלי בלבד, בלי לגעת באיזו כרטיסייה
         # פעילה - כך ש"לוח בקרה" גם יושב הכי מימין (סדר קריאה טבעי בעברית) וגם
-        # נשאר הכרטיסייה שנבחרת כברירת מחדל. באנגלית משאירים את הסדר הרגיל.
-        if state.language != "en":
+        # נשאר הכרטיסייה שנבחרת כברירת מחדל. בשפה משמאל לימין משאירים את הסדר הרגיל.
+        if is_rtl():
             all_tab_names = [t("🎮 לוח בקרה"), t("🤖 ניהול דיסקורד"),
                               t("⚙️ הגדרות"), t("🔊 סאונדבורד"), t("📊 סטטיסטיקות"), t("⏰ תזמון"),
                               t("✅ אישור קליפים")]
@@ -601,14 +604,9 @@ class LauncherApp(*_APP_BASE_CLASSES):
                 image = PILImage.new("RGB", (64, 64), PALETTE["bg_root"])
                 draw = PILImageDraw.Draw(image)
                 draw.ellipse((10, 10, 54, 54), fill=state.current_theme["accent"])
-            # _fix_word_order=False: t() הופך כברירת מחדל את סדר המילים כדי
-            # לפצות על באג רינדור ספציפי ל-Tk (ראו utils/shared/i18n.py) - אבל תפריט
-            # מגש המערכת של pystray מוצג דרך תפריט הקונטקסט הילידי של Windows,
-            # לא Tk, ולא סובל מאותו באג. הפעלת התיקון עליו הפכה את סדר המילים
-            # בכיוון ההפוך (הציגה "חלון שחזר" במקום "שחזר חלון").
             menu = pystray.Menu(
-                pystray.MenuItem(t("שחזר חלון", _fix_word_order=False), self.restore_from_tray, default=True),
-                pystray.MenuItem(t("סגור לגמרי", _fix_word_order=False), self.quit_app_fully)
+                pystray.MenuItem(t("שחזר חלון"), self.restore_from_tray, default=True),
+                pystray.MenuItem(t("סגור לגמרי"), self.quit_app_fully)
             )
             self.tray_icon = pystray.Icon("clipforge", image, "ClipForge", menu)
             threading.Thread(target=self.tray_icon.run, daemon=True).start()
@@ -719,12 +717,8 @@ class LauncherApp(*_APP_BASE_CLASSES):
                     row.pack(fill="x", pady=3)
                     icon = "✅" if ok else "❌"
                     color = state.current_theme["accent"] if ok else PALETTE["danger"]
-                    # fix_hebrew_word_order על המחרוזת המורכבת (icon+name) - name
-                    # כבר עבר t() בעצמו ב-utils/shared/diagnostics.py (יכול להיות הפוך אם
-                    # הוא עברית טהורה); בלי לתקן שוב כאן, הסימן (✅/❌) היה נופל
-                    # בקצה הלא-נכון של המחרוזת המשולבת.
-                    ctk.CTkLabel(row, text=fix_hebrew_word_order(f"{icon} {name}"), font=FONT_HEBREW_TEXT, text_color=color, anchor="e", justify="right").pack(fill="x")
-                    ctk.CTkLabel(row, text=detail, font=("Consolas", 10), text_color=PALETTE["text_muted"], anchor="e", justify="right", wraplength=480).pack(fill="x")
+                    ctk.CTkLabel(row, text=mark_direction(f"{icon} {name}"), font=FONT_HEBREW_TEXT, text_color=color, anchor="e", justify="right").pack(fill="x")
+                    ctk.CTkLabel(row, text=detail, font=log_font(10), text_color=PALETTE["text_muted"], anchor="e", justify="right", wraplength=480).pack(fill="x")
 
             self._main_dispatcher.call_soon(_show)
 
@@ -761,7 +755,7 @@ class LauncherApp(*_APP_BASE_CLASSES):
                     row = ctk.CTkFrame(credentials_frame, fg_color="transparent")
                     row.pack(fill="x", pady=2)
                     ctk.CTkLabel(row, text=f"{icon} {name}", font=FONT_HEBREW_TEXT, text_color=color, anchor="e", justify="right").pack(fill="x")
-                    ctk.CTkLabel(row, text=text, font=("Consolas", 9), text_color=PALETTE["text_muted"], anchor="e", justify="right", wraplength=480).pack(fill="x")
+                    ctk.CTkLabel(row, text=text, font=log_font(9), text_color=PALETTE["text_muted"], anchor="e", justify="right", wraplength=480).pack(fill="x")
                 credentials_frame.pack(fill="x", padx=15, pady=(0, 4))
 
             self._main_dispatcher.call_soon(_show_credentials)
@@ -816,7 +810,7 @@ class LauncherApp(*_APP_BASE_CLASSES):
                 row.pack(fill="x", pady=3)
                 ctk.CTkLabel(row, text=name, font=FONT_HEBREW_TEXT, anchor="e", justify="right").pack(fill="x")
                 ctk.CTkLabel(
-                    row, text=age_text, font=("Consolas", 9),
+                    row, text=age_text, font=log_font(9),
                     text_color=PALETTE["danger"] if stale else PALETTE["text_muted"], anchor="e", justify="right",
                 ).pack(fill="x")
                 entry_row = ctk.CTkFrame(row, fg_color="transparent")
@@ -925,7 +919,8 @@ class LauncherApp(*_APP_BASE_CLASSES):
                     # בודק גם את המרקר האנגלי (הודעות שנוצרות ב-GUI, עם t()) וגם
                     # את העברי (פלט של my_scripts/*.py - אלה תמיד ידפיסו בעברית,
                     # לא משנה איזו שפה נבחרה בממשק, כי לא תורגמו במסגרת הזו)
-                    if "SUCCESS" in message or "בהצלחה" in message or "successfully" in message.lower():
+                    if "SUCCESS" in message or "בהצלחה" in message or "successfully" in message.lower() \
+                            or t("הסתיים בהצלחה") in message:
                         color_tag = "green"
                         self.unified_log.tag_config("green", text_color=PALETTE["console_text"])
 
@@ -937,7 +932,7 @@ class LauncherApp(*_APP_BASE_CLASSES):
                         self.progress_bar.set(val)
                     except Exception:
                         pass
-                elif "הסתיים בהצלחה" in message or "completed successfully" in message:
+                elif "הסתיים בהצלחה" in message or t("הסתיים בהצלחה") in message:
                     self.progress_bar.set(1.0)
                     # עדכון שדה המונה ב-UI בסיום מוצלח - getattr כי log_message
                     # יכול להיקרא לפני ש-rocket_settings_comp נבנה בכלל

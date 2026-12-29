@@ -20,6 +20,7 @@ from utils.shared.render_lock import get_status as get_render_lock_status
 from utils.shared.health_status import format_duration
 from utils.shared import job_history
 from utils.shared.i18n import t
+from ui.widgets import log_font
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHUTDOWN_COUNTDOWN_SECONDS = 60
@@ -84,7 +85,7 @@ class DashboardTabComponent(ctk.CTkFrame):
 
         self.info_frame = ctk.CTkFrame(self, corner_radius=10, fg_color=PALETTE["surface_deep"], height=80, border_color=PALETTE["border_dim"], border_width=1)
         self.info_frame.grid(row=0, column=0, sticky="ew", pady=(10, 15), padx=15)
-        self.info_label = ctk.CTkLabel(self.info_frame, text=t("> מערכת מודולרית מוכנה לפעולה. בחר סקריפט."), font=("Consolas", 11), text_color=PALETTE["text_muted"], justify="right")
+        self.info_label = ctk.CTkLabel(self.info_frame, text=t("> מערכת מודולרית מוכנה לפעולה. בחר סקריפט."), font=log_font(11), text_color=PALETTE["text_muted"], justify="right")
         self.info_label.pack(fill="both", expand=True, padx=15, pady=10)
 
         self.controls_frame = ctk.CTkFrame(self, fg_color="transparent")
@@ -128,7 +129,7 @@ class DashboardTabComponent(ctk.CTkFrame):
         self.progress_bar.grid(row=0, column=0, sticky="ew", padx=(0, 10))
         self.progress_bar.set(0)
 
-        self.progress_pct_label = ctk.CTkLabel(self.progress_frame, text="", font=("Consolas", 11), text_color=PALETTE["text_muted"], width=40)
+        self.progress_pct_label = ctk.CTkLabel(self.progress_frame, text="", font=log_font(11), text_color=PALETTE["text_muted"], width=40)
         self.progress_pct_label.grid(row=0, column=1)
 
         # console_container עוטף את שורת החיפוש (מוסתרת כברירת מחדל, ראו
@@ -138,12 +139,12 @@ class DashboardTabComponent(ctk.CTkFrame):
         self.console_container.grid(row=3, column=0, sticky="nsew", pady=(10, 5), padx=15)
 
         self.console_search_bar = ctk.CTkFrame(self.console_container, fg_color="transparent")
-        self.console_search_entry = ctk.CTkEntry(self.console_search_bar, placeholder_text=t("🔍 חפש בקונסולה..."), font=("Consolas", 11), justify="right")
+        self.console_search_entry = ctk.CTkEntry(self.console_search_bar, placeholder_text=t("🔍 חפש בקונסולה..."), font=log_font(11), justify="right")
         self.console_search_entry.pack(side="right", fill="x", expand=True)
         self.console_search_entry.bind("<KeyRelease>", self.search_console_log)
         # לא packed כרגע בכוונה - שורת החיפוש מוצגת/מוסתרת רק ע"י toggle_console_search
 
-        self.console = ctk.CTkTextbox(self.console_container, font=("Consolas", 11, "bold"), fg_color=PALETTE["surface_console"], text_color=PALETTE["console_text"], border_color=PALETTE["border_console"], border_width=1, state="disabled")
+        self.console = ctk.CTkTextbox(self.console_container, font=log_font(11, "bold"), fg_color=PALETTE["surface_console"], text_color=PALETTE["console_text"], border_color=PALETTE["border_console"], border_width=1, state="disabled")
         self.console.pack(fill="both", expand=True)
 
         # רצועת "ריצות אחרונות" קומפקטית - כדי לראות אם ריצה קודמת הצליחה/נכשלה
@@ -152,7 +153,7 @@ class DashboardTabComponent(ctk.CTkFrame):
         self.mini_history_frame = ctk.CTkFrame(self, fg_color=PALETTE["surface_deep"], corner_radius=8, border_color=PALETTE["border_dim"], border_width=1)
         self.mini_history_frame.grid(row=4, column=0, sticky="ew", pady=(0, 15), padx=15)
         self.mini_history_label = ctk.CTkLabel(
-            self.mini_history_frame, text="", font=("Consolas", 10), text_color=PALETTE["text_muted"],
+            self.mini_history_frame, text="", font=log_font(10), text_color=PALETTE["text_muted"],
             anchor="e", justify="right", wraplength=600
         )
         self.mini_history_label.pack(fill="x", padx=10, pady=6)
@@ -748,7 +749,7 @@ class DashboardTabComponent(ctk.CTkFrame):
             self._progress_target = pct / 100.0
             label_text = f"{pct}%"
             if eta_seconds is not None and pct < 100:
-                label_text += f" · נותרו כ-{format_duration(eta_seconds)}"
+                label_text += t(" · נותרו כ-{time}", time=format_duration(eta_seconds))
             self.progress_pct_label.configure(text=label_text)
 
             if self._toast_milestones_enabled and not self._toast_50pct_fired and pct >= 50:

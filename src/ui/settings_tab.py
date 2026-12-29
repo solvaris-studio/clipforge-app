@@ -5,7 +5,7 @@ from tkinter import filedialog, messagebox
 from PIL import Image
 from ui.widgets import FONT_HEBREW_TEXT, Tooltip
 from utils.shared.state import state, PALETTE
-from utils.shared.i18n import t, fix_hebrew_word_order
+from utils.shared.i18n import t, mark_direction
 from utils.video.video_editor import VIDEO_EDITOR_PRESETS, compute_watermark_geometry, parse_fps_value, resolve_output_dimensions
 from utils.video.video_editor_field_help import FIELD_HELP
 from utils.video.video_editor_profiles import PROFILE_FIELDS, delete_profile, load_profiles, rename_profile, save_profile
@@ -1171,7 +1171,7 @@ class SettingsTabComponent(ctk.CTkFrame):
         initial_dir = os.path.dirname(current) if current and os.path.isfile(current) else None
         f = filedialog.askopenfilename(
             initialdir=initial_dir,
-            filetypes=[("קובצי תמונה", "*.png;*.jpg;*.jpeg;*.webp"), ("כל הקבצים", "*.*")]
+            filetypes=[(t("קובצי תמונה"), "*.png;*.jpg;*.jpeg;*.webp"), (t("כל הקבצים"), "*.*")]
         )
         if f:
             self._set_watermark_path(os.path.normpath(f))
@@ -1785,7 +1785,7 @@ class SettingsTabComponent(ctk.CTkFrame):
         # item: הודעת אישור שמירת/עדכון פרופיל - בלי זה, לחיצה על "שמור פרופיל"
         # לא נתנה שום משוב גלוי (רק הופעת התפריט/כפתורים, קל לפספס), אז לא היה
         # ברור אם השמירה באמת הצליחה.
-        messagebox.showinfo(t("פרופיל נשמר"), t(f'הפרופיל "{name}" נשמר בהצלחה.'))
+        messagebox.showinfo(t("פרופיל נשמר"), t('הפרופיל "{name}" נשמר בהצלחה.', name=name))
 
     def _update_video_editor_profile(self):
         """item: אפשרות לעדכן פרופיל קיים - שומר מחדש (דורס) את הפרופיל האישי
@@ -1797,7 +1797,7 @@ class SettingsTabComponent(ctk.CTkFrame):
             return
         save_profile(name, self._collect_video_editor_profile_settings())
         self._capture_profile_baseline()
-        messagebox.showinfo(t("פרופיל עודכן"), t(f'הפרופיל "{name}" עודכן בהצלחה.'))
+        messagebox.showinfo(t("פרופיל עודכן"), t('הפרופיל "{name}" עודכן בהצלחה.', name=name))
 
     def _rename_video_editor_profile(self):
         """item: שינוי שם לפרופיל - ctk.CTkInputDialog (מובנה ב-customtkinter,
@@ -1807,7 +1807,7 @@ class SettingsTabComponent(ctk.CTkFrame):
         old_name = self._profile_display_to_name.get(self.preset_menu.get())
         if not old_name:
             return
-        dialog = ctk.CTkInputDialog(text=t(f"שם חדש לפרופיל \"{old_name}\":"), title=t("שינוי שם פרופיל"))
+        dialog = ctk.CTkInputDialog(text=t('שם חדש לפרופיל "{name}":', name=old_name), title=t("שינוי שם פרופיל"))
         new_name = dialog.get_input()
         if not new_name or not new_name.strip() or new_name.strip() == old_name:
             return
@@ -2017,9 +2017,7 @@ class SettingsTabComponent(ctk.CTkFrame):
         if not filename and state.selected_script:
             filename = os.path.basename(state.selected_script)
         self.lbl_title.configure(text=t("⚙️ הגדרות עבור {name} ({filename})", name=script_name, filename=filename))
-        # fix_hebrew_word_order כאן כי התיאור מוצג לבד (לא כחלק ממחרוזת t()
-        # גדולה יותר) - ראו utils/shared/script_metadata.py למה זה כבר לא קורה שם.
-        self.description_label.configure(text=fix_hebrew_word_order(description) if description else t("אין תיאור זמין לסקריפט זה."))
+        self.description_label.configure(text=mark_direction(description) if description else t("אין תיאור זמין לסקריפט זה."))
         self.folder_path_var.set(state.selected_gameplay_folder)
 
         # רק story_cutter.py מכיר את --ai-provider (ראו worker.add_script_task) -

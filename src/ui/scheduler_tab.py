@@ -7,7 +7,7 @@ from utils.shared.state import PALETTE
 from utils.shared.script_metadata import get_script_metadata
 from utils.bot import scheduler_store
 from utils.shared.sound import play_system_sound
-from utils.shared.i18n import t, fix_hebrew_word_order
+from utils.shared.i18n import t, mark_direction
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCRIPTS_DIR = os.path.join(BASE_DIR, "my_scripts")
@@ -40,9 +40,7 @@ class SchedulerTabComponent(ctk.CTkFrame):
         ctk.CTkLabel(form, text=t("⏰ הוסף משימה מתוזמנת חדשה"), font=("Segoe UI", 13, "bold")).pack(pady=(12, 8), anchor="e", padx=15)
 
         scripts = sorted(glob.glob(os.path.join(glob.escape(SCRIPTS_DIR), "**", "*.py"), recursive=True))
-        # fix_hebrew_word_order כי השם מוצג לבד ב-CTkOptionMenu - ראו
-        # utils/shared/script_metadata.py למה get_script_metadata() כבר לא מפעיל את זה בעצמו.
-        self._script_by_display_name = {fix_hebrew_word_order(get_script_metadata(p)["name"]): p for p in scripts}
+        self._script_by_display_name = {mark_direction(get_script_metadata(p)["name"]): p for p in scripts}
         display_names = list(self._script_by_display_name.keys()) or [t("אין סקריפטים זמינים")]
 
         row1 = ctk.CTkFrame(form, fg_color="transparent")

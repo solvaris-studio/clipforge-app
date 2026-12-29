@@ -23,7 +23,6 @@ ClipForge 2.5.0 is the current release. It added a home screen and a tidier inte
 ### Languages
 
 - Checking the new translations with people who speak the languages. Corrections are welcome, see [Translating ClipForge](docs/translating.md).
-- The desktop control center in more languages.
 
 ## Later
 

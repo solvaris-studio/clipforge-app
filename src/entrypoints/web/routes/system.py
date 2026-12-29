@@ -18,7 +18,7 @@ from utils.shared.credential_health import CREDENTIAL_NAMES
 from utils.shared.atomic_write import atomic_write_json
 from utils.shared.file_lock import file_lock
 from utils.shared.state import CONFIG_LOCK_FILE, DEFAULT_CUSTOM_ACCENT, THEMES, derive_theme_from_accent
-from utils.shared.ui_language import ensure_language
+from utils.shared.ui_language import LANGUAGES, ensure_language
 
 from entrypoints import web_app as W
 
@@ -512,7 +512,7 @@ async def api_settings_style_save(request: Request):
             THEMES["Custom"] = derive_theme_from_accent(custom_hex)
 
         language = str(payload.get("language", "he"))
-        config["language"] = language if language in ("he", "en") else "he"
+        config["language"] = language if language in LANGUAGES else "he"
 
         W._save_raw_config(config)
     return {"ok": True}

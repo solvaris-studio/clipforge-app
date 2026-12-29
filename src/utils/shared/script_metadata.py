@@ -9,6 +9,7 @@
 import os
 
 from utils.shared.state import state
+from utils.shared.ui_catalog import from_english
 
 _CACHE: dict[tuple[str, float | None], dict[str, str]] = {}
 
@@ -71,16 +72,7 @@ def get_script_metadata(path):
         if not name_en:
             name_en = name_he
 
-        # name_he/desc_he נשארים גולמיים (בלי fix_hebrew_word_order) בכוונה -
-        # היה מופעל כאן, אבל זה שבר כל מקום שמרכיב אותם לתוך מחרוזת גדולה יותר
-        # (כמו כותרת עם שם קובץ: "סקריפט: {name} ({filename})"): fix_hebrew_word_order
-        # הפוך *כבר* פעם אחת כאן, ואז t()/fix_hebrew_word_order על המחרוזת
-        # המורכבת הסופית מדלג (כי יש בה תווים לועזיים מה-filename) - כך שקטע
-        # השם נשאר הפוך בפועל על המסך, בעוד שאר המשפט מוצג נכון. הפתרון: לעולם
-        # לא להפוך כאן; כל קורא שמציג name/description בעצמו (לא רק כחלק
-        # ממחרוזת t() גדולה יותר) אחראי להפעיל fix_hebrew_word_order() בעצמו
-        # בדיוק על המחרוזת הסופית שנמסרת ל-widget - ראו ui/sidebar.py,
-        # ui/widgets.py (CommandPalette), ui/settings_tab.py, ui/scheduler_tab.py.
+        # בלי סימן כיוון (i18n.mark_direction): השם נכנס גם לטקסטים שמורכבים אחר כך, ומי שמציג מסמן את הטקסט השלם.
         _CACHE[cache_key] = {
             "name_he": name_he, "name_en": name_en,
             "desc_he": desc_he, "desc_en": desc_en,
@@ -88,8 +80,9 @@ def get_script_metadata(path):
         }
 
     entry = _CACHE[cache_key]
-    if state.language == "en":
-        result = {"name": entry["name_en"], "description": entry["desc_en"] or entry["desc_he"]}
+    if state.language != "he":
+        result = {"name": from_english(entry["name_en"], state.language),
+                  "description": from_english(entry["desc_en"], state.language) or entry["desc_he"]}
     else:
         result = {"name": entry["name_he"], "description": entry["desc_he"]}
     result["concurrency"] = entry["concurrency"]

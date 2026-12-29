@@ -78,8 +78,6 @@ def test_trim_start_label_shows_short_term_not_old_sentence(shared_tk_root):
     try:
         cat_trim = comp._category_content_by_key["trim"]
         labels = [w.cget("text") for w in _collect(cat_trim) if isinstance(w, ctk.CTkLabel)]
-        # t() הופך סדר-מילים בעברית טהורה (fix_hebrew_word_order, item ותיק) -
-        # התווית בפועל עוברת דרך t(), אז ההשוואה חייבת גם היא.
         assert settings_tab_module.t(FIELD_HELP["trim_start"].term) in labels
         assert not any("ריק=עד הסוף" in text for text in labels)  # ההסבר המלא עבר לטולטיפ, לא בתווית
     finally:
@@ -148,9 +146,6 @@ def test_category_summary_reports_no_special_settings_when_empty(shared_tk_root)
     comp = _make_comp(shared_tk_root)
     try:
         comp._update_category_summaries()
-        # t() הופך סדר-מילים בעברית (fix_hebrew_word_order, item ותיק - טקסט
-        # מוצג נכון ב-Tkinter הרגיל שלא עושה bidi-shaping אמיתי) - ההשוואה
-        # חייבת לעבור דרך אותו t() כמו הקוד עצמו, לא מול המחרוזת המקורית.
         assert comp._category_summary_vars["format"].get() == settings_tab_module.t("ללא הגדרות מיוחדות")
     finally:
         comp.destroy()

@@ -11,6 +11,7 @@ from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
 from utils.shared.state import PALETTE
 from utils.shared.gui_thread import MainThreadDispatcher
 from utils.shared.i18n import t
+from ui.widgets import log_font
 from utils.shared import data_paths
 
 # כמה קריסות בלתי-צפויות (התהליך יצא לבד, לא כי המשתמש לחץ "כבה בוט") מותר
@@ -26,7 +27,7 @@ BOT_CONFIG_ERROR_EXIT_CODE = 2
 FONT_FAMILY = "Segoe UI" if sys.platform == "win32" else "Helvetica"
 FONT_SUBTITLE = (FONT_FAMILY, 16, "bold")
 FONT_BODY = (FONT_FAMILY, 14)
-FONT_LOGS = ("Consolas", 13)
+FONT_LOGS = log_font(13)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAIN_PY_PATH = os.path.join(BASE_DIR, "src", "entrypoints", "main.py")

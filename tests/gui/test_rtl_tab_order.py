@@ -10,6 +10,7 @@ import customtkinter as ctk
 
 from utils.shared.state import state
 from utils.shared.i18n import t
+from utils.shared.rtl_layout import is_rtl
 
 TAB_LABELS = ["🎮 לוח בקרה", "🤖 ניהול דיסקורד",
               "⚙️ הגדרות", "🔊 סאונדבורד", "📊 סטטיסטיקות", "⏰ תזמון"]
@@ -27,7 +28,7 @@ def _build_and_reorder(language, monkeypatch, root):
             tabview.add(name)
 
         # אותו דפוס בדיוק כמו ב-build_skeleton() ב-gui_manager.pyw
-        if state.language != "en":
+        if is_rtl():
             for i, name in enumerate(reversed(names)):
                 tabview.move(i, name)
 

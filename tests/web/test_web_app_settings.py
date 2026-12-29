@@ -297,6 +297,8 @@ def test_api_settings_style_save_rejects_unknown_language(tmp_path, monkeypatch)
     config_path = tmp_path / "config.json"
     monkeypatch.setattr(web_app, "CONFIG_FILE", str(config_path))
 
+    client.post("/api/settings/style", json={"theme": "Green", "custom_accent_hex": "", "language": "pt-BR"})   # שפה של האפליקציה השולחנית
+    assert client.get("/api/settings/style").json()["language"] == "pt-BR"
     client.post("/api/settings/style", json={"theme": "Green", "custom_accent_hex": "", "language": "fr"})
 
     saved = json.loads(config_path.read_text(encoding="utf-8"))

@@ -13,7 +13,8 @@ import customtkinter as ctk
 
 from utils.shared.state import PALETTE
 from utils.shared.script_metadata import get_script_metadata
-from utils.shared.i18n import t, fix_hebrew_word_order
+from utils.shared.i18n import t, mark_direction
+from utils.shared.rtl_layout import is_rtl
 
 FONT_FAMILY = "Segoe UI" if sys.platform == "win32" else "Helvetica"
 # סקאלת טיפוגרפיה - עד כה כל הפונטים המשותפים (כותרת/כותרת-משנה/טקסט-גוף/תגית)
@@ -27,7 +28,15 @@ FONT_HEBREW_SUB = (FONT_FAMILY, 13, "bold")
 FONT_HEBREW_TEXT = (FONT_FAMILY, 11, "normal")
 FONT_HEBREW_TEXT_BOLD = (FONT_FAMILY, 11, "bold")
 FONT_BADGE = (FONT_FAMILY, 9, "bold")
-FONT_LOGS = ("Consolas", 10)
+ctk.ThemeManager.theme["CTkFont"]["family"] = FONT_FAMILY   # בלי זה פקד בלי font מפורש ב-Roboto, שאין בו עברית וערבית
+
+
+def log_font(size, *style):
+    """רוחב קבוע ללוגים; בעברית ובערבית הגופן הרגיל - ב-Consolas אין את האותיות, והמילים מצוירות בסדר הפוך (i18n.py)."""
+    return (FONT_FAMILY if is_rtl() else "Consolas", size, *style)
+
+
+FONT_LOGS = log_font(10)
 
 
 class Spinner:
@@ -130,7 +139,7 @@ class CommandPalette(ctk.CTkToplevel):
             script_name = get_script_metadata(script)["name"]
             if query.lower() in os.path.basename(script).lower() or query.lower() in script_name.lower():
                 btn = ctk.CTkButton(
-                    self.listbox_frame, text=fix_hebrew_word_order(script_name), font=FONT_HEBREW_TEXT,
+                    self.listbox_frame, text=mark_direction(script_name), font=FONT_HEBREW_TEXT,
                     anchor="e", fg_color="transparent", hover_color=PALETTE["border"],
                     command=lambda s=script: self.select_script(s)
                 )

@@ -22,6 +22,7 @@ from utils.media.clip_tagger import read_cached_tags, list_all_cached_tags
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe, get_ffprobe_exe
 from utils.shared.gui_thread import MainThreadDispatcher
 from utils.shared.i18n import t
+from ui.widgets import log_font
 from utils.media.thumbnail_candidates import generate_candidates
 
 CLIPS_CAPTURED_HISTORY_DAYS = 30
@@ -321,14 +322,14 @@ class StatsTabComponent(ctk.CTkFrame):
             row = ctk.CTkFrame(self.history_scroll, fg_color="transparent")
             row.pack(fill="x", pady=1)
             ctk.CTkLabel(row, text=f"{icon} {script_name}", font=("Segoe UI", 11), text_color=color, anchor="e").pack(side="right", padx=5)
-            ctk.CTkLabel(row, text=f"{started_at.replace('T', ' ')} · {duration_str}", font=("Consolas", 10), text_color=PALETTE["text_muted"], anchor="w").pack(side="left", padx=5)
+            ctk.CTkLabel(row, text=f"{started_at.replace('T', ' ')} · {duration_str}", font=log_font(10), text_color=PALETTE["text_muted"], anchor="w").pack(side="left", padx=5)
 
             # result_json (אם הסקריפט הדפיס "RESULT: {...}" - ראו utils/shared/worker.py) -
             # שורה שנייה קטנה מתחת עם פירוט אמיתי במקום רק ✅/❌+משך. שורה נפרדת
             # (לא עוד label באותה row) כדי לא להצטופף עם שם הסקריפט/המשך בשורה אחת.
             summary = job_history.format_result_summary(result_json)
             if summary:
-                ctk.CTkLabel(self.history_scroll, text=summary, font=("Consolas", 9), text_color=PALETTE["text_muted"], anchor="e", justify="right").pack(fill="x", padx=5, pady=(0, 2))
+                ctk.CTkLabel(self.history_scroll, text=summary, font=log_font(9), text_color=PALETTE["text_muted"], anchor="e", justify="right").pack(fill="x", padx=5, pady=(0, 2))
 
     def refresh_gallery(self):
         self._all_clips = sorted(glob.glob(os.path.join(glob.escape(CLIPS_DIR), "*.mp4")), key=os.path.getmtime, reverse=True)

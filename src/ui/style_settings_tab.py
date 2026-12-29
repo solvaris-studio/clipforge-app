@@ -12,6 +12,7 @@ import customtkinter as ctk
 
 from utils.shared.state import state, THEMES, PALETTE, THEME_MODES
 from utils.shared.i18n import t
+from utils.shared.ui_catalog import available
 from ui.widgets import FONT_HEBREW_TITLE, FONT_HEBREW_SUB, FONT_HEBREW_TEXT
 
 
@@ -93,9 +94,12 @@ class StyleSettingsTabComponent(ctk.CTkFrame):
         mode_segmented.pack(pady=8, anchor="ne")
 
         ctk.CTkLabel(frame, text=t("🌐 שפה (נדרשת הפעלה מחדש) / Language (restart required)"), font=FONT_HEBREW_SUB, text_color=state.current_theme["accent"]).pack(pady=(20, 8), anchor="ne")
-        sw_lang = ctk.CTkSwitch(frame, text="English", font=FONT_HEBREW_TEXT, command=lambda: self.toggle_language(sw_lang.get()))
-        if state.language == "en": sw_lang.select()
-        sw_lang.pack(pady=8, anchor="ne")
+        # 2.5: אותן שפות כמו בדפדפן, כל אחת בשמה (ui_catalog.py)
+        code_by_name = {lang.name: lang.code for lang in available()}
+        self.language_menu = ctk.CTkOptionMenu(frame, values=list(code_by_name), font=FONT_HEBREW_TEXT, width=200,
+                                               command=lambda name: self.set_language(code_by_name[name]))
+        self.language_menu.set(next((name for name, code in code_by_name.items() if code == state.language), "English"))
+        self.language_menu.pack(pady=8, anchor="ne")
 
     def pick_custom_theme_color(self):
         from tkinter import colorchooser
@@ -112,8 +116,8 @@ class StyleSettingsTabComponent(ctk.CTkFrame):
         self.app.play_ui_sound()
         self.app.log_message("SYSTEM", t("מצב העיצוב נשמר - סגור ופתח מחדש את האפליקציה כדי שהשינוי ייכנס לתוקף."), "🌗")
 
-    def toggle_language(self, is_english):
-        state.language = "en" if is_english else "he"
+    def set_language(self, code):
+        state.language = code
         state.save_config()
         self.app.play_ui_sound()
         self.app.log_message("SYSTEM", t("השפה נשמרה - סגור ופתח מחדש את האפליקציה כדי שהשינוי ייכנס לתוקף. / Language saved - restart the app to apply."), "🌐")
