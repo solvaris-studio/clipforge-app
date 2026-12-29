@@ -5,9 +5,13 @@
 import importlib.machinery
 import importlib.util
 import os
+import py_compile
 import socket
+import subprocess
+import sys
 import threading
 import time
+import types
 
 import pytest
 
@@ -34,7 +38,7 @@ def _touch(path, text="x"):
 
 def test_only_the_app_goes_in_without_the_internal_and_developer_files():
     for rel in ("src/entrypoints/web_app.py", "my_scripts/video/video_editor.py", "assets/fonts/OFL-Heebo.txt",
-                "docs/web_ui.md", "README.md", "README.he.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md"):
+                "docs/web_ui.md", "README.md", "docs/readme/README.he.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md"):
         assert bp.wanted_app_file(rel), rel
     for rel in ("AGENTS.md", "docs/handoff/2026-10-30-x.md", "docs/history/old.md", "tests/conftest.py", "dev/build_portable.py",
                 "my_scripts/tools/check_pos.py", "data/config.example.json", "uv.lock", ".github/workflows/ci.yml", "pyproject.toml"):
@@ -240,6 +244,76 @@ def test_the_kept_discovery_docs_are_the_clients_the_code_builds():
                     text = open(os.path.join(current, name), encoding="utf-8").read()
                     builds |= set(re.findall(r'\bbuild\("(\w+)", "(v\d+)"', text))
     assert {f"{service}.{version}.json" for service, version in builds} == set(bp.GOOGLE_DISCOVERY_KEEP)
+
+
+def test_compiled_files_stay_valid_when_the_zip_is_extracted_in_another_time_zone(tmp_path, monkeypatch):
+    """30.12.2026: ב-2.5.0 כל קובצי ה-pyc נפסלו אצל מי שלא ב-UTC, והכול הודר מחדש בהפעלה הראשונה."""
+    app, used, unused = tmp_path / "src" / "app.py", tmp_path / "python" / "Lib" / "used.py", tmp_path / "python" / "Lib" / "unused.py"
+    for path in (app, used, unused):
+        _touch(path, "x = 1\n")
+    py_compile.compile(str(used))   # כמו שבדיקת ההפעלה משאירה: תקף רק כל עוד השעה של הקובץ לא זזה
+    real = subprocess.run
+    monkeypatch.setattr(bp.subprocess, "run", lambda cmd, **kwargs: real([sys.executable, *cmd[1:]], **kwargs))
+    assert bp.compile_for_any_clock(str(tmp_path)) == 2
+    for path in (app, used):
+        flags = int.from_bytes(open(importlib.util.cache_from_source(str(path)), "rb").read()[4:8], "little")
+        assert flags == 0b11, path   # לפי תוכן, ונבדק מול הקוד: עדכון שחולץ מעל גרסה ישנה לא מריץ קוד ישן
+    assert not os.path.exists(importlib.util.cache_from_source(str(unused)))
+
+
+def test_a_second_click_waits_for_the_first_instead_of_starting_another_server(tmp_path, monkeypatch):
+    monkeypatch.setattr(launcher, "START_MUTEX", f"Local\\ClipForge-test-{os.getpid()}")
+    monkeypatch.setattr(launcher.wait_for_my_turn, "__defaults__", (launcher.START_MUTEX, 20))
+    started, up = [], threading.Event()
+    monkeypatch.setattr(launcher.subprocess, "Popen", lambda *a, **k: started.append(a))
+    monkeypatch.setattr(launcher, "port_open", up.is_set)
+
+    def slow_start(token_path, before):
+        time.sleep(0.5)
+        up.set()
+        return True
+    monkeypatch.setattr(launcher, "wait_for_server", slow_start)
+    results = []
+    clicks = [threading.Thread(target=lambda: results.append(launcher.start_server("token", str(tmp_path / "log.txt")))) for _ in range(2)]
+    for click in clicks:
+        click.start()
+    for click in clicks:
+        click.join()
+    assert (results, len(started)) == ([True, True], 1)
+
+
+def test_a_window_shows_that_the_app_is_starting_and_closes_when_it_is_up(monkeypatch):
+    seen = []
+
+    class Window:
+        def __init__(self):
+            self.open, self.next = True, None
+
+        def after(self, _ms, call):
+            self.next = call
+
+        def destroy(self):
+            self.open = False
+
+        def mainloop(self):
+            while self.open:
+                time.sleep(0.02)
+                self.next()
+
+        def winfo_screenwidth(self):
+            return 1920
+        winfo_screenheight = winfo_reqwidth = winfo_reqheight = winfo_screenwidth
+
+        def __getattr__(self, _name):
+            return lambda *a, **k: None
+
+    fake = types.SimpleNamespace(Tk=Window, TclError=RuntimeError,
+                                 Label=lambda _w, text, **k: seen.append(text) or types.SimpleNamespace(pack=lambda: None))
+    monkeypatch.setitem(sys.modules, "tkinter", fake)
+    assert launcher.while_showing(launcher.starting_text("en"), lambda: time.sleep(0.2) or True) is True
+    assert seen == ["ClipForge is starting...\nThe first time can take up to a minute."]
+    monkeypatch.setitem(sys.modules, "tkinter", None)   # בלי tkinter ההפעלה ממשיכה בלי חלון
+    assert launcher.while_showing("x", lambda: True) is True
 
 
 def test_the_launcher_error_follows_the_install_language():

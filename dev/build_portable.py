@@ -35,7 +35,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORTABLE_SRC = os.path.join(ROOT, "dev", "portable")
 
 # מה נכנס מהקבצים שבמעקב (תיקייה עם "/" בסוף), ומה לא - גם אם נמצא בתוך מה שנכנס
-APP_INCLUDE = ("src/", "my_scripts/", "assets/", "docs/", "README.md", "README.he.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md",
+APP_INCLUDE = ("src/", "my_scripts/", "assets/", "docs/", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md",
                ".env.example")
 APP_EXCLUDE = ("docs/handoff/", "docs/history/", "my_scripts/tools/check_pos.py")
 # הספריות שלא נכנסות: pyautogui ותלויותיו (MouseInfo ו-PyMsgBox הן GPLv3+) - רק my_scripts/tools/check_pos.py משתמש בהן
@@ -282,6 +282,25 @@ def smoke_check(stage):
         raise SystemExit("בדיקת ההפעלה הראשונה בפייתון של החבילה נכשלה:\n" + (result.stderr or result.stdout)[-3000:])
 
 
+def compile_for_any_clock(stage):
+    """30.12.2026: קבצים מהודרים לפי תוכן הקוד ולא לפי שעון. zip שומר שעה מקומית, ולכן מי שחילץ את 2.5.0 מחוץ לאזור הזמן
+    של GitHub קיבל קובצי pyc "ישנים": פייתון הידר הכול מחדש, וההפעלה הראשונה לקחה עשרות שניות. מהדר את מה שבדיקת ההפעלה
+    טענה, ואת כל הקוד של האפליקציה. מחזיר כמה קבצים."""
+    wanted = set()
+    for current, _dirs, files in os.walk(stage):
+        if os.path.basename(current) == "__pycache__":
+            wanted.update(os.path.join(os.path.dirname(current), name.split(".")[0] + ".py") for name in files if name.endswith(".pyc"))
+    for current, _dirs, files in os.walk(os.path.join(stage, "src")):
+        wanted.update(os.path.join(current, name) for name in files if name.endswith(".py"))
+    code = ("import sys, py_compile\n"
+            "for path in sys.stdin.read().splitlines():\n"
+            "    py_compile.compile(path, doraise=True, invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH)\n")
+    paths = sorted(os.path.relpath(path, stage) for path in wanted if os.path.isfile(path))
+    subprocess.run([os.path.join(stage, "python", "python.exe"), "-X", "utf8", "-c", code], cwd=stage, input="\n".join(paths),
+                   text=True, encoding="utf-8", check=True)
+    return len(paths)
+
+
 def write_zip(stage, zip_path):
     base = os.path.basename(stage)
     os.makedirs(os.path.dirname(zip_path), exist_ok=True)
@@ -361,7 +380,7 @@ def main(argv=None):
     if too_long:
         raise SystemExit(f"נתיבים ארוכים מ-{MAX_PATH_IN_PACKAGE} תווים (winget עלול להיכשל בהתקנה): " + ", ".join(too_long[:5]))
     smoke_check(stage)
-    print("[5/6] בדיקת ייבוא בפייתון של החבילה: עברה")
+    print(f"[5/6] בדיקת ייבוא בפייתון של החבילה: עברה. קבצים מהודרים: {compile_for_any_clock(stage)}")
     zip_path = os.path.join(args.out, name + ".zip")
     write_zip(stage, zip_path)
     digest = write_checksums(zip_path)

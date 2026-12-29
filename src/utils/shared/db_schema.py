@@ -8,6 +8,7 @@
 # ערך ברירת מחדל קבוע או בלי. גרסה ישנה של האפליקציה ממשיכה לעבוד על DB חדש יותר, ולכן לא מוחקים ולא משנים שם.
 import os
 import sqlite3
+import threading
 from contextlib import closing
 from typing import Any, Dict, List, Tuple
 
@@ -46,6 +47,7 @@ TABLES: Dict[str, str] = {
     "game_playtime_daily": """game_key TEXT NOT NULL, day TEXT NOT NULL, seconds INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (game_key, day)""",
 }
+_upgrading = threading.Lock()   # הדף הראשון שולח כמה בקשות יחד, וכל אחת פותחת חיבור
 Column = Tuple[int, str, str, int, Any, int]   # PRAGMA table_info: cid, name, type, notnull, default, pk
 
 
@@ -91,16 +93,25 @@ def _copy_before_upgrade(conn: sqlite3.Connection, old: int) -> None:
         # השינויים כאן רק מוסיפים, אז עדיף להמשיך מאשר לחסום את האפליקציה כשאין מקום בדיסק
         print(f"[db] העותק לפני שדרוג מסד הנתונים נכשל: {e}")
     finally:
-        if os.path.exists(tmp):
+        try:
             os.remove(tmp)
+        except OSError:   # כבר הועבר, או שאנטי-וירוס סורק אותו: קובץ זמני שנשאר לא מפיל את הבקשה
+            pass
 
 
 def ensure(conn: sqlite3.Connection) -> None:
     """כל הטבלאות קיימות ומעודכנות. קריאה אחת של מספר כשאין מה לעשות."""
     if conn.execute("PRAGMA user_version").fetchone()[0] >= VERSION:
         return
+    with _upgrading:
+        _upgrade(conn)
+
+
+def _upgrade(conn: sqlite3.Connection) -> None:
     if conn.in_transaction:
         conn.commit()
+    if conn.execute("PRAGMA user_version").fetchone()[0] >= VERSION:   # בקשה אחרת סיימה בזמן שחיכינו
+        return
     _copy_before_upgrade(conn, conn.execute("PRAGMA user_version").fetchone()[0])
     conn.execute("BEGIN IMMEDIATE")   # תהליך אחר שמשדרג באותו רגע מסיים קודם, ואז כבר אין מה לשנות
     try:

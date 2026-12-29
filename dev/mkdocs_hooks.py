@@ -26,7 +26,9 @@ def site_link(url, from_root):
     if re.match(r"[a-z][a-z0-9+.-]*:|#|/", url):
         return url
     path, _, anchor = url.partition("#")
-    if from_root:
+    if path.startswith(("docs/readme/", "readme/")):   # 30.12.2026: ה-README בשפות נוספות נקראים ב-GitHub ולא באתר
+        target = f"{REPO}/blob/main/docs/readme/{path.rsplit('/', 1)[1]}"
+    elif from_root:
         if path.startswith("docs/"):
             target = path[len("docs/"):]
         elif path.startswith("../../"):   # קישור יחסי של GitHub, למשל ../../releases/latest

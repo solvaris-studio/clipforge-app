@@ -2,23 +2,25 @@
 
 <div align="center">
 
-![הסמל של ClipForge](docs/images/logo.svg)
+[English](../../README.md) · **עברית** · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
+
+![הסמל של ClipForge](../images/logo.svg)
 
 # ClipForge
 
 **סטודיו וידאו לקליפים ממשחקים ולסרטוני נתונים, שרץ על מחשב ה-Windows שלכם.**<br>
 עורכים, ממתגים ומייצאים סרטונים ל-Shorts, ל-TikTok וליוטיוב מהדפדפן, ושום דבר לא עולה לשום מקום אם לא ביקשתם.
 
-[הורדה](https://github.com/solvaris-studio/clipforge-app/releases/latest) · [התקנה עם Scoop](#או-עם-scoop) · [הסרטון הראשון שלכם (באנגלית)](docs/getting_started.md) · [אתר התיעוד (באנגלית)](https://solvaris-studio.github.io/clipforge-app/) · [English](README.md)
+[הורדה](https://github.com/solvaris-studio/clipforge-app/releases/latest) · [התקנה עם Scoop](#או-עם-scoop) · [הסרטון הראשון שלכם (באנגלית)](../getting_started.md) · [אתר התיעוד (באנגלית)](https://solvaris-studio.github.io/clipforge-app/)
 
 [![Latest release](https://img.shields.io/github/v/release/solvaris-studio/clipforge-app)](https://github.com/solvaris-studio/clipforge-app/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/solvaris-studio/clipforge-app/total)](https://github.com/solvaris-studio/clipforge-app/releases)
 [![CI](https://github.com/solvaris-studio/clipforge-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/solvaris-studio/clipforge-app/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](../../LICENSE)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB)
 
-![קליפ נטען לסטודיו, בוחרים סגנון, מריצים, וה-Short מופיע בתוצרים](docs/images/he/demo.gif)
+![קליפ נטען לסטודיו, בוחרים סגנון, מריצים, וה-Short מופיע בתוצרים](../images/he/demo.gif)
 
 </div>
 
@@ -28,7 +30,7 @@
 - 🎯 **ריצה אחת, כל היעדים.** גרסאות ל-Shorts, ל-TikTok, לאינסטגרם וליוטיוב יוצאות מריצה אחת, כל אחת בפורמט שלה.
 - ⚡ **מהיר עם כרטיס מסך, וגם בלעדיו.** הייצוא משתמש במקודד של הכרטיס (NVIDIA, AMD או Intel) כשיש כזה, ובמעבד כשאין.
 - 🧰 **אין מה להתקין.** מחלצים, לוחצים פעמיים על `ClipForge.vbs`, והוא נפתח בדפדפן. כדי להסיר מוחקים את התיקייה.
-- 🌍 **בשפה שלכם.** עברית, אנגלית, ספרדית, פורטוגזית (ברזיל), גרמנית, רוסית וערבית (חמש האחרונות תורגמו ב-AI, [ותיקונים יתקבלו בשמחה](docs/translating.md)).
+- 🌍 **בשפה שלכם.** עברית, אנגלית, ספרדית, פורטוגזית (ברזיל), גרמנית, רוסית וערבית (חמש האחרונות תורגמו ב-AI, [ותיקונים יתקבלו בשמחה](../translating.md)).
 - 🆓 **חינמי ופתוח.** רישיון MIT.
 - 🤝 **נבנתה בעזרת AI.** ClipForge נבנתה בעזרת AI ונסקרה בידי המפתח.
 
@@ -52,33 +54,33 @@
 
 ## מבט מבפנים
 
-![מסך הבית: מה לעשות, הפרויקטים האחרונים, מה רץ ומה מחכה](docs/images/he/home.png)
+![מסך הבית: מה לעשות, הפרויקטים האחרונים, מה רץ ומה מחכה](../images/he/home.png)
 
-![הסטודיו: תור הקליפים, הנגן החי וציר הזמן](docs/images/he/studio.png)
+![הסטודיו: תור הקליפים, הנגן החי וציר הזמן](../images/he/studio.png)
 
 | | |
 |---|---|
-| ![מצב פשוט: תיקייה, יעדים, מראה והרצה](docs/images/he/simple.png) | ![מסגרת עם פינות מעוגלות, שם הקובץ וכתוביות שנשברות בשורות בנגן החי](docs/images/he/branding.png) |
+| ![מצב פשוט: תיקייה, יעדים, מראה והרצה](../images/he/simple.png) | ![מסגרת עם פינות מעוגלות, שם הקובץ וכתוביות שנשברות בשורות בנגן החי](../images/he/branding.png) |
 | מצב פשוט: תיקייה, לאן הסרטונים הולכים, מראה והרצה | מיתוג, חי בנגן: מסגרת עם פינות מעוגלות, שם הקובץ וכתוביות שנשברות בשורות |
-| ![עורך הגרפים](docs/images/he/dataviz.png) | ![תוצרים](docs/images/he/outputs.png) |
+| ![עורך הגרפים](../images/he/dataviz.png) | ![תוצרים](../images/he/outputs.png) |
 | עורך הגרפים | תוצרים |
-| ![מסך הטלפון](docs/images/he/phone.png) | ![מרכז ההתראות](docs/images/he/notifications.png) |
+| ![מסך הטלפון](../images/he/phone.png) | ![מרכז ההתראות](../images/he/notifications.png) |
 | מסך הטלפון | מרכז ההתראות |
 
 ### הקלטה ופרסום
 
-![מסך ההקלטה: replay buffer, הקלטה מלאה, המקור, המיקרופון והמצלמה, וייבוא](docs/images/he/recording.png)
+![מסך ההקלטה: replay buffer, הקלטה מלאה, המקור, המיקרופון והמצלמה, וייבוא](../images/he/recording.png)
 
 | | |
 |---|---|
-| ![קונסולה דרך כרטיס לכידה, עם הפרופיל של PlayStation 5](docs/images/he/recording_console.png) | ![תוצר נבחר עם פרסום ב-YouTube וב-TikTok, שליחה לדיסקורד וחבילת העלאה](docs/images/he/packages.png) |
+| ![קונסולה דרך כרטיס לכידה, עם הפרופיל של PlayStation 5](../images/he/recording_console.png) | ![תוצר נבחר עם פרסום ב-YouTube וב-TikTok, שליחה לדיסקורד וחבילת העלאה](../images/he/packages.png) |
 | קונסולה דרך כרטיס לכידה: PlayStation, ‏Xbox או Switch, לכל אחת פרופיל משלה. הכרטיס נמדד קודם, וההקלטה לפי מה שהוא באמת נותן | פרסום ממסך התוצרים: YouTube, ‏TikTok, שליחה לדיסקורד, וחבילת העלאה ל-Reels, ל-Twitch ול-Kick |
-| ![הקלטה ארוכה לכמה שורטס: גל הקול, והרגעים שנמצאו בו עם תמונה וציון לכל אחד](docs/images/he/shorts.png) | ![מקודד הווידאו בהגדרות הכלליות: מה נמצא במחשב ומה בשימוש](docs/images/he/encoders.png) |
+| ![הקלטה ארוכה לכמה שורטס: גל הקול, והרגעים שנמצאו בו עם תמונה וציון לכל אחד](../images/he/shorts.png) | ![מקודד הווידאו בהגדרות הכלליות: מה נמצא במחשב ומה בשימוש](../images/he/encoders.png) |
 | הקלטה ארוכה הופכת לכמה שורטס, עם זום והילוך איטי על השיא ו-Facecam שעוקב אחרי הפנים | המקודד נבחר לפי כרטיס המסך: NVIDIA, ‏AMD או Intel |
 
 ## התקנה
 
-1. מורידים את קובץ ה-zip של ClipForge מה-[Release האחרון](../../releases/latest).
+1. מורידים את קובץ ה-zip של ClipForge מה-[Release האחרון](https://github.com/solvaris-studio/clipforge-app/releases/latest).
 2. מחלצים אותו לתיקייה שבוחרים, למשל `C:\ClipForge`.
 3. לוחצים לחיצה כפולה על `ClipForge.vbs`. ‏ClipForge נפתח בדפדפן.
 
@@ -107,7 +109,7 @@ scoop install clipforge
 2. תחת **לאן הסרטונים הולכים?** מסמנים Shorts, ‏TikTok או יוטיוב, ובוחרים **מראה**.
 3. לוחצים **הרץ**. הסרטונים מופיעים ב**תוצרים**.
 
-הדרכה מלאה עם צילומי מסך (באנגלית): [Your first video in 5 minutes](docs/getting_started.md).
+הדרכה מלאה עם צילומי מסך (באנגלית): [Your first video in 5 minutes](../getting_started.md).
 
 ## תכונות אופציונליות
 
@@ -144,7 +146,7 @@ scoop install clipforge
 | ייבוא מ-Twitch ומעקב Steam ו-RSS, אחרי שהגדרתם אותם | Twitch, Steam, הפידים שהוספתם | המפתחות, שם הערוץ או מזהי Steam והמשחקים, כדי להביא קליפים וחדשות |
 | סרטוני נתונים, כשאתם מבקשים | הבנק העולמי, OECD, הלמ"ס, flagcdn.com, GitHub או קישור שהדבקתם | בקשה להורדת נתונים, דגלים או מפות |
 
-כל שירות רואה את כתובת ה-IP שלכם ומטפל במה שקיבל לפי התנאים שלו; הקישורים אליהם נמצאים ב-[code signing policy](docs/code_signing_policy.md#privacy).
+כל שירות רואה את כתובת ה-IP שלכם ומטפל במה שקיבל לפי התנאים שלו; הקישורים אליהם נמצאים ב-[code signing policy](../code_signing_policy.md#privacy).
 
 **מה קורה עם קובצי הווידאו**
 
@@ -155,9 +157,16 @@ scoop install clipforge
 ## פתרון בעיות
 
 <details>
-<summary><b>"Windows protected your PC" כשפותחים את <code>ClipForge.vbs</code>.</b></summary>
+<summary><b>"Windows protected your PC" כשפותחים את <code>ClipForge.exe</code> או את <code>ClipForge.vbs</code>.</b></summary>
 
 ‏ClipForge לא חתום בתעודת חתימת קוד, ולכן Windows SmartScreen מזהיר עליו כמו על כל קובץ לא חתום מהאינטרנט. לוחצים על **More info** (מידע נוסף), ואז על **Run anyway** (הפעל בכל זאת). כדי שהאזהרה לא תופיע על הקבצים שחולצו, לוחצים לחיצה ימנית על קובץ ה-zip *לפני* החילוץ, בוחרים **Properties** (מאפיינים), מסמנים **Unblock** (בטל חסימה) ולוחצים **OK**. כדי לוודא שה-zip הוא זה שפורסם, משווים את ה-SHA-256 שלו להערות הגרסה או לקובץ `SHA256SUMS.txt` שבעמוד ה-Release. ב-PowerShell: `Get-FileHash .\ClipForge-<version>-win64.zip`.
+
+</details>
+
+<details>
+<summary><b>פתחתי את <code>ClipForge.exe</code> ולא קרה כלום.</b></summary>
+
+עד גרסה 2.5.0 (כולל), ההפעלה הראשונה יכולה לקחת עד דקה בלי להציג כלום, בזמן ש-Windows סורק את הקבצים החדשים. מחכים שהדפדפן ייפתח, ולא מפעילים שוב.
 
 </details>
 
@@ -210,15 +219,15 @@ scoop install clipforge
 ## Code signing policy
 
 הגרסאות עדיין לא חתומות. איך החתימה תעבוד, מי מאשר אותה ומה האפליקציה שולחת לרשת:
-[Code signing policy (באנגלית)](docs/code_signing_policy.md).
+[Code signing policy (באנגלית)](../code_signing_policy.md).
 
 ## רישיון
 
-‏ClipForge מופץ ברישיון MIT, ראו [LICENSE](LICENSE). רכיבים של צד שלישי, כולל ה-ffmpeg שמגיע עם ה-Release, נשארים ברישיונות שלהם, שמפורטים בהודעות שמגיעות איתו.
+‏ClipForge מופץ ברישיון MIT, ראו [LICENSE](../../LICENSE). רכיבים של צד שלישי, כולל ה-ffmpeg שמגיע עם ה-Release, נשארים ברישיונות שלהם, שמפורטים בהודעות שמגיעות איתו.
 
 ## למפתחים
 
-הרצה מקוד המקור, טסטים ומבנה הקוד: [docs/development.md](docs/development.md). מה מתוכנן בהמשך: [ROADMAP.md](ROADMAP.md) (באנגלית).
+הרצה מקוד המקור, טסטים ומבנה הקוד: [docs/development.md](../development.md). מה מתוכנן בהמשך: [ROADMAP.md](../../ROADMAP.md) (באנגלית).
 
 </div>
 
