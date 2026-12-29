@@ -4,8 +4,8 @@ name = "clipforge"
 # נקרא משם בזמן ריצה (ראו שם).
 version = "2.5.0"
 description = "A local video studio for gameplay clips and data videos, with a Discord bot and stream monitoring"
-# 3.11 ומעלה מ-21.10.2026: Pillow 13 (תיקוני האבטחה) לא תומך ב-3.10, שסיים את חייו באוקטובר 2026.
-requires-python = ">=3.11"
+# 3.12 ומעלה מ-29.12.2026: numpy החדש דורש 3.12, ועם 3.11 העדכון החודשי של Dependabot נכשל.
+requires-python = ">=3.12"
 # 30.10.2026: ‏MIT (LICENSE). רכיבי צד ג' ורישיונותיהם - THIRD_PARTY_NOTICES.md
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
@@ -40,10 +40,10 @@ dependencies = [
     "slowapi>=0.1.10",
     "cryptography>=50.0.1",
     "qrcode>=8.2",
-    # src/dataviz (סרטוני נתונים): matplotlib 3.11 מטפל בעברית RTL בעצמו ודורש Python 3.11+
-    "pandas>=3.0 ; python_full_version >= '3.11'",
-    "numpy>=2.3 ; python_full_version >= '3.11'",
-    "matplotlib>=3.11 ; python_full_version >= '3.11'",
+    # src/dataviz (סרטוני נתונים): matplotlib 3.11 מטפל בעברית RTL בעצמו
+    "pandas>=3.0",
+    "numpy>=2.3",
+    "matplotlib>=3.11",
     "pyyaml>=6.0",
     "pyaudiowpatch>=0.2.12 ; sys_platform == 'win32'",
 ]
@@ -226,7 +226,7 @@ only_mutate = [
 
 [tool.ruff]
 line-length = 160
-target-version = "py311"
+target-version = "py312"
 # ראו הערה מעל [tool.pytest.ini_options] - אותו עיקרון בדיוק.
 cache-dir = ".cache/ruff"
 # extend-include: ruff לא בודק *.pyw בברירת מחדל (רק *.py/*.pyi), וכזה הוא dev/portable/launcher.pyw.
