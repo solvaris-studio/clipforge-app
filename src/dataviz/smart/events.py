@@ -86,13 +86,12 @@ def folder_events(folder: str) -> List[Dict[str, Any]]:
 
 
 def _gemini(prompt: str) -> str:
-    from google import genai
-
+    from utils.shared.gemini_client import open_client
     from utils.shared.secrets_vault import get_secret
     key = get_secret("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("GEMINI_API_KEY לא מוגדר")
-    return str(genai.Client(api_key=key).models.generate_content(model=MODEL_NAME, contents=prompt).text or "")
+    return str(open_client(key).models.generate_content(model=MODEL_NAME, contents=prompt).text or "")
 
 
 def _parse(text: str) -> List[Dict[str, Any]]:

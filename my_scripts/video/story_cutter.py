@@ -131,13 +131,12 @@ os.makedirs(TEMP_DIR, exist_ok=True)
 # אתחול ה-AI רק אם נבחר מודל לסינון
 ai_client = None
 if SELECTED_AI_MODEL != "ללא AI (חיתוך סאונד בלבד)":
-    from google import genai
+    from utils.shared.gemini_client import open_client
     if not GEMINI_API_KEY or GEMINI_API_KEY == "YOUR_GEMINI_API_KEY":
         print("[ERROR] נא להגדיר מפתח Gemini API תקין!")
         sys.stdout.flush()
         exit()
-    # אתחול נקי ללא v1 מגביל שגורם לשגיאות 404 בדגמים חדשים
-    ai_client = genai.Client(api_key=GEMINI_API_KEY)
+    ai_client = open_client(GEMINI_API_KEY)
 
 if not INPUT_DIR:
     # פעם ניסה לפתוח דיאלוג בחירת תיקייה אינטראקטיבי כ"נפילה חזרה" - אבל הסקריפט

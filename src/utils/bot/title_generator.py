@@ -1,7 +1,7 @@
 # utils/bot/title_generator.py
 #
 # מייצר כותרת ותיאור משתנים לקליפ באמצעות Gemini, במקום "<קידומת> #N" חוזר.
-# משתמש באותו מפתח/דפוס קריאה כמו my_scripts/story_cutter.py (google-genai, ללא v1).
+# משתמש באותו מפתח/דפוס קריאה כמו my_scripts/story_cutter.py (utils/shared/gemini_client.py).
 
 import json
 import os
@@ -72,8 +72,9 @@ def generate_metadata(video_path, game_name="gaming"):
     if not GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY לא מוגדר ב-.env")
 
-    from google import genai
     from PIL import Image
+
+    from utils.shared.gemini_client import open_client
 
     frame_paths = _extract_frames(video_path)
     if not frame_paths:
@@ -89,7 +90,7 @@ def generate_metadata(video_path, game_name="gaming"):
 
     prompt = PROMPT.format(game=game_name)
 
-    client = genai.Client(api_key=GEMINI_API_KEY)
+    client = open_client(GEMINI_API_KEY)
     response = client.models.generate_content(model=MODEL_NAME, contents=[*images, prompt])
     return parse_gemini_json_response(response.text)
 

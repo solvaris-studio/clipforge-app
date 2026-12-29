@@ -118,13 +118,12 @@ def merge(events: Sequence[Dict[str, Any]], others: Sequence[Dict[str, Any]]) ->
 
 
 def _gemini(prompt: str) -> str:
-    from google import genai
-
+    from utils.shared.gemini_client import open_client
     from utils.shared.secrets_vault import get_secret
     key = get_secret("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("GEMINI_API_KEY לא מוגדר")
-    client = genai.Client(api_key=key)
+    client = open_client(key)
     return str(client.models.generate_content(model=MODEL_NAME, contents=prompt).text or "")
 
 
