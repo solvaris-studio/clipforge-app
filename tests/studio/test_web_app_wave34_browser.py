@@ -126,7 +126,8 @@ def test_tour_and_whats_new(editor_page):
     assert page.evaluate("() => document.getElementById('veHelpMenuBtn').classList.contains('ve-has-news')")   # גל 58: בתפריט העזרה
     page.evaluate("() => openVeWhatsNew()")
     news = page.inner_text("#veWhatsNewList")
-    assert "רמות, ספרייה ומקלדת" in news and "גל 3" not in news  # internal round numbers mean nothing to a user
+    assert news.startswith("2.5") and "עוקב אחרי הפעולה" in news   # the release is first in the list
+    assert "גל 3" not in news  # internal round numbers mean nothing to a user
     assert not page.evaluate("() => document.getElementById('veHelpMenuBtn').classList.contains('ve-has-news')")
     page.evaluate("() => { closeVeWhatsNew(); startVeTour(); }")
     assert page.is_visible("#veTour")
