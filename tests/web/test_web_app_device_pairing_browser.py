@@ -4,8 +4,8 @@
 # לבד שהמכשיר צומד, ו"בטל צימוד" מנתק אותו. "המכשיר" הוא בקשת HTTP רגילה לדף הצימוד; המאגר בתיקייה זמנית.
 from urllib.parse import parse_qs, urlparse
 
-import httpx
 import pytest
+import requests
 
 from utils.shared import device_pairing
 from utils.video import video_editor_profiles as vep
@@ -39,7 +39,7 @@ def test_pair_a_device_from_the_settings_and_unpair_it(editor_page, editor_serve
     link = page.inner_text("#gsPairBox code").strip()
     code = parse_qs(urlparse(link).query)["code"][0]
 
-    phone = httpx.post(f"{editor_server['base_url']}/pair", data={"code": code}, follow_redirects=False)
+    phone = requests.post(f"{editor_server['base_url']}/pair", data={"code": code}, allow_redirects=False, timeout=10)
     assert phone.status_code == 303 and device_pairing.COOKIE_NAME in phone.cookies
 
     page.wait_for_selector("#gsDevices b:text('טלפון')")   # המסך בודק כל 2 שניות אם הקוד מומש
@@ -54,7 +54,7 @@ def test_pair_a_device_from_the_settings_and_unpair_it(editor_page, editor_serve
 def test_a_paired_device_gets_no_token_tools(edge_browser, editor_server, devices):
     # "🔑 החלף טוקן" מוסתר (השרת עונה שם 403), ו-/api/access_token עונה 403 - "כלול טוקן" לא מכניס לקישור token=undefined
     base = editor_server["base_url"]
-    paired = httpx.post(f"{base}/pair", data={"code": devices.create_code("טלפון")["code"]}, follow_redirects=False)
+    paired = requests.post(f"{base}/pair", data={"code": devices.create_code("טלפון")["code"]}, allow_redirects=False, timeout=10)
     context = edge_browser.new_context(viewport={"width": 1440, "height": 950}, locale="he-IL")
     try:
         context.add_cookies([{"name": device_pairing.COOKIE_NAME, "value": paired.cookies[device_pairing.COOKIE_NAME], "url": base}])

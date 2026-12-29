@@ -163,7 +163,7 @@ def _xdist_group_for(path):
     return _group_cache[key]
 
 
-# tryfirst: ה-hook של xdist עצמו (ב-worker) הופך את הסימון לסיומת "@קבוצה" ב-nodeid, ורץ
+# tryfirst: עד xdist 3.8 ה-hook שלו עצמו (ב-worker) הופך את הסימון לסיומת "@קבוצה" ב-nodeid, ורץ
 # לפני hooks של conftest - בלי זה הסימון מגיע מאוחר מדי והקבוצות פשוט לא חלות.
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
