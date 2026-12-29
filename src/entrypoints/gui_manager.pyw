@@ -1182,5 +1182,7 @@ class LauncherApp(*_APP_BASE_CLASSES):
 
 
 if __name__ == "__main__":
+    from utils.shared import db_recovery
+    db_recovery.repair_quietly()
     app = LauncherApp()
     app.mainloop()

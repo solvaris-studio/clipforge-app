@@ -269,6 +269,15 @@ def _files_of(backup_id: str, data_dir: str) -> Dict[str, str]:
     return {kind: path for kind, path in found.items() if os.path.isfile(path)}
 
 
+def database_file(backup_id: str, data_dir: str = DATA_DIR) -> Optional[str]:
+    return _files_of(backup_id, data_dir).get("db")
+
+
+def put_database(src: str, db_path: str) -> None:
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+    _copy_db(src, db_path)
+
+
 def list_backups(data_dir: str = DATA_DIR) -> List[Dict[str, Any]]:
     entries = []
     for prefix, folder in (("", _folder(data_dir)), (BEFORE_RESTORE + "/", os.path.join(default_folder(data_dir), BEFORE_RESTORE))):
@@ -312,7 +321,9 @@ def _read_zip(path: Optional[str], data_dir: str) -> Dict[str, str]:
 
 
 def restore(backup_id: str, data_dir: str = DATA_DIR) -> Dict[str, Any]:
-    """בודק את הגיבוי, שומר את המצב הנוכחי ב-before_restore, ורק אז משחזר. קובץ שלא היה בגיבוי נשאר כמו שהוא."""
+    """בודק את הגיבוי, שומר את המצב הנוכחי ב-before_restore, ורק אז משחזר. קובץ שלא היה בגיבוי נשאר כמו שהוא.
+    מסד נוכחי פגום אי אפשר לגבות - הוא עובר כמו שהוא ל-backups/damaged (db_recovery)."""
+    from utils.shared import db_recovery
     files = _files_of(backup_id, data_dir)
     if not files:
         raise BackupError("הגיבוי לא נמצא.")
@@ -328,7 +339,10 @@ def restore(backup_id: str, data_dir: str = DATA_DIR) -> Dict[str, Any]:
     targets = _read_zip(files.get("data"), data_dir)
     try:
         # +1: הגיבוי שמשחזרים ממנו יכול להיות הישן ביותר בתיקייה הזאת
-        backup_database(db_path, safety, stamp, KEEP_BEFORE_RESTORE + 1)
+        if "db" in files and db_recovery.is_damaged(db_path):
+            db_recovery.set_aside(db_path, data_dir)
+        elif not db_recovery.is_damaged(db_path):
+            backup_database(db_path, safety, stamp, KEEP_BEFORE_RESTORE + 1)
         backup_data(data_dir, safety, stamp, KEEP_BEFORE_RESTORE + 1)
         if targets:
             with zipfile.ZipFile(files["data"]) as zf:
@@ -339,8 +353,7 @@ def restore(backup_id: str, data_dir: str = DATA_DIR) -> Dict[str, Any]:
                         f.write(zf.read(name))
                     os.replace(tmp, dest)
         if "db" in files:
-            os.makedirs(os.path.dirname(db_path), exist_ok=True)
-            _copy_db(files["db"], db_path)
+            put_database(files["db"], db_path)
     except (OSError, sqlite3.Error) as e:
         raise BackupError(f"השחזור נעצר באמצע: {e}. המצב הקודם שמור ברשימה כ\"לפני שחזור\".") from e
     return {"restored_files": len(targets), "database": "db" in files, "before_restore": f"{BEFORE_RESTORE}/{stamp}"}

@@ -41,7 +41,7 @@ COGS_DIR = os.path.join(SRC_DIR, "cogs")
 CONFIG_ERROR_EXIT_CODE = 2
 
 from utils.shared.data_dir import DATA_DIR
-from utils.shared import data_paths, db, db_schema
+from utils.shared import data_paths, db, db_recovery, db_schema
 os.makedirs(DATA_DIR, exist_ok=True)
 
 from utils.shared.logging_setup import setup_persistent_logging
@@ -86,6 +86,7 @@ class ClipForgeBot(commands.Bot):
     async def setup_hook(self):
         # חיבור לבסיס הנתונים בנתיב מוחלט
         db_path = data_paths.path(data_paths.BOT_DB)
+        db_recovery.repair_quietly()
         with contextlib.closing(db.connect(db_path)) as conn:
             db_schema.ensure(conn)   # שומר עותק לפני שדרוג, לפני שהבוט מתחיל לעבוד
         self.db = await aiosqlite.connect(db_path)
