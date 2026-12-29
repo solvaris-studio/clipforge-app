@@ -216,7 +216,9 @@ function _dvzFieldRow(field) {
   const changed = field.path in dvzEd.draft || (field.overridden && !dvzEd.unset.has(field.path));
   row.classList.toggle("is-changed", changed);
   const meta = _dvzEdEl("div", "dvz-field-meta");
-  meta.append(_dvzEdEl("span", "dvz-chip", `ברירת מחדל: ${_dvzShow(field.default)}`));
+  // ברירות המחדל של הטקסטים בסרטון הן בעברית; פרק שנוצר בשפה אחרת מגדיר טקסט משלו, ושם התווית הזו רק מבלבלת
+  const foreign = _uiLang !== "he" && field.in_file && /[\u0590-\u05ff]/.test(_dvzShow(field.default));
+  if (!foreign) meta.append(_dvzEdEl("span", "dvz-chip", `ברירת מחדל: ${_dvzShow(field.default)}`));
   if (field.in_file) meta.append(_dvzEdEl("span", "dvz-chip", `📄 בקובץ: ${_dvzShow(field.file)}`));
   meta.prepend(_dvzSourceChip(field, changed));   // 19.10.2026: מאיפה הערך (בהמשך הקובץ)
   if (changed) {

@@ -23,7 +23,7 @@
     body.ve-focus #veCatTabs button .ve-tab-changed { position: absolute; top: 2px; inset-inline-end: 2px; margin: 0; }
     body.ve-focus #veCatTabs button .ei ~ .ei { position: absolute; top: 2px; inset-inline-start: 2px; width: 13px; height: 13px; }
     #videoEditorOptions.ve-regular .ve-crumbs { display: none; }
-    #videoEditorOptions.ve-regular .ve-inspector-tools { flex-wrap: nowrap; }
+    #videoEditorOptions.ve-regular .ve-inspector-tools #veSearchInput { flex-basis: 96px; min-width: 96px; }   /* שורה אחת כשיש מקום, ובשפה עם מילים ארוכות יורדים שורה ולא נחתכים */
     #veCategories .ve-category-body .ve-row > label:first-child:not(:has(input, select, textarea)):has(+ .ve-help-toggle) { flex-basis: var(--ve-label-w, 124px); }
     #veCategories .ve-row > .ve-help-toggle { order: 8; margin-inline-start: auto; }
     #veCategories .ve-row > :is(.ve-help-inline, .ve-rel-note, .ve-dep-note, .ve-inline-warn) { order: 9; }

@@ -61,3 +61,19 @@ def test_each_field_says_where_its_value_comes_from_and_the_final_view_matches(e
     page.click("#dvzFinalDialog >> text=✕ סגור")
     assert not page.evaluate("() => document.getElementById('dvzFinalDialog').open")
     assert hashlib.md5(screen["config"].read_bytes()).hexdigest() == screen["md5"]
+
+
+def test_a_hebrew_default_is_not_shown_in_other_languages_when_the_episode_sets_its_own_text(editor_page, screen):
+    """29.12.2026 (2.5): ברירות המחדל של הטקסטים בסרטון הן בעברית. פרק באנגלית מגדיר טקסט משלו, והתווית שלהן הופיעה בעברית בממשק האנגלי."""
+    text = screen["config"].read_text(encoding="utf-8")
+    screen["config"].write_text(text + "\noutro:\n  places: [1st place, 2nd place]\n", encoding="utf-8")
+    page = editor_page
+    row = "#dvzEditorBody .dvz-field[data-path='outro.places'] .dvz-field-meta"
+    page.evaluate("() => { closeVeEditor(); switchTab('dataviz'); }")
+    page.wait_for_selector(".dvz-card")
+    page.evaluate("() => { document.getElementById('dvzEditor').open = true; dvzLoadEditor(); }")
+    page.wait_for_selector(row, state="attached")
+    assert "ברירת מחדל: מקום ראשון" in page.text_content(row)
+    page.evaluate("async () => { await setUiLanguage('en'); await dvzLoadEditor(); }")
+    page.wait_for_function("(row) => document.querySelector(row)?.textContent.includes('1st place') && !document.querySelector(row).textContent.includes('בקובץ')", arg=row)
+    assert "1st place" in page.text_content(row) and "מקום ראשון" not in page.text_content(row)

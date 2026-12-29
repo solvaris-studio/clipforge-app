@@ -18,10 +18,11 @@ TAB = "() => document.querySelector('.tab-btn[data-tab=\"outputs\"]').textConten
 def page_with_languages(editor_page, tmp_path, monkeypatch):
     shutil.copy(ui_catalog._file("en"), tmp_path)
     for code, word, filtered in (("es", "Resultados", "Filtro ($1)"), ("ar", "النواتج", "تصفية ($1)")):
-        (tmp_path / f"{code}.json").write_text(json.dumps({"strings": {"Outputs": word, "Filter ($1)": filtered}}), encoding="utf-8")
+        strings = {"Outputs": word, "Filter ($1)": filtered, "Speed:": f"{word}:"}
+        (tmp_path / f"{code}.json").write_text(json.dumps({"strings": strings}), encoding="utf-8")
     monkeypatch.setattr(ui_catalog, "I18N_DIR", str(tmp_path))
     extra = [lang._asdict() for lang in ui_catalog.available() if lang.code in ("es", "ar")]
-    editor_page.evaluate("(extra) => { UI_LANGUAGES.push(...extra); _uiBuildLanguageMenu(); closeVeEditor(); }", extra)
+    editor_page.evaluate("(extra) => { UI_LANGUAGES.splice(2, UI_LANGUAGES.length, ...extra); document.querySelectorAll('[data-lang-opt]').forEach(b => b.remove()); _uiBuildLanguageMenu(); closeVeEditor(); }", extra)
     return editor_page
 
 
@@ -36,6 +37,9 @@ def test_switching_between_languages(page_with_languages):
     assert page.inner_text("#uiLangNote").strip() == "Translated by AI. Found a mistake? Tell us"      # לא תורגם - אנגלית, לא עברית
     page.evaluate("() => { const el = document.createElement('p'); el.id = 'late'; el.textContent = '🔎 סינון (3)'; document.body.append(el); }")
     page.wait_for_function("() => document.getElementById('late').textContent.includes('Filtro (3)')")
+
+    # שורה של כמה פקדים בסטודיו: התווית בשפה שנבחרה, לא באנגלית
+    page.wait_for_function("""() => document.querySelector('.ve-composite-row[data-composite="speed"] > label').textContent.trim() === 'Resultados:'""")
 
     page.click("[data-lang-opt='ar']")                                                                 # ישר משפה לשפה
     page.wait_for_selector("[data-lang-opt='ar'][aria-checked='true']")

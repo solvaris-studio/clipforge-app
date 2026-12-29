@@ -31,6 +31,7 @@ LANGUAGES = (
     Language("ar", "العربية", "rtl", "ar-u-nu-latn", True),
 )
 _PLACEHOLDER = re.compile(r"\$\d+|\{\w*\}")
+_APP_PATH = re.compile(r"(?<![/\w])(?:workspace|data)/[\w/]*\w|\bmy_scripts\b")   # נתיבים שהטקסט מפנה אליהם
 
 
 def _file(code: str) -> str:
@@ -94,7 +95,8 @@ def source_strings() -> List[str]:
 
 
 def problems(code: str) -> List[str]:
-    """מה לא תקין בקובץ של שפה: מפתח שכבר לא קיים, תרגום ריק או עם עברית, או מציין ($1, {name}) שחסר או נוסף."""
+    """מה לא תקין בקובץ של שפה: מפתח שכבר לא קיים, תרגום ריק או עם עברית, מציין ($1, {name}) שחסר או נוסף, או נתיב של
+    תיקייה באפליקציה שתורגם (workspace/recordings -> workspace/Aufnahmen: אין תיקייה כזו)."""
     known: Set[str] = set(source_strings())
     found = []
     for source, text in _strings(code).items():
@@ -104,4 +106,6 @@ def problems(code: str) -> List[str]:
             found.append(f"ריק או בעברית: {source!r}")
         elif sorted(_PLACEHOLDER.findall(source)) != sorted(_PLACEHOLDER.findall(text)):
             found.append(f"המציינים לא זהים: {source!r} -> {text!r}")
+        elif any(path not in text for path in _APP_PATH.findall(source)):
+            found.append(f"נתיב שתורגם: {source!r} -> {text!r}")
     return found

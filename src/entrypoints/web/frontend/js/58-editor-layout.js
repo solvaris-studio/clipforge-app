@@ -471,12 +471,14 @@ const VE_COMPOSITE_LABELS_EN = {format: "Format:", fill: "Fill the frame:", reso
 const _veApplyLanguageBeforeWave10 = _veApplyLanguage;
 _veApplyLanguage = function (english) {
   _veApplyLanguageBeforeWave10(english);
+  const terms = english && _veEnglishData.lang === "en" ? VE_COMPOSITE_LABELS_EN : {};   // בשפה אחרת המילון של הדף מתרגם את התווית
   for (const row of document.querySelectorAll("#veCategories .ve-composite-row")) {
     const label = row.querySelector(":scope > label");
     if (!label) continue;
-    if (label.dataset.veHeText === undefined) label.dataset.veHeText = label.textContent;
-    label.textContent = english && VE_COMPOSITE_LABELS_EN[row.dataset.composite] ? VE_COMPOSITE_LABELS_EN[row.dataset.composite] : label.dataset.veHeText;
-    label.dir = english ? "ltr" : "";
+    // הפונקציה הקודמת כבר כתבה כאן מונח של שדה אחד מהשורה - המקור העברי שמור אצלה
+    if (label.dataset.veHeText === undefined) label.dataset.veHeText = label.dataset.veHe ? JSON.parse(label.dataset.veHe).texts.join("") : label.textContent;
+    label.textContent = terms[row.dataset.composite] || label.dataset.veHeText;
+    label.dir = english ? UI_LANGUAGES.find((l) => l.code === _veEnglishData.lang).dir : "";
   }
   const categories = (_veEnglishData && _veEnglishData.categories) || {};
   for (const details of document.querySelectorAll("#videoEditorOptions details.ve-side-panel, #veRunsDrawer")) {

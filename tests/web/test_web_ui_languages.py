@@ -72,6 +72,8 @@ def test_problems_finds_what_a_translator_can_get_wrong(languages):
     languages("es", {good: "Filtro", "No such text any more": "x", "Title": " ", "Subtitle": "כותרת"})
     found = ui_catalog.problems("es")
     assert len(found) == 4 and sum("המציינים" in f for f in found) == 1
+    languages("es", {"No clips in workspace/clips yet.": "Aún no hay clips en el espacio de trabajo/clips."})
+    assert ["נתיב" in f for f in ui_catalog.problems("es")] == [True]                                   # אין תיקייה בשם הזה
     languages("es", {good: "($1) Filtro"})
     assert ui_catalog.problems("es") == []
 
