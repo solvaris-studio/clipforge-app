@@ -7,7 +7,7 @@ from contextlib import contextmanager
 import pytest
 
 pytestmark = [pytest.mark.filterwarnings("ignore::DeprecationWarning")]
-CLIPS = 60
+CLIPS = 240   # הדפדפן טוען מראש גם תמונות שקצת מתחת לקצה המסך
 
 
 @contextmanager
@@ -42,7 +42,7 @@ def test_the_gallery_needs_one_request_and_only_visible_pictures(editor_page, ed
         page.wait_for_function("() => document.querySelector('#galleryList').textContent.includes('epic')")
         per_clip = [url for url in urls() if "/api/clips/tags" in url or "/api/clips/friend_tags" in url]
     assert per_clip == []
-    assert len(set(asked)) < CLIPS
+    assert len(set(asked)) < CLIPS / 2
     page.evaluate("""() => { const s = document.getElementById('galleryFilterTag'); if (![...s.options].some(o => o.value === 'epic')) s.add(new Option('epic', 'epic'));
       s.value = 'epic'; filterGallery(); }""")
     assert page.evaluate("() => [...document.querySelectorAll('.gallery-card')].filter(c => c.offsetParent).length") == 1

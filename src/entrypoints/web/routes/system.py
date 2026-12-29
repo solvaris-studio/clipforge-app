@@ -9,7 +9,7 @@ import shutil
 from datetime import datetime
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from utils.shared import auto_backup, docs_sections, encrypted_backup, problem_report, release_info
 from utils.media.clip_stats import get_clips_captured_by_day
@@ -591,7 +591,10 @@ def api_settings_export():
     הגדרות בין מחשבים (או לגבות ידנית לפני ניסוי) הייתה העתקת הקובץ ידנית."""
     if not os.path.exists(W.CONFIG_FILE):
         return JSONResponse({"error": "עדיין אין קובץ הגדרות - שמור הגדרה כלשהי מה-GUI קודם."}, status_code=404)
-    return FileResponse(W.CONFIG_FILE, filename="clipforge_settings.json", media_type="application/json")
+    # נקרא בבת אחת: FileResponse מודד את הגודל ורק אחר כך פותח, והגדרות שנשמרו באמצע קטעו את ההורדה
+    with open(W.CONFIG_FILE, "rb") as f:
+        data = f.read()
+    return Response(data, media_type="application/json", headers={"Content-Disposition": 'attachment; filename="clipforge_settings.json"'})
 
 
 @router.post("/api/settings/import")

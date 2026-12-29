@@ -1,5 +1,7 @@
 # tests/web/test_web_app_settings.py - REST endpoint tests for web_app.py, topic: settings (split out of tests/test_web_app.py; shared helpers in tests/web_app_support.py).
 import json
+import os
+
 from tests.web_app_support import (  # noqa: F401
     _setup_fake_data_dir,
     client,
@@ -310,6 +312,22 @@ def test_api_settings_style_save_updates_custom_theme_swatch(tmp_path, monkeypat
 
     themes_resp = client.get("/api/settings/themes")
     assert themes_resp.json()["Custom"]["accent"] == "#123456"
+
+
+def test_settings_saved_during_the_download_do_not_cut_it(tmp_path, monkeypatch):
+    config = tmp_path / "config.json"
+    config.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(web_app, "CONFIG_FILE", str(config))
+    real = os.stat
+
+    def stat_then_save(path, *args, **kwargs):
+        result = real(path, *args, **kwargs)
+        if str(path) == str(config):
+            config.write_text('{"a": "saved in the middle"}', encoding="utf-8")
+        return result
+    monkeypatch.setattr(os, "stat", stat_then_save)
+    resp = client.get("/api/settings/export")
+    assert resp.status_code == 200 and int(resp.headers["content-length"]) == len(resp.content)
 
 
 # --- Rocket Shorts (item 4/N desktop-parity gaps): /api/rocket_settings ---
