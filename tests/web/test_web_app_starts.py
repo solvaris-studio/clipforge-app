@@ -3,11 +3,13 @@
 # 29.12.2026: מפעיל את web_app.py כתהליך אמיתי ומחכה שיענה. שאר הבדיקות מייבאות את המודול, ולכן שגיאה בקוד ההפעלה
 # (__main__) לא נתפסה: שורה שזזה ל-else הפילה את השרת בכל מחשב בלי Tailscale.
 import os
+import re
 import socket
 import subprocess
 import sys
 import time
 import urllib.request
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -54,4 +56,5 @@ def test_the_real_server_starts_and_answers(tmp_path, tailscale):
     finally:
         server.kill()
         server.wait(30)
-    assert ("pc.example.ts.net" in log.read_text(encoding="utf-8", errors="replace")) is tailscale
+    hosts = {urlsplit(url).hostname for url in re.findall(r"https?://\S+", log.read_text(encoding="utf-8", errors="replace"))}
+    assert ("pc.example.ts.net" in hosts) is tailscale, hosts
