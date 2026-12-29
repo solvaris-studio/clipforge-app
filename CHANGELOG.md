@@ -10,7 +10,7 @@ A small release that fixes the first start of 2.5.0. Settings, projects and styl
 
 - The first start is faster. The compiled files in the 2.5.0 zip were rejected on computers outside the UTC time zone,
   so everything was compiled again on the first start.
-- `ClipForge.exe` shows a small "ClipForge is starting" window until the browser opens. Before, nothing appeared for up
+- `ClipForge.exe` shows a small "ClipForge is starting" message until the browser opens. Before, nothing appeared for up
   to a minute and it looked as if the click did nothing.
 - A second click during the start waits for the first one, and does not start a second server on the same data.
 
