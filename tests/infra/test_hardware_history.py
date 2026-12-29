@@ -2,7 +2,7 @@
 #
 # בודק utils/shared/hardware.py's מעקב ההיסטוריה (item 17: גרף ניצולת לאורך זמן) -
 # בלי nvidia-smi אמיתי (לא זמין/לא נחוץ בסביבת CI), רק את מבנה הנתונים
-# עצמו וההגנה מפני mutation דרך get_gpu_performance_history().
+# עצמו.
 
 
 import utils.shared.hardware as hardware
@@ -13,25 +13,6 @@ def test_history_arrays_start_at_configured_length():
     assert len(hardware.ram_history) == hardware.HISTORY_LENGTH
     assert len(hardware.gpu_history) == hardware.HISTORY_LENGTH
     assert len(hardware.vram_history) == hardware.HISTORY_LENGTH
-
-
-def test_get_gpu_performance_history_returns_copies_not_originals():
-    # מוטציה על הרשימה שהוחזרה לא אמורה "לדלוף" למצב הפנימי של המודול - קורא
-    # (כמו ui/sidebar.py's _draw_history_graph) לא אמור להיות מסוגל לשבש בטעות
-    # את ההיסטוריה המשותפת שנצפית על ידי כל שאר הקוד.
-    gpu_hist, vram_hist = hardware.get_gpu_performance_history()
-    gpu_hist.append(999)
-    vram_hist.append(999)
-    assert 999 not in hardware.gpu_history
-    assert 999 not in hardware.vram_history
-
-
-def test_get_gpu_performance_history_reflects_current_state(monkeypatch):
-    monkeypatch.setattr(hardware, "gpu_history", [1, 2, 3])
-    monkeypatch.setattr(hardware, "vram_history", [4, 5, 6])
-    gpu_hist, vram_hist = hardware.get_gpu_performance_history()
-    assert gpu_hist == [1, 2, 3]
-    assert vram_hist == [4, 5, 6]
 
 
 class _StopPollLoop(Exception):

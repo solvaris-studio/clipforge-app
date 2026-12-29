@@ -644,8 +644,30 @@ def test_build_edit_filter_complex_hwaccel_with_watermark_uses_cuda_filters_and_
         use_hwaccel=True, output_width=1920, output_height=1080,
     )
     assert "[1:v]format=nv12,hwupload_cuda,scale_cuda=w=288:h=288[wm]" in filter_complex
-    assert "[base][wm]overlay_cuda=1612:772,scale_cuda=w=1920:h=1080:passthrough=0[outv]" in filter_complex
+    assert "[base][wm]overlay_cuda=1612:772,crop=1920:1080:0:0,scale_cuda=w=1920:h=1080:passthrough=0[outv]" in filter_complex
     assert maps == ["-map", "[outv]"]
+
+
+def test_the_gpu_logo_pads_to_an_aligned_size_when_ffmpeg_needs_it():
+    # ffmpeg 9.1: scale_cuda נכשל כשגודל הפריים (מיושר ל-32) שונה ממה שהגרף הצהיר
+    filter_complex, _maps = build_edit_filter_complex(
+        VERTICAL_SCALE_CHAIN_CUDA, 30, watermark_geometry=(200, 200, 10, 20), use_hwaccel=True, output_width=1080, output_height=1920, overlay_cuda_pad=True)
+    assert "[base]pad_cuda=width=1088:height=1920:x=0:y=0[padded]" in filter_complex
+    assert "[padded][wm]overlay_cuda=10:20,crop=1080:1920:0:0,scale_cuda=w=1080:h=1920:passthrough=0[outv]" in filter_complex
+
+
+def test_gpu_prescale_is_left_to_the_cpu_when_only_one_dimension_changes(monkeypatch):
+    from utils.video.video_editor import build_hybrid_gpu_prefix
+    # scale_cuda של ffmpeg 9.0 מחזיר תמונה ריקה במקרה הזה
+    assert build_hybrid_gpu_prefix([], False, 3840, 2160, 1920, 1080)[0] == ["scale_cuda=w=1920:h=1080:interp_algo=lanczos"]
+    monkeypatch.setattr("utils.video.video_editor_scale.HYBRID_PRESCALE_MAX_RATIO", 2.0)
+    assert build_hybrid_gpu_prefix([], False, 1918, 1080, 1920, 1080)[0] == ["scale_cuda=w=1922:h=1082:interp_algo=lanczos"]
+    assert build_hybrid_gpu_prefix([], False, 1918, 1080, 1440, 1080)[0] == []
+
+
+def test_ten_bit_frames_are_downloaded_in_ten_bit():
+    filter_complex, _maps = build_edit_filter_complex(HORIZONTAL_SCALE_CHAIN, 30, hwaccel_decode_only=True, hwdownload_format="p010le,format=yuv420p10le")
+    assert filter_complex.startswith("[0:v]hwdownload,format=p010le,format=yuv420p10le,")
 
 
 def test_build_edit_filter_complex_hwaccel_with_watermark_requires_output_dimensions():
@@ -682,7 +704,7 @@ def test_build_edit_filter_complex_hwaccel_combined_removal_region_and_watermark
         use_hwaccel=True, output_width=1920, output_height=1080,
     )
     assert "hwdownload,format=nv12,delogo=x=0:y=0:w=100:h=50,format=nv12,hwupload_cuda" in filter_complex
-    assert "overlay_cuda=1612:772,scale_cuda=w=1920:h=1080:passthrough=0[outv]" in filter_complex
+    assert "overlay_cuda=1612:772,crop=1920:1080:0:0,scale_cuda=w=1920:h=1080:passthrough=0[outv]" in filter_complex
     assert maps == ["-map", "[outv]"]
 
 

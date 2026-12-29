@@ -1,7 +1,7 @@
 # web_app.py
 #
 # ממשק דפדפן מקומי - מריץ בפועל את אותם סקריפטי אוטומציה (דרך אותו
-# utils/shared/worker.py, בדיוק כמו gui_manager.pyw) אבל מתוך טאב דפדפן במקום חלון
+# utils/shared/worker.py) אבל מתוך טאב דפדפן במקום חלון
 # Windows נפרד. הכל (רינדור ffmpeg, גישה לדיסק) עדיין קורה מקומית על אותו
 # מחשב - השרת הזה עצמו מאזין רק ל-127.0.0.1 (לא נגיש מבחוץ), בדיוק כמו
 # web_dashboard.py הקיים.
@@ -38,6 +38,7 @@ import threading
 import time
 import webbrowser  # noqa: F401 - טסטים מחליפים את web_app.webbrowser.open (אותו מודול ש-web/server_startup.py קורא לו)
 from typing import Optional
+from urllib.parse import urlencode
 
 try:
     import psutil
@@ -52,7 +53,7 @@ if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding != "utf-8":
 
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -201,6 +202,9 @@ if __name__ == "__main__":
     # ישירה הוא __main__, אז השם מופנה אליו עצמו ולא נטען עותק שני עם מצב נפרד.
     sys.modules.setdefault("entrypoints.web_app", sys.modules[__name__])
 from entrypoints.web.frontend_assembly import assemble_page, build_assets
+from entrypoints.web.security_headers import apply_headers
+from entrypoints.web import request_body
+from entrypoints.web.request_body import read_json  # noqa: F401 - ה-routers קוראים W.read_json
 from utils.shared import db  # noqa: F401 - web/config_files.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
 from utils.shared.backup_sync import mirror_folder  # noqa: F401 - web/run_lifecycle.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
 from utils.shared.crash_supervisor import record_crash_and_check_giveup  # noqa: F401 - web/bot_process.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
@@ -235,7 +239,7 @@ from utils.bot import youtube_analytics  # noqa: F401 - ה-routers ניגשים 
 from utils.bot import youtube_publish_log  # noqa: F401 - ה-routers ניגשים דרך W.<שם> (וטסטים עושים לו monkeypatch כאן)
 from utils.bot import youtube_thumbnail_log
 from utils.bot import youtube_uploader  # noqa: F401 - ה-routers ניגשים דרך W.<שם> (וטסטים עושים לו monkeypatch כאן)
-from utils.shared.state import CONFIG_FILE, CONFIG_SCHEMA, DEFAULT_UI_SETTINGS  # noqa: F401 - web/config_files.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
+from utils.shared.state import CONFIG_FILE, CONFIG_SCHEMA  # noqa: F401 - web/config_files.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
 from utils.shared.tls_cert import ensure_self_signed_cert
 from utils.shared import device_pairing
@@ -291,8 +295,11 @@ _PWA_PUBLIC_PATHS = frozenset({"/manifest.json", "/assets/app_icon_192.png", "/a
 # מחזירים את טוקן המחשב - מכשיר מצומד לא מקבל אותו (ה-route של /api/access_token ב-routes/editor_profiles.py)
 _COMPUTER_TOKEN_PATHS = frozenset({"/api/access_token"})
 # רק מהמחשב עצמו: טוקן המחשב וגם בקשה מ-loopback (טלפון עם קישור הטוקן דרך Tailscale לא מצמד ולא מחליף טוקן)
-_LOCAL_ONLY_PATHS = frozenset({"/api/rotate_token"})
+# 29.12.2026: גם יעד הגיבוי והשחזור - טלפון שאבד לא מעביר את הנתונים לתיקייה אחרת ולא מחזיר מצב ישן
+_LOCAL_ONLY_PATHS = frozenset({"/api/rotate_token", "/api/backup/daily/settings", "/api/backup/daily/restore"})
 _LOCAL_ONLY_PREFIX = "/api/devices"
+# דפים שנפתחים מקישור עם ?token= (ראו _require_access_token)
+_PAGE_PATHS = frozenset({"/", "/styleguide"})
 _WS_REVOKE_CHECK_SECONDS = 1.0
 
 
@@ -330,7 +337,8 @@ ARCHIVED_SCRIPTS = {
     "migrate_secrets_to_vault.py",
 }
 
-app = FastAPI(title="ClipForge - Web")
+# בלי /docs, /redoc ו-/openapi.json: הם טוענים קוד מ-CDN חיצוני, והממשק לא משתמש בהם
+app = FastAPI(title="ClipForge - Web", docs_url=None, redoc_url=None, openapi_url=None)
 
 # הגנה מפני הצפת בקשות - עד כה שום endpoint לא היה מוגבל בקצב בכלל, אז מי
 # שכבר יש לו טוקן תקין (או --lan, שהוא ברירת מחדל פתוחה יותר) יכול היה לשלוח
@@ -339,6 +347,7 @@ app = FastAPI(title="ClipForge - Web")
 limiter = Limiter(key_func=get_remote_address, default_limits=["60/minute"])
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+request_body.install(app)
 app.add_middleware(SlowAPIMiddleware)
 
 
@@ -373,11 +382,32 @@ async def _require_access_token(request: Request, call_next):
     if (path in _LOCAL_ONLY_PATHS or path.startswith(_LOCAL_ONLY_PREFIX)) and not _is_local_computer(request):
         return JSONResponse({"error": "זמין רק מהמחשב עצמו (127.0.0.1)."}, status_code=403)
 
+    from_link = _same_token(request.query_params.get("token"), ACCESS_TOKEN)
+    if from_link and request.method == "GET" and path in _PAGE_PATHS:
+        # 28.12.2026 (2.5): מהקישור עם הטוקן עוברים מיד לאותה כתובת בלעדיו - הוא לא נשאר בשורת הכתובת ובהיסטוריה
+        rest = urlencode([(name, value) for name, value in request.query_params.multi_items() if name != "token"])
+        redirect = RedirectResponse(path + (f"?{rest}" if rest else ""), status_code=303, headers={"Cache-Control": "no-store"})
+        redirect.set_cookie(_AUTH_COOKIE_NAME, ACCESS_TOKEN, httponly=True, samesite="lax")
+        return redirect
+
     response = await call_next(request)
-    if _same_token(request.query_params.get("token"), ACCESS_TOKEN) and not _same_token(request.cookies.get(_AUTH_COOKIE_NAME), ACCESS_TOKEN):
+    if from_link and not _same_token(request.cookies.get(_AUTH_COOKIE_NAME), ACCESS_TOKEN):
         # קישור ה-URL עם ?token=... שימש רק כדי להיכנס בפעם הראשונה - מעכשיו
         # עוגייה דואגת להמשך, כדי שה-URL הנקי (בלי הטוקן בטקסט גלוי) יעבוד.
         response.set_cookie(_AUTH_COOKIE_NAME, ACCESS_TOKEN, httponly=True, samesite="lax")
+    return response
+
+
+@app.middleware("http")
+async def _security_headers(request: Request, call_next):
+    """החיצוני מכולם (נרשם אחרון): Host זר נדחה לפני בדיקת הטוקן, וכל תשובה - גם 401 - מקבלת את כותרות ההגנה."""
+    response: Response
+    if _is_trusted_host(request):
+        response = await call_next(request)
+    else:
+        response = JSONResponse({"error": "הכתובת הזו לא מוכרת ל-ClipForge. פתח את הקישור שהודפס בהפעלה, או הוסף את השם "
+                                          "למשתנה הסביבה CLIPFORGE_TRUSTED_HOSTS."}, status_code=421)
+    apply_headers(response.headers)
     return response
 
 
@@ -420,7 +450,7 @@ _night_shutdown_waiting = False   # מצב לילה: ריצה הצליחה כש�
 
 
 def _find_scripts():
-    return sorted(glob.glob(os.path.join(SCRIPTS_DIR, "**", "*.py"), recursive=True))
+    return sorted(glob.glob(os.path.join(glob.escape(SCRIPTS_DIR), "**", "*.py"), recursive=True))
 
 
 def _category_for(script_path):
@@ -467,7 +497,9 @@ LAN_BASE_URL: Optional[str] = None
 # None = כמו קודם (רק Origin == Host); מוגדר = גם המארח חייב להיות loopback, כתובת ה-Tailscale או שם ה-MagicDNS שלה -
 # כך שאתר זר שהשם שלו מצביע על כתובת המחשב (DNS rebinding) לא עובר.
 TAILSCALE_BASE_URL: Optional[str] = None
+# 28.12.2026 (2.5): מוגדר בכל הפעלה של השרת (trust_hosts), לא רק ב-Tailscale, ונבדק בכל בקשה (_is_trusted_host).
 TRUSTED_HOSTS: Optional[set] = None
+TRUST_IP_HOSTS = False   # מצב --lan: כל כתובת IP מתקבלת (DNS rebinding צריך שם, לא כתובת)
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 QR_MAX_DATA_LENGTH = 2800
 
@@ -543,7 +575,7 @@ BATCH_OVERRIDES_MAX_AGE_SECONDS = 7 * 86400
 def _write_batch_overrides_file(overrides):
     os.makedirs(BATCH_OVERRIDES_DIR, exist_ok=True)
     now = time.time()
-    for old in glob.glob(os.path.join(BATCH_OVERRIDES_DIR, "overrides_*.json")):
+    for old in glob.glob(os.path.join(glob.escape(BATCH_OVERRIDES_DIR), "overrides_*.json")):
         try:
             if now - os.path.getmtime(old) > BATCH_OVERRIDES_MAX_AGE_SECONDS:
                 os.remove(old)  # safe: this app's own expired single-run overrides input under workspace/.batch_overrides/, never user data
@@ -692,7 +724,7 @@ _PREVIEW_IRRELEVANT_KEYS = (
 
 def _cleanup_old_previews():
     now = time.time()
-    for old in glob.glob(os.path.join(PREVIEWS_DIR, "*")):
+    for old in glob.glob(os.path.join(glob.escape(PREVIEWS_DIR), "*")):
         try:
             if os.path.isfile(old) and now - os.path.getmtime(old) > PREVIEW_MAX_AGE_SECONDS:
                 os.remove(old)  # safe: this app's own expired preview images under workspace/.cache/previews/, never user data
@@ -1012,6 +1044,9 @@ from entrypoints.web.routes import (  # noqa: E402 - חייב לבוא אחרי 
     workspace as _routes_workspace,
     player as _routes_player,
     pro as _routes_pro,
+    privacy as _routes_privacy,
+    moments as _routes_moments,
+    publish as _routes_publish,
     editor as _routes_editor,
     clips as _routes_clips,
     dataviz as _routes_dataviz,
@@ -1027,7 +1062,7 @@ from entrypoints.web.routes import (  # noqa: E402 - חייב לבוא אחרי 
     page as _routes_page,
 )
 
-ROUTE_MODULES = (_routes_workspace, _routes_player, _routes_pro, _routes_editor_profiles, _routes_editor, _routes_clips, _routes_dataviz, _routes_dataviz_plus, _routes_runs, _routes_bot, _routes_automation, _routes_system, _routes_devices, _routes_recording, _routes_outputs, _routes_notifications, _routes_page)
+ROUTE_MODULES = (_routes_workspace, _routes_player, _routes_pro, _routes_privacy, _routes_moments, _routes_editor_profiles, _routes_editor, _routes_clips, _routes_publish, _routes_dataviz, _routes_dataviz_plus, _routes_runs, _routes_bot, _routes_automation, _routes_system, _routes_devices, _routes_recording, _routes_outputs, _routes_notifications, _routes_page)
 for _routes_module in ROUTE_MODULES:
     app.include_router(_routes_module.router)
     # תאימות: פונקציות ה-endpoint נשארות נגישות גם כ-web_app.<שם> (טסטים/קוד ישן)
@@ -1064,7 +1099,9 @@ from entrypoints.web.config_files import (  # noqa: E402,F401 - אחרי המצ�
 )
 # 24.10.2026: מי רשאי (טוקן המחשב, מכשירים מצומדים, loopback, בדיקת ה-Origin) - ב-web/auth.py; השמות נשארים גם כאן
 from entrypoints.web.auth import (  # noqa: E402,F401 - אחרי המצב המשותף, כמו ה-routes
+    _is_trusted_host,
     _same_token,
+    trust_hosts,
     _bearer_token,
     _authenticate,
     _is_loopback_client,
@@ -1098,6 +1135,7 @@ from entrypoints.web.run_lifecycle import (  # noqa: E402,F401 - אחרי המצ
     _start_script_run,
     _start_target_runs,
     _start_single_run,
+    _run_backup_loop,
     _run_scheduler_loop,
 )
 
@@ -1134,10 +1172,14 @@ if __name__ == "__main__":
               f"ממשיך לעבוד (הטוקן ב-{TOKEN_PATH} לא השתנה).", flush=True)
         sys.exit(PORT_IN_USE_EXIT_CODE)
     _persist_token(ACCESS_TOKEN)
+    from utils.shared import db_recovery
+    db_recovery.repair_quietly()   # לפני שמישהו פותח את המסד
     if tailscale_ip:
         tailscale_dns = _tailscale.magicdns_name(tailscale_ip)
         trust_tailscale_hosts(tailscale_ip, tailscale_dns)
         TAILSCALE_BASE_URL = f"http://{tailscale_dns or tailscale_ip}:{port}"
+    else:
+        trust_hosts(lan=cli_args.lan)
     # item: גיבוי אוטומטי מסתובב - גם גיבוי אחד בכל הפעלה, לא רק לפני כתיבה:
     # כך קיים עותק של המצב "כפי שהיה כשהשרת עלה" גם אם הקובץ ייפגע מחוץ לאפליקציה.
     backup_video_editor_profiles_now()
@@ -1188,6 +1230,7 @@ if __name__ == "__main__":
     uvicorn_server = uvicorn.Server(uvicorn_config)
     threading.Thread(target=_run_tray_icon, args=(uvicorn_server, open_url), daemon=True).start()
     # גל 8 (item 91): המשימות המתוזמנות (כולל אלה שנוצרו מעורך-העל) רצות גם כשרק
-    # ממשק הדפדפן פתוח - עד עכשיו רק ה-GUI השולחני (הקפוא) הפעיל את ה-Scheduler.
+    # ממשק הדפדפן פתוח - עד עכשיו רק האפליקציה השולחנית (הוסרה ב-2.5) הפעילה את ה-Scheduler.
     threading.Thread(target=_run_scheduler_loop, daemon=True).start()
+    threading.Thread(target=_run_backup_loop, daemon=True).start()
     uvicorn_server.run(sockets=server_sockets)   # הפורט שכבר תפסנו למעלה - uvicorn לא נקשר שוב

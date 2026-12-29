@@ -31,6 +31,7 @@ if SRC_DIR not in sys.path:
 from utils.shared import db
 from utils.shared.move_undo_log import record_move_batch
 from utils.shared import data_paths
+from utils.media.timelapse import VIDEO_EXTENSIONS
 
 DB_PATH = data_paths.path(data_paths.BOT_DB)
 
@@ -90,10 +91,10 @@ def main():
     cutoff_age_ts = time.time() - (retention_days * 86400)
     archive_dir = os.path.join(input_dir, "Archived_Sources")
 
-    video_extensions = ("*.mp4", "*.mkv", "*.mov", "*.avi")
+    video_extensions = tuple("*" + ext for ext in VIDEO_EXTENSIONS)   # גם WebM (PS5), ts, flv, m4v - מה שהייבוא מביא
     candidates = []
     for ext in video_extensions:
-        candidates.extend(glob.glob(os.path.join(input_dir, ext)))
+        candidates.extend(glob.glob(os.path.join(glob.escape(input_dir), ext)))
 
     moved = 0
     moves = []  # {"src", "dst"} לכל קובץ שהועבר בפועל - item: undo last file-move operation

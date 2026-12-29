@@ -60,3 +60,10 @@ def test_missing_clips_dir_returns_all_zero_days(tmp_path):
 
     assert len(counts) == 10
     assert sum(counts.values()) == 0
+
+
+def test_clips_in_game_folders_are_counted(tmp_path):
+    clips_dir = tmp_path / "clips"
+    _make_clip(clips_dir, "root.mp4", days_ago=0)
+    _make_clip(clips_dir / "Rocket League", "goal.mp4", days_ago=0)
+    assert get_clips_captured_by_day(str(clips_dir), days=3)[date.today().isoformat()] == 2

@@ -53,7 +53,7 @@ def test_undo_redo_and_settings_search(editor_page, screen):
     assert page.evaluate("() => dvzEd.draft['intro.title']") == "כותרת ראשונה"
     page.click("#dvzRedoBtn")
     assert page.evaluate("() => dvzEd.draft['ranking.log_scale']") is True
-    page.click("#dvzPreviewPane h3")                          # פוקוס מחוץ לשדות - Ctrl+Z של העורך
+    page.click("#dvzControls h3")                             # פוקוס מחוץ לשדות - Ctrl+Z של העורך
     page.keyboard.press("Control+z")
     page.keyboard.press("Control+z")
     assert page.evaluate("() => Object.keys(dvzEd.draft).length") == 0
@@ -76,9 +76,9 @@ def test_markers_animation_and_keyboard_on_the_preview(editor_page, screen):
     page.click("#dvzMarkers .dvz-marker.is-chapter")
     pos = float(page.get_attribute("#dvzMarkers .dvz-marker.is-chapter", "data-pos"))
     assert abs(int(page.input_value("#dvzPreviewPos")) - pos * 1000) <= 1
-    page.click("#dvzPreviewPane h3")
+    page.click("#dvzControls h3")
     before = int(page.input_value("#dvzPreviewPos"))
-    page.keyboard.press("ArrowLeft")                          # בעברית שמאלה = קדימה
+    page.keyboard.press("ArrowRight")                         # 2.5: ימינה = קדימה בכל שפה, כמו הסרגל
     assert int(page.input_value("#dvzPreviewPos")) == min(1000, before + 10)
     with page.expect_response(lambda r: "/api/dataviz/preview_clip" in r.url) as info:
         page.keyboard.press(" ")

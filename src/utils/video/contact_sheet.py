@@ -10,6 +10,7 @@ import tempfile
 
 from PIL import Image, ImageDraw, ImageFont
 
+from utils.media.pil_text import visual_order
 from utils.media.thumbnail_generator import extract_frame_at_timestamp, get_video_duration_via_ffprobe
 
 MAX_COLUMNS = 5
@@ -49,7 +50,10 @@ def generate_contact_sheet(video_paths, output_path, ffmpeg_exe="ffmpeg", ffprob
 
     sheet = Image.new("RGB", (columns * cell_width, rows * cell_height), SHEET_BACKGROUND)
     draw = ImageDraw.Draw(sheet)
-    font = ImageFont.load_default()
+    try:
+        font = ImageFont.truetype("segoeui.ttf", 12)   # בגופן ברירת המחדל של Pillow אין עברית
+    except OSError:
+        font = ImageFont.load_default()
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         for index, video_path in enumerate(video_paths):
@@ -74,7 +78,7 @@ def generate_contact_sheet(video_paths, output_path, ffmpeg_exe="ffmpeg", ffprob
 
             name = os.path.basename(video_path)
             label = name if len(name) <= 34 else name[:31] + "..."
-            draw.text((cell_x, cell_y + thumb_height + 4), label, fill=CAPTION_COLOR, font=font)
+            draw.text((cell_x, cell_y + thumb_height + 4), visual_order(label), fill=CAPTION_COLOR, font=font)
 
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     sheet.save(output_path)

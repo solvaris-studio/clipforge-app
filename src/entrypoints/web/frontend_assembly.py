@@ -18,6 +18,8 @@ import os
 import re
 from typing import Dict, List, Tuple
 
+from utils.shared import ui_catalog
+
 FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend")
 PARTS_FILE = os.path.join(FRONTEND_DIR, "parts.txt")
 STYLEGUIDE_BODY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "styleguide_body.html")
@@ -62,7 +64,7 @@ LAZY_JS: Dict[str, Tuple[str, ...]] = {
     "dataviz_tools": ("js/47-dataviz-engine.js", "js/49-dataviz-queue-stats.js", "js/86-dataviz-publish.js", "js/88-dataviz-simple.js"),
     # 27.10.2026: bundle רביעי - 25 ההצעות מהבדיקה הטכנית (עריכה על התצוגה, מצב במאי, דגלים, ציון ועוד). עוטף את שלושת
     # הקודמים, אז נטען אחריהם
-    "dataviz_plus": ("js/85-dataviz-plus.js",),
+    "dataviz_plus": ("js/85-dataviz-plus.js", "js/89-dataviz-data-tools.js"),
     # 23.10.2026: ההגדרות הכלליות (הגדרות, גישה מהטלפון, צימוד מכשיר, תיקיית ייצוא) - נטען כשפותחים את המסך (switchTab)
     "settings": ("js/31-global-settings.js",),
     # 23.10.2026: מסך "תוצרים" - כל הסרטונים שהכלים ייצרו (גם ה-HTML שלו, lazy-html:outputs)
@@ -75,6 +77,23 @@ LAZY_JS: Dict[str, Tuple[str, ...]] = {
     "phone": ("js/36-phone-screen.js",),
     # 16.11.2026 (2.0): מסך "🔴 הקלטה" - replay, הקלטה, קונסולות ו-OBS (גם ה-HTML שלו, lazy-html:recording)
     "recording": ("js/37-recording-screen.js",),
+    # 28.12.2026 (2.5): הגיבוי היומי והשחזור בחלון ההגדרות (openSettingsModal)
+    "backup": ("js/38-daily-backup.js",),
+    # 28.12.2026 (2.5): דוח תקלה באבחון המערכת (openProblemReport)
+    "report": ("js/39-problem-report.js",),
+    # 28.12.2026 (2.5): תיקון המסלול של "חיתוך שעוקב" לקליפ אחד (openVeCropPath; גם ה-HTML שלו, lazy-html:crop_path)
+    "crop_path": ("js/45-crop-path.js",),
+    # 28.12.2026 (2.5): חלון "טשטוש פרטיות" - אזורים, פנים שזוהו וחיפוש מילים (openVePrivacy; גם ה-HTML שלו, lazy-html:privacy)
+    "privacy": ("js/46-privacy.js",),
+    # 28.12.2026 (2.5): הצעת פרקים (suggestVeChapters)
+    "moments": ("js/32-moments.js",),
+    # 29.12.2026 (2.5): מסך "Shorts" - הקלטה ארוכה, בחירת רגעים וייצוא (גם ה-HTML שלו, lazy-html:shorts)
+    "shorts": ("js/32-shorts-screen.js",),
+    # 28.12.2026 (2.5): עורך התמלול (openVeTranscriptDialog)
+    "transcript": ("js/48-transcript-editor.js",),
+    # 29.12.2026 (2.5): מסך הבית והסיור המודרך (_uiRenderHome; גם ה-HTML שלו, lazy-html:home), וההפעלה הראשונה (startFirstRun)
+    "home": ("js/29-home-screen.js",),
+    "first_run": ("js/28-first-run.js",),
     # 24.10.2026: תוספות לסטודיו מסיור השימושיות (בחירת תיקייה ועוד) - נטען כשהסטודיו נפתח (setVeFocus), כדי לא להגדיל את הראשי
     "studio_more": ("js/89-studio-more.js",),
 }
@@ -83,11 +102,14 @@ LAZY_CSS: Dict[str, Tuple[str, ...]] = {
     "dataviz": ("styles/17-dataviz.css",),
     "dataviz_pro": ("styles/27-dataviz-pro.css",),
     "dataviz_plus": ("styles/28-dataviz-plus.css",),
+    "shorts": ("styles/32-shorts.css",),
     "outputs": ("styles/33-outputs.css",),
     "notifications": ("styles/34-notifications.css",),
     "frame": ("styles/35-ui-frame.css",),
     "phone": ("styles/36-phone.css",),
     "recording": ("styles/37-recording.css",),
+    "home": ("styles/29-home.css",),
+    "first_run": ("styles/28-first-run.css",),
     "studio_more": ("styles/89-studio-more.css",),
 }
 
@@ -155,11 +177,16 @@ def _lazy_manifest() -> str:
     return "// גל 38: bundles שנטענים לפי דרישה (uiLoadLazy)\nconst UI_LAZY_BUNDLES = " + json.dumps(urls) + ";\n"
 
 
+def _languages() -> str:
+    """השפות שיש להן תרגום (utils/shared/ui_catalog.py), לבורר השפה ב-69-ui-prefs.js."""
+    return "const UI_LANGUAGES = " + json.dumps([lang._asdict() for lang in ui_catalog.available()], ensure_ascii=False) + ";\n"
+
+
 def bundle(kind: str) -> str:
     """כל קבצי ה-CSS (kind="css") או ה-JS (kind="js") של הדף, בסדר של parts.txt - בלי המסכים שנטענים לפי דרישה."""
     lazy = _lazy_parts()
     content = "".join(read_part(part) for part in page_parts() if part.startswith(_BUNDLE_PREFIX[kind]) and part not in lazy)
-    return _lazy_manifest() + content if kind == "js" else content
+    return _lazy_manifest() + _languages() + content if kind == "js" else content
 
 
 def asset_name(kind: str, content: str) -> str:
@@ -188,17 +215,29 @@ def assemble_inline_page() -> str:
     return html
 
 
+_JS_COMMENT_LINE = re.compile(r"^[ \t]*//.*$", re.M)
+_CSS_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+
+
+def without_comments(content: str, kind: str) -> str:
+    """28.12.2026 (2.5): מה שהדפדפן מוריד - בלי ההערות, שהן חמישית מהגודל הדחוס. ב-JS רק שורות שכולן הערה (לא הערה אחרי
+    קוד, שיכולה להיות חלק ממחרוזת או מכתובת), ושורה ריקה נשארת במקומן - כדי שמספרי השורות בשגיאות יתאימו לקוד."""
+    if kind == "js":
+        return _JS_COMMENT_LINE.sub("", content)
+    return _CSS_COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), content)
+
+
 def build_assets() -> Dict[str, Dict[str, object]]:
     """{שם-קובץ: {body, gzip, media_type}} לשני ה-bundles - נבנה פעם אחת בטעינה (הדחיסה
     מראש, לא בכל בקשה). mtime=0 בדחיסה - אותו תוכן, אותם בייטים."""
     assets: Dict[str, Dict[str, object]] = {}
     for kind in ASSET_PLACEHOLDERS:
         content = bundle(kind)
-        body = content.encode("utf-8")
+        body = without_comments(content, kind).encode("utf-8")
         assets[asset_name(kind, content)] = {"body": body, "gzip": gzip.compress(body, 9, mtime=0), "media_type": ASSET_MEDIA_TYPES[kind]}
     lazy = [(name, lazy_bundle(name)) for name in LAZY_JS] + [(name + "_html", lazy_html_bundle(name)) for name in lazy_html_names()]
     for name, content in lazy:
-        body = content.encode("utf-8")
+        body = without_comments(content, "js").encode("utf-8")
         assets[lazy_asset_name(name, content)] = {"body": body, "gzip": gzip.compress(body, 9, mtime=0), "media_type": ASSET_MEDIA_TYPES["js"], "lazy": True}
     return assets
 

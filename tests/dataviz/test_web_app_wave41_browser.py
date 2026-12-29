@@ -104,6 +104,7 @@ def test_two_outputs_are_compared_and_one_goes_to_the_recycle_bin(editor_page, s
     _open(page)
     page.click('.dvz-card[data-episode="alarms"]')
     page.wait_for_function("() => document.querySelectorAll('#dvzOutputs .dvz-output').length === 2")
+    page.click("#dvzViews [data-view=outputs]")
     picks = page.locator("#dvzOutputs .dvz-compare-pick input")   # locator ולא handle: הרשימה יכולה להצטייר שוב (הבחירה נשמרת)
     for i in range(2):
         picks.nth(i).check()
@@ -111,6 +112,7 @@ def test_two_outputs_are_compared_and_one_goes_to_the_recycle_bin(editor_page, s
     page.click("#dvzCompareOutputsBtn")
     page.wait_for_function("() => document.querySelectorAll('#dvzOutputCompare video').length === 2")
     page.evaluate("() => { window.veConfirm = async () => true; }")
+    page.evaluate("() => document.querySelectorAll('.dvz-output-more').forEach((el) => { el.open = true; })")   # 2.5: "עוד"
     page.click('#dvzOutputs .dvz-output[data-name="alarms_shorts.mp4"] >> text=לסל המיחזור')
     page.wait_for_function("() => document.querySelectorAll('#dvzOutputs .dvz-output').length === 1")
     assert trashed == ["alarms_shorts.mp4"] and (out / "alarms.mp4").exists()
@@ -126,7 +128,7 @@ def test_the_publish_wizard_edits_texts_approves_and_dry_runs(editor_page, scree
     page = editor_page
     _open(page)
     page.click('.dvz-card[data-episode="alarms"]')
-    page.wait_for_selector("#dvzPublishSection", state="visible")
+    page.click("#dvzViews [data-view=publish]")
     page.click("#dvzPackages >> text=אשף פרסום")
     page.wait_for_selector("#dvzWzTitle")
     page.fill("#dvzWzTitle", "כותרת חדשה")

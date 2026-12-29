@@ -11,7 +11,7 @@ if not exist "%DATA%\logs" mkdir "%DATA%\logs" >nul 2>nul
 
 REM כל הבדיקות למטה כותבות ללוג הזה בלבד, לא לקונסולה - WebLauncher.vbs מריץ
 REM את הקובץ הזה מוסתר לגמרי (בלי חלון CMD בכלל), אז שום echo כאן לא נראה
-REM לאף אחד. בלי pause על כשל - אותה סיבה בדיוק כמו _launcher_impl.bat.
+REM לאף אחד. בלי pause על כשל: אין חלון שאפשר לראות בו אותו.
 set "LOG=%DATA%\logs\web_launcher.log"
 set "TOKEN_FILE=%DATA%\web_app_token.txt"
 REM 24.10.2026: אחרי ההעברה לתיקיות לפי נושא (data\.data_layout קיים) הטוקן ב-data\security\ - כמו data_paths.path():
@@ -76,17 +76,18 @@ if not errorlevel 1 (
     exit /b 0
 )
 
-where uv >nul 2>>"%LOG%"
-if errorlevel 1 (
+REM uv לפי הנתיב המלא ש-where מוצא: עם תו מירכאה מיותר ב-PATH, where מוצא אותו אבל cmd לא מצליח להריץ אותו לפי השם.
+set "UV="
+for /f "delims=" %%U in ('where uv 2^>nul') do if not defined UV set "UV=%%U"
+if not defined UV (
     echo [!] uv not found on PATH. Install from https://github.com/astral-sh/uv >> "%LOG%"
     rmdir "%LOCK_DIR%" 2>nul
     exit /b 1
 )
 
-REM עובד גם אם מישהו מריץ WebLauncher.vbs בלי שהריץ קודם את Launcher.vbs
-REM הרגיל - uv sync יוצר את .venv בעצמו אם היא לא קיימת.
+REM uv sync יוצר את .venv בעצמו אם היא לא קיימת.
 echo [*] Syncing environment (uv sync)... >> "%LOG%"
-uv sync >> "%LOG%" 2>&1
+"%UV%" sync >> "%LOG%" 2>&1
 if errorlevel 1 (
     echo [!] uv sync failed - see output above. >> "%LOG%"
     rmdir "%LOCK_DIR%" 2>nul
@@ -95,8 +96,8 @@ if errorlevel 1 (
 
 echo [*] Launching web server... >> "%LOG%"
 
-REM pythonw.exe (לא python.exe) - כדי שלא ייפתח שום חלון קונסולה, בדיוק כמו
-REM _launcher_impl.bat. web_app.py כבר קורא ל-setup_persistent_logging("web_app")
+REM pythonw.exe (לא python.exe) - כדי שלא ייפתח שום חלון קונסולה.
+REM web_app.py כבר קורא ל-setup_persistent_logging("web_app")
 REM בעצמו (utils/logging_setup.py) - הפלט שלו נשמר ללוג הייעודי שלו, לא צריך
 REM הפניית stdout/stderr ידנית כאן.
 start "" /B ".venv\Scripts\pythonw.exe" src\entrypoints\web_app.py

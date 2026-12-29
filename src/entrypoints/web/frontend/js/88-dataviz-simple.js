@@ -11,7 +11,7 @@ const DVZ_TOOLS = [
     ["dvzToolHistory", "🕘 היסטוריית גרסאות", () => dvzOpenHistory(), true],
     ["dvzToolVariants", "🧬 גרסאות של הפרק", () => dvzOpenVariants(), true],
     ["dvzToolGrid", "✏️ טבלת הנתונים", () => dvzOpenSourcesTab(), true],
-    ["dvzToolFinal", "📜 ההגדרות הסופיות", () => { document.getElementById("dvzEditor").open = true; dvzShowFinalConfig(); }, true],
+    ["dvzToolFinal", "📜 ההגדרות הסופיות", () => { dvzSetView("edit"); document.getElementById("dvzEditor").open = true; dvzShowFinalConfig(); }, true],
   ]],
   ["כל הפרקים", [
     ["dvzToolCatalog", "📚 קטלוג נתונים", () => dvzOpenCatalog(), false],
@@ -59,6 +59,7 @@ function _dvzInitTools() {
 
 // "✏️ טבלת הנתונים": חלון הנתונים בלשונית המקורות - שם "✏️ נתונים" לכל מקור
 function dvzOpenSourcesTab() {
+  dvzSetView("edit");
   dvzData.tab = "sources";
   const details = document.getElementById("dvzData");
   details.open = true;

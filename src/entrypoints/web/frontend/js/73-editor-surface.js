@@ -241,6 +241,7 @@ const VE_FIXED_OBJECTS = [
   {kind: "progress", icon: "▬", label: "סרגל התקדמות", active: () => _veIsChecked("veProgressBar"), name: () => ""},
   {kind: "frame", icon: "🖼️", label: "מסגרת", active: () => (parseInt(_veValue("veFrameThickness"), 10) || 0) > 0, name: () => ""},
   {kind: "removal", icon: "🧽", label: "מחיקת לוגו ישן", active: () => _veHasText("veRemoveWatermarkRegion") || _veHasText("veRemoveWatermarkPosition"), name: () => ""},
+  {kind: "privacy", icon: "🕵️", label: "טשטוש פרטיות", active: () => _veIsChecked("veBlurFaces") || _veHasText("veBlurRegions"), name: () => ""},
 ];
 
 function _veLayerDefaultName(layer) {

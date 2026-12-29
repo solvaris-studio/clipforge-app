@@ -97,15 +97,17 @@ def test_results_modal_adds_stat_tiles(editor_page):
 
 def test_dialogs_close_with_x_or_esc_and_return_focus(home_page):
     page = home_page
-    page.focus("#statsBtn")
-    page.keyboard.press("Enter")
+    page.wait_for_function("() => typeof uiPendingWork === 'function' && uiPendingWork() === 0")   # הטעינה מסיימת להזיז את הפוקוס
+    page.locator("#topMoreBtn").press("Enter")   # 2.5: בתפריט "עוד"
+    page.locator("#statsBtn").press("Enter")
     page.wait_for_function("() => document.getElementById('statsModalBg').classList.contains('show')")
     page.wait_for_function("() => document.getElementById('statsModalBg').contains(document.activeElement)")
     assert page.locator("#statsModalBg .modal-close").count() == 1
     page.wait_for_function("() => document.querySelectorAll('#statsTiles .stat-tile').length >= 2")
     page.keyboard.press("Escape")
     page.wait_for_function("() => !document.getElementById('statsModalBg').classList.contains('show')")
-    page.wait_for_function("() => document.activeElement && document.activeElement.id === 'statsBtn'")
+    page.wait_for_function("() => document.activeElement && document.activeElement.id === 'topMoreBtn'")   # הפריט בתפריט נסגר איתו - המיקוד על הכפתור
+    page.click("#topMoreBtn")
     page.click("#statsBtn")
     page.wait_for_function("() => document.getElementById('statsModalBg').classList.contains('show')")
     page.click("#statsModalBg .modal-close")
@@ -154,6 +156,7 @@ def test_undo_panel_lists_changes_and_jumps_back(editor_page):
 
 def test_density_toggle_persists_and_skeleton_replaces_loading_text(home_page):
     page = home_page
+    page.click("#topMoreBtn")
     page.click("#densityBtn")
     assert page.evaluate("() => document.documentElement.dataset.density") == "compact"
     assert page.get_attribute("#densityBtn", "aria-pressed") == "true"
@@ -227,7 +230,7 @@ def test_english_ui_translates_everything_visible_and_restores_hebrew(home_page)
     before = page.evaluate(region)
     page.evaluate("() => setUiLanguage('en')")
     page.wait_for_function("() => document.documentElement.dir === 'ltr' && document.documentElement.lang === 'en'")
-    assert "What are we editing today?" in page.inner_text("#homePanel")
+    assert "What would you like to do?" in page.inner_text("#homePanel")
     page.wait_for_function("() => document.querySelectorAll('#homeProjects > *').length > 0")
     assert _visible_hebrew(page, ".topbar, .nav-rail, #homePanel") == []
     # טקסט שנוסף אחרי המעבר מתורגם אוטומטית, כולל תבניות עם מספרים
@@ -241,7 +244,7 @@ def test_english_ui_translates_everything_visible_and_restores_hebrew(home_page)
     page.evaluate("() => setUiLanguage('en')")
     page.reload()
     page.wait_for_function("() => document.documentElement.lang === 'en'", timeout=20000)
-    assert "What are we editing today?" in page.inner_text("#homePanel")
+    assert "What would you like to do?" in page.inner_text("#homePanel")
 
 
 def test_focus_ring_is_visible_and_icon_buttons_are_big_enough(home_page):
@@ -249,12 +252,12 @@ def test_focus_ring_is_visible_and_icon_buttons_are_big_enough(home_page):
     # 17.11.2026: הטסט נכשל בערך בחצי מהריצות. הכפתור עדיין visibility:hidden ברגע שהדף נטען (הסרגל העליון נחשף רגע
     # אחר כך), ו-focus() על אלמנט מוסתר לא נתפס - המיקוד נשאר על body, ו-Tab משם הלך לכפתור אחר או יצא מהדף.
     # עכשיו מחכים עד שהכפתור באמת מקבל מיקוד, ואז מגיעים אליו במקלדת עצמה: ממנו קדימה (Tab) וחזרה (Shift+Tab).
-    page.wait_for_function("() => { const el = document.getElementById('statsBtn'); el.focus(); return document.activeElement === el; }")
+    page.wait_for_function("() => { const el = document.getElementById('diagnosticsBtn'); el.focus(); return document.activeElement === el; }")
     page.keyboard.press("Tab")
-    page.wait_for_function("() => document.activeElement && document.activeElement.id !== 'statsBtn'")
+    page.wait_for_function("() => document.activeElement && document.activeElement.id !== 'diagnosticsBtn'")
     page.keyboard.press("Shift+Tab")
-    page.wait_for_function("() => document.activeElement && document.activeElement.id === 'statsBtn'")
-    ring = page.evaluate("() => { const el = document.getElementById('statsBtn'); return [el.matches(':focus-visible'), getComputedStyle(el).boxShadow]; }")
+    page.wait_for_function("() => document.activeElement && document.activeElement.id === 'diagnosticsBtn'")
+    ring = page.evaluate("() => { const el = document.getElementById('diagnosticsBtn'); return [el.matches(':focus-visible'), getComputedStyle(el).boxShadow]; }")
     assert ring[0] is True and "rgb" in ring[1]
     sizes = page.evaluate("() => [...document.querySelectorAll('.topbar .icon-only')].filter(b => b.offsetParent).map(b => [b.id, b.getBoundingClientRect().width, b.getBoundingClientRect().height])")
     assert sizes and all(w >= 34 and h >= 34 for _id, w, h in sizes), sizes

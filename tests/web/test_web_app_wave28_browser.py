@@ -127,12 +127,12 @@ def test_labels_share_one_column_and_help_comes_from_the_glossary(editor_page):
     starts = page.evaluate("""() => ['veEqBrightness', 'veEqContrast', 'veEqSaturation', 'veEqGamma'].map(id =>
         Math.round(document.getElementById(id).getBoundingClientRect().right))""")
     assert max(starts) - min(starts) <= 2, starts  # כל הסליידרים מתחילים באותו קו (RTL: הצד הימני)
-    button = _row_of(page, "veLutPath").locator(".ve-info-btn")
-    assert button.inner_text() == "ⓘ"
+    button = _row_of(page, "veLutPath").locator(".ve-help-toggle")
+    assert button.count() == 1        # 2.5: הסבר אחד לשדה, לא "?" וגם ⓘ
     page.wait_for_function("() => _fieldHelpCache && _fieldHelpCache.lut_path")
     button.click()
     help_text = page.evaluate("() => _fieldHelpCache.lut_path.tooltip")
-    assert page.inner_text("#veCategories .ve-info-box") == help_text
+    assert page.locator("#veCategories .ve-help-inline > span").first.inner_text() == help_text
 
 
 def test_time_fields_step_with_arrows_scrub_and_take_the_player_time(editor_page):

@@ -97,8 +97,9 @@ def test_script_lines_reach_captions_and_narration_at_their_moment(env):
 
 def test_route_returns_a_draft_and_the_list_is_saved_like_other_story_lists(env, monkeypatch):
     monkeypatch.setattr(narration_draft, "_gemini", _reply)
-    resp = client.post("/api/dataviz/narration_draft", json={"episode": "tiny"})
+    resp = client.post("/api/dataviz/narration_draft", json={"episode": "tiny", "gemini": True})
     assert resp.status_code == 200 and resp.json()["source"] == "gemini"
+    assert client.post("/api/dataviz/narration_draft", json={"episode": "tiny"}).json()["source"] == "local"   # בלי בקשה מפורשת - כלום לא נשלח
     assert de.load_overrides_for_path(env["folder"]) == {}                      # רק טיוטה - לא נכתב כלום
     assert client.post("/api/dataviz/narration_draft", json={"episode": "nope"}).status_code == 404
     with pytest.raises(de.EpisodeError):

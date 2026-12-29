@@ -197,7 +197,10 @@ function renderScripts() {
     head.className = "category category-toggle";
     head.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
     head.dataset.category = key;
-    head.append((isCollapsed ? "\u25B8 " : "\u25BE ") + group.label, " (" + group.scripts.length + ")");
+    const count = document.createElement("span");   // כיוון קבוע: הסוגריים נשארו הפוכים כשהדף עבר לשפה משמאל לימין
+    count.dir = "ltr";
+    count.textContent = `(${group.scripts.length})`;
+    head.append((isCollapsed ? "\u25B8 " : "\u25BE ") + group.label, count);
     head.onclick = () => toggleCategory(key);
     container.appendChild(head);
     if (isCollapsed) continue;
@@ -607,7 +610,7 @@ function _collectRunOptions() {
     const el = (id) => document.getElementById(id);
     return {
       ls_count: el("lsCount").value, ls_length: el("lsLength").value, ls_mic: el("lsMic").value, ls_threshold: el("lsThreshold").value,
-      ls_punch: el("lsPunch").checked, ls_slowmo: el("lsSlowmo").checked, ls_face: el("lsFace").checked,
+      ls_punch: el("lsPunch").checked, ls_slowmo: el("lsSlowmo").checked, ls_face: el("lsFace").checked, ls_follow: el("lsFollow").checked,
     };
   }
   if (basename === "super_streamer.py") {
@@ -635,6 +638,7 @@ function _collectRunOptions() {
       vertical: document.getElementById("veVertical").checked,
       smart_crop: document.getElementById("veSmartCrop").checked,
       smart_crop_face: document.getElementById("veSmartCropFace").checked,
+      smart_crop_follow: document.getElementById("veSmartCropFollow").checked,
       blur_background: document.getElementById("veBlurBackground").checked,
       trim_start: _veTimeValue("veTrimStart", 0),
       trim_duration: _veTimeValue("veTrimDuration", null),
@@ -716,6 +720,7 @@ async function runScript() {
     alert('כל הקבצים בתור העיבוד בוטלו - סמן לפחות קובץ אחד, או רענן/סגור את "📋 תור עיבוד".');
     return;
   }
+  if ((state.selectedId || "").endsWith("video_editor.py") && !await vePrivacyGate(runOptions)) return;
   const res = await fetch("/api/run", {
     method: "POST", headers: {"Content-Type": "application/json"},
     // גל 8: פעולות סוף-ריצה/פרסום הן העדפות-ריצה (לא הגדרות פרופיל) - רק בגוף הבקשה
@@ -1041,20 +1046,15 @@ async function openStats() {
 }
 
 async function loadGamePlaytime() {
-  // item: personal stats dashboard - נצבר מ-gui_manager.pyw's game_loop
-  // (utils/game_playtime.py), לא כאן; זה רק קורא ומציג את המצטבר.
-  const el = document.getElementById("gamePlaytimeList");
-  uiSkeleton(el, 2, "line");
+  // 2.5: האפליקציה השולחנית ספרה את השעות, והיא הוסרה. מי שכבר יש לו נתונים ממשיך לראות אותם; אחרת אין מה להציג
+  const box = document.getElementById("gamePlaytime");
   try {
-    const res = await fetch("/api/game_playtime");
-    const rows = await res.json();
-    if (!rows.length) {
-      el.textContent = "עוד לא נרשם זמן משחק.";
-      return;
-    }
-    el.replaceChildren(...rows.flatMap((r, i) => [...(i ? [document.createElement("br")] : []), `${r.game}: ${r.hours.toFixed(1)} שעות`]));
+    const rows = await (await fetch("/api/game_playtime")).json();
+    box.hidden = !rows.length;
+    document.getElementById("gamePlaytimeList").replaceChildren(
+      ...rows.flatMap((r, i) => [...(i ? [document.createElement("br")] : []), `${r.game}: ${r.hours.toFixed(1)} שעות`]));
   } catch (e) {
-    el.textContent = "שגיאה בטעינת נתוני משחק.";
+    box.hidden = true;
   }
 }
 
@@ -1134,8 +1134,10 @@ async function openDiagnostics() {
   uiSkeleton(list, 4, "row");
   document.getElementById("diagnosticsModalBg").classList.add("show");
   loadCredentialRotationStatus();
+  loadPlainCredentialsNotice();
+  document.getElementById("problemReportBox").hidden = true;
   try {
-    const res = await fetch("/api/diagnostics");
+    const res = await fetch(uiLangUrl("/api/diagnostics"));
     const rows = await res.json();
     list.innerHTML = "";
     for (const row of rows) {
@@ -1154,6 +1156,10 @@ async function openDiagnostics() {
   } catch (e) {
     list.innerHTML = '<div class="empty-msg bad">שגיאה בהרצת האבחון.</div>';
   }
+}
+
+function openProblemReport() {
+  uiLoadLazy("report").then(() => buildProblemReport()).catch((e) => uiToast(e.message, "warn"));   // 39-problem-report.js
 }
 
 function closeDiagnostics() { document.getElementById("diagnosticsModalBg").classList.remove("show"); }
@@ -1227,6 +1233,43 @@ async function loadCredentialRotationStatus() {
   }
 }
 
+// 28.12.2026 (2.5): מפתחות שכתובים בטקסט גלוי ב-.env - הצעה להעביר אותם ל-Credential Manager. קורה רק בלחיצה ואחרי אישור.
+async function loadPlainCredentialsNotice() {
+  const box = document.getElementById("credentialPlainNotice");
+  box.hidden = true;
+  let data;
+  try {
+    data = await (await fetch("/api/credentials/plain")).json();
+  } catch (e) { return; }
+  if (!data.available || !(data.names || []).length) return;
+  const text = document.createElement("div");
+  text.textContent = "🔓 מפתחות שכתובים בקובץ .env בלי הצפנה:";
+  const names = document.createElement("div");
+  names.dir = "ltr";
+  names.textContent = data.names.join(", ");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn-sm u-margin-top-6px";
+  button.textContent = "🔐 העבר לאחסון המוצפן של Windows";
+  button.addEventListener("click", protectPlainCredentials);
+  box.replaceChildren(text, names, button);
+  box.hidden = false;
+}
+
+async function protectPlainCredentials() {
+  if (!await veConfirm("המפתחות יישמרו ב-Windows Credential Manager ויימחקו מקובץ .env. ClipForge ימשיך לעבוד כרגיל. להעביר?", {okLabel: "העבר"})) return;
+  try {
+    const res = await fetch("/api/credentials/protect", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok || data.error) { uiToast(data.error || "ההעברה נכשלה.", "bad"); return; }
+    if (data.different.length) uiToast("חלק מהמפתחות נשארו ב-.env, כי באחסון המוצפן שמור להם ערך אחר.", "warn");
+    else uiToast("המפתחות הועברו לאחסון המוצפן.", "ok");
+    await Promise.all([loadPlainCredentialsNotice(), loadCredentialRotationStatus()]);
+  } catch (e) {
+    uiToast("ההעברה נכשלה.", "bad");
+  }
+}
+
 async function rotateCredential(name) {
   const input = document.getElementById(`rotateInput_${name}`);
   const value = input.value;
@@ -1267,6 +1310,7 @@ function openSettingsModal() {
   document.getElementById("settingsImportFile").value = "";
   document.getElementById("settingsModalBg").classList.add("show");
   loadBackupList();
+  uiLoadLazy("backup").then(() => loadDailyBackup()).catch((e) => uiToast(e.message, "warn"));   // 38-daily-backup.js
 }
 
 function closeSettingsModal() { document.getElementById("settingsModalBg").classList.remove("show"); }
@@ -1293,7 +1337,7 @@ async function importSettings() {
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || "ייבוא נכשל");
-    alert("ההגדרות יובאו בהצלחה. הפעל מחדש את ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף.");
+    alert("ההגדרות יובאו בהצלחה. הפעל מחדש את הבוט כדי שהשינוי ייכנס לתוקף.");
     closeSettingsModal();
   } catch (e) {
     alert("ייבוא ההגדרות נכשל: " + e.message);
@@ -1360,7 +1404,7 @@ async function createEncryptedBackup() {
 }
 
 async function restoreEncryptedBackup(filename) {
-  if (!(await veConfirm(`לשחזר את הגיבוי "${filename}"? כל קובץ קיים שיידרס יגובה קודם ל-.bak, אבל מומלץ לעצור את הבוט/ה-GUI לפני שחזור.`, {danger: true, okLabel: "שחזר"}))) return;
+  if (!(await veConfirm(`לשחזר את הגיבוי "${filename}"? כל קובץ קיים שיידרס יגובה קודם ל-.bak, אבל מומלץ לעצור את הבוט לפני שחזור.`, {danger: true, okLabel: "שחזר"}))) return;
   const passphrase = await vePrompt("הזן את הסיסמה של הגיבוי הזה:", {type: "password"});
   if (!passphrase) return;
 
@@ -1372,7 +1416,7 @@ async function restoreEncryptedBackup(filename) {
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || "שחזור הגיבוי נכשל");
-    alert(`שוחזרו ${data.restored_files.length} קבצים. הפעל מחדש את ה-GUI/הבוט כדי שהשינוי ייכנס לתוקף.`);
+    alert(`שוחזרו ${data.restored_files.length} קבצים. הפעל מחדש את הבוט כדי שהשינוי ייכנס לתוקף.`);
   } catch (e) {
     alert("שחזור הגיבוי נכשל: " + e.message);
   }
@@ -1528,6 +1572,8 @@ function switchTab(name) {
     populateSchedulerScriptDropdown();
     updateSchedulerFieldVisibility();
     refreshSchedulerTaskList();
+  } else if (name === "shorts") {
+    uiLoadLazy("shorts").then(() => loadShortsScreen()).catch((e) => uiToast(e.message, "warn"));   // 32-shorts-screen.js
   } else if (name === "rocket") {
     loadRocketSettings();
   } else if (name === "gallery") {

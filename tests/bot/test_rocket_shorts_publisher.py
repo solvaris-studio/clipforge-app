@@ -4,6 +4,7 @@
 # שמפנה ל-tmp_path). בלי ffmpeg אמיתי: ב---dry-run לא מרנדרים, ובלי --dry-run הסקריפט עוצר לפני הרינדור.
 import json
 from tests import PROJECT_ROOT
+from tests.media_support import needs_ffmpeg
 import os
 import subprocess
 import sys
@@ -212,3 +213,31 @@ def test_an_nvenc_choice_on_an_amd_machine_renders_with_amf(tmp_path):
                           text=True, encoding="utf-8", timeout=120)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "hevc_amf" in proc.stdout and "hevc_nvenc" not in proc.stdout.split("לא זמין")[1]
+
+
+def test_webm_clips_of_a_ps5_are_published_too(tmp_path):
+    # הייבוא מביא WebM (ברירת המחדל של PS5) לתיקיית ה-Import, והסקריפט ראה רק mp4 / mkv / mov / avi
+    data_dir, _output = _setup(tmp_path)
+    for clip in list((tmp_path / "in").iterdir()):
+        clip.rename(clip.with_suffix(".webm"))
+    proc = _run(tmp_path, data_dir, "--dry-run")
+    assert proc.returncode == 0 and "clip1.webm" in proc.stdout, proc.stdout + proc.stderr
+
+
+@needs_ffmpeg
+def test_smart_crop_follows_the_action_in_the_vertical_version_only(tmp_path):
+    data_dir, _output_dir = _setup(tmp_path)
+    settings = json.loads((data_dir / "rocket_settings.json").read_text(encoding="utf-8"))
+    settings.update(enable_smart_crop=True, watermark_image_path="")
+    (data_dir / "rocket_settings.json").write_text(json.dumps(settings), encoding="utf-8")
+    code = ("import importlib.util, json, sys; sys.argv = ['x']; "
+            f"spec = importlib.util.spec_from_file_location('rocket', {SCRIPT!r}); rocket = importlib.util.module_from_spec(spec); spec.loader.exec_module(rocket); "
+            "from utils.media import follow_crop; follow_crop.track = lambda *a, **k: [(0.0, 0.2), (2.0, 0.2), (3.0, 0.8)]; "
+            "jobs = rocket.build_render_jobs('in.mp4', 'title', {'width': 1920, 'height': 1080, 'fps': 30, 'total_frames': 300}); "
+            "print('JOBS' + json.dumps([job['cmd'][job['cmd'].index('-filter_complex') + 1] for job in jobs]))")
+    proc = subprocess.run([sys.executable, "-c", code], cwd=str(tmp_path), env={**os.environ, "CLIPFORGE_DATA_DIR": str(data_dir)},
+                          capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert "JOBS" in proc.stdout, proc.stdout + proc.stderr
+    youtube, tiktok = json.loads(proc.stdout.split("JOBS", 1)[1].splitlines()[0])[:2]
+    assert "crop=" not in youtube
+    assert tiktok.startswith("[0:v]crop=w=") and tiktok.index("crop=w=") < tiktok.index("scale=1080:1920")

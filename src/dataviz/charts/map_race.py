@@ -89,21 +89,24 @@ class MapRace(BaseChart):
             polygons = feature.get("polygons") or [[ring] for ring in feature["rings"]]
             biggest = max(polygons, key=lambda polygon: abs(_signed_area(polygon[0])))
             self._label_at[feature["name"]] = ring_centroid(biggest[0])
-        self._legend_ax = None
+        self._legend_ax: Any = None
         if style.get("legend"):
-            legend = ax.inset_axes(LEGEND_RECT, zorder=6)
-            legend.imshow(np.linspace(0.12, 1.0, 256)[None, :], aspect="auto", cmap=self._cmap, vmin=0, vmax=1)
-            legend.set_xticks([])
-            legend.set_yticks([])
-            for spine in legend.spines.values():
-                spine.set_edgecolor(th.muted)
-            self._legend_ax = legend
+            self.build_legend()
         ax.set_xticks([])
         ax.set_yticks([])
         ax.grid(False)
         for spine in ax.spines.values():
             spine.set_visible(False)
         self._fit(geo["bounds"])
+
+    def build_legend(self) -> None:
+        legend = self.ax.inset_axes(LEGEND_RECT, zorder=6)
+        legend.imshow(np.linspace(0.12, 1.0, 256)[None, :], aspect="auto", cmap=self._cmap, vmin=0, vmax=1)
+        legend.set_xticks([])
+        legend.set_yticks([])
+        for spine in legend.spines.values():
+            spine.set_edgecolor(self.theme.muted)
+        self._legend_ax = legend
 
     def _fit(self, bounds: Any) -> None:
         """גבולות הציר כך שהמפה נשמרת ביחס הנכון ותופסת את MAP_SHARE השמאלי של אזור הנתונים."""
@@ -168,17 +171,7 @@ class MapRace(BaseChart):
         vmax = float(values[matched].max()) if len(matched) else 0.0
         vmax = vmax if vmax > 0 else 1.0
         current = frame.get("current") if highlight_current else None
-        faces, edges, widths = [], [], []
-        for owner, name in zip(self._owner, self._names):
-            value = float(values[owner]) if owner >= 0 else 0.0
-            share = (math.log1p(value) / math.log1p(vmax) if self.log else value / vmax) if value > 0 else 0.0   # גל 49: צבע לוגריתמי; ב13: שלילי - בלי צבע
-            faces.append(self._cmap(0.12 + 0.88 * min(share, 1.0)) if value > 0 else th.grid)
-            is_current = current is not None and owner >= 0 and name == str(current)
-            edges.append(th.accent if is_current else th.bg)
-            widths.append(2.2 if is_current else 0.6)
-        self._polys.set_facecolor(faces)
-        self._polys.set_edgecolor(edges)
-        self._polys.set_linewidth(widths)
+        self.paint_regions(values, vmax, frame, current)
 
         entities = self.ctx["entities"]
         order = [int(i) for i in np.argsort(-values, kind="stable") if values[int(i)] > 0][:top_n]
@@ -195,3 +188,17 @@ class MapRace(BaseChart):
                              color=th.accent if is_current else th.ink, fontweight="bold" if is_current or rank == 0 else "normal", zorder=5))
             self.dyn(ax.text(0.985, y, self.fmt(values[column]), transform=ax.transAxes, ha="right", va="center", fontsize=12,
                              color=th.ink, fontweight="bold" if rank == 0 else "normal", zorder=5))
+
+    def paint_regions(self, values: np.ndarray, vmax: float, frame: Mapping[str, Any], current: Any) -> None:
+        th = self.theme
+        faces, edges, widths = [], [], []
+        for owner, name in zip(self._owner, self._names):
+            value = float(values[owner]) if owner >= 0 else 0.0
+            share = (math.log1p(value) / math.log1p(vmax) if self.log else value / vmax) if value > 0 else 0.0   # גל 49: צבע לוגריתמי; ב13: שלילי - בלי צבע
+            faces.append(self._cmap(0.12 + 0.88 * min(share, 1.0)) if value > 0 else th.grid)
+            is_current = current is not None and owner >= 0 and name == str(current)
+            edges.append(th.accent if is_current else th.bg)
+            widths.append(2.2 if is_current else 0.6)
+        self._polys.set_facecolor(faces)
+        self._polys.set_edgecolor(edges)
+        self._polys.set_linewidth(widths)

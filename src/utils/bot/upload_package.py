@@ -26,30 +26,61 @@ def _new_folder(path: str) -> str:
             candidate, n = f"{path}_{n}", n + 1
 
 
+def units(text: str) -> int:
+    """האורך כמו שהפלטפורמות סופרות אותו (UTF-16): אימוג'י הוא 2 ומעלה."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+def shorten(text: str, limit: int, ellipsis: str = "…") -> str:
+    """text עד limit יחידות, בסוף מילה כשאפשר, ובלי לחתוך אימוג'י מורכב (משפחה, דגל, גוון עור) באמצע."""
+    if units(text) <= limit:
+        return text
+    room = limit - units(ellipsis)
+    if room <= 0:
+        return ""
+    cut = text.encode("utf-16-le")[:room * 2].decode("utf-16-le", errors="ignore")
+    space = max(cut.rfind(" "), cut.rfind("\n"))
+    if space > len(cut) * 0.6:
+        cut = cut[:space]
+    else:
+        while cut and (_JOINS_BACK.match(text[len(cut)]) or cut[-1] == "\u200d"):
+            cut = cut[:-1]
+    return cut.rstrip() + ellipsis if cut.strip() else ""
+
+
+# תו שממשיך את האימוג'י שלפניו: מחבר, בורר צורה, גוון עור, או חצי שני של דגל
+_JOINS_BACK = re.compile("[\u200d\ufe0e\ufe0f\u20e3]|[\U0001f3fb-\U0001f3ff]|[\U0001f1e6-\U0001f1ff]")
+
+
 def hashtags(tags: List[str]) -> str:
-    out = []
+    """האשטגים נקיים: אותיות, ספרות וקו תחתון בלבד (בסימן אחר הפלטפורמה חותכת את התג), בלי כפילות גם באותיות גדולות."""
+    out: Dict[str, str] = {}
     for tag in tags or []:
-        clean = re.sub(r"[\s#]+", "", str(tag))
-        if clean and ("#" + clean) not in out:
-            out.append("#" + clean)
-    return " ".join(out)
+        clean = re.sub(r"[^\w]+", "", str(tag))
+        if clean:
+            out.setdefault(clean.casefold(), "#" + clean)
+    return " ".join(out.values())
 
 
 def caption(platform: platforms.Platform, title: str, description: str, tags: List[str]) -> Dict[str, str]:
     """{"title", "caption"} בגבולות הפלטפורמה. בלי שדה כותרת נפרד (TikTok, Reels) - הכותרת היא השורה הראשונה בכיתוב.
-    קיצור - קודם התיאור, אחר כך התגיות; הכותרת והתגיות נשארות כשאפשר."""
+    קיצור - קודם התיאור, אחר כך תגיות שלמות מהסוף, ורק בסוף הכותרת."""
     title = " ".join(str(title or "").split())
     description = str(description or "").strip()
-    tag_line = hashtags(tags)
-    head = title if not platform.title_limit else ""
-    parts = [p for p in (head, description, tag_line) if p]
-    text = "\n\n".join(parts)
-    if len(text) > platform.caption_limit:
-        fixed = "\n\n".join(p for p in (head, tag_line) if p)
-        room = platform.caption_limit - len(fixed) - (4 if fixed else 0)
-        short = (description[:max(0, room - 1)].rstrip() + "…") if room > 1 and description else ""
-        text = "\n\n".join(p for p in (head, short, tag_line) if p)[:platform.caption_limit]
-    return {"title": title[:platform.title_limit] if platform.title_limit else "", "caption": text}
+    limit = platform.caption_limit
+    head = shorten(title, limit) if not platform.title_limit else ""
+    tag_list = hashtags(tags).split()
+
+    def joined(*parts):
+        return "\n\n".join(p for p in parts if p)
+
+    while tag_list and units(joined(head, " ".join(tag_list))) > limit:
+        tag_list.pop()
+    tag_line = " ".join(tag_list)
+    fixed = units(joined(head, tag_line))
+    room = limit - fixed - (2 if fixed else 0)
+    return {"title": shorten(title, platform.title_limit, "") if platform.title_limit else "",
+            "caption": joined(head, shorten(description, room), tag_line)}
 
 
 def build(video_path: str, platform_id: str, out_root: str, title: str = "", description: str = "",

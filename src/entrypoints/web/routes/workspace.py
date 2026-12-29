@@ -50,7 +50,7 @@ async def api_editor_projects_save(request: Request):
     """שמירה אוטומטית של הפרויקט (debounced בצד הלקוח)."""
     if not W._is_same_origin(request):
         return _forbidden()
-    payload = await request.json()
+    payload = await W.read_json(request)
     folder = str(payload.get("folder") or "")
     try:
         project = editor_projects.save_project(folder, payload)
@@ -78,7 +78,7 @@ def api_editor_projects_export(folder: str = ""):
 async def api_editor_projects_import(request: Request):
     if not W._is_same_origin(request):
         return _forbidden()
-    payload = await request.json()
+    payload = await W.read_json(request)
     folder = payload.get("folder") or None
     if folder and not os.path.isdir(str(folder)):
         return JSONResponse({"error": "התיקייה לא קיימת."}, status_code=400)
@@ -101,7 +101,7 @@ def api_brand_kits_list():
 async def api_brand_kits_save(request: Request):
     if not W._is_same_origin(request):
         return _forbidden()
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         kit = brand_kits.save_kit(payload.get("name"), payload.get("fields") or {}, payload.get("templates"))
     except ValueError as e:
@@ -113,7 +113,7 @@ async def api_brand_kits_save(request: Request):
 async def api_brand_kits_rename(name: str, request: Request):
     if not W._is_same_origin(request):
         return _forbidden()
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         brand_kits.rename_kit(name, payload.get("new_name"))
     except KeyError:

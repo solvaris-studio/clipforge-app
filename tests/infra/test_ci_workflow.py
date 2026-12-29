@@ -7,9 +7,12 @@
 import os
 from tests import PROJECT_ROOT
 import re
+import shutil
 import subprocess
 
 import yaml
+
+from dev import ci_changes
 
 ROOT = PROJECT_ROOT
 WORKFLOW = os.path.join(ROOT, ".github", "workflows", "ci.yml")
@@ -48,9 +51,9 @@ def _triggers(files, patterns):
 
 def test_every_job_has_a_time_limit_and_only_lint_leaves_windows():
     jobs = _workflow()["jobs"]
-    assert set(jobs) == {"lint", "unit", "tk", "browser"}
+    assert set(jobs) == {"changes", "lint", "unit", "browser", "ci-ok"}
     for name, job in jobs.items():
-        assert job["runs-on"] == ("ubuntu-latest" if name == "lint" else "windows-latest"), name
+        assert job["runs-on"] == ("windows-latest" if name in ("unit", "browser") else "ubuntu-latest"), name
         assert 10 <= job["timeout-minutes"] <= 60, name
     # mypy בלינוקס בודק כמו ב-Windows (בלי --platform: subprocess.CREATE_NO_WINDOW לא קיים)
     commands = [step.get("run", "") for step in jobs["lint"]["steps"]]
@@ -62,13 +65,14 @@ def test_windows_jobs_run_on_pull_requests_and_by_hand_but_not_on_push():
     workflow = _workflow()
     on = workflow[True]
     assert set(on["pull_request"]["branches"]) == {"main", "master"}
-    for name in ("unit", "tk", "browser"):
+    for name in ("unit", "browser"):
         job = workflow["jobs"][name]
-        # 30.10.2026: בריפו הציבורי (runner בלי חיוב) unit רץ גם על push ל-main; tk ו-browser נשארים ל-PR ולהרצה ידנית
+        # 30.10.2026: בריפו הציבורי (runner בלי חיוב) unit רץ גם על push ל-main; browser נשאר ל-PR ולהרצה ידנית
         expected = "github.event_name != 'push'" + (" || github.event.repository.private == false" if name == "unit" else "")
         assert job["if"] == expected, name
         assert job["needs"] == "lint", name
-    assert "if" not in workflow["jobs"]["lint"]
+    # 28.12.2026: lint לא רץ בתיעוד בלבד, וכל מי שמחכה לו מדלג איתו
+    assert workflow["jobs"]["lint"]["if"] == "needs.changes.outputs.code == 'true'" and workflow["jobs"]["lint"]["needs"] == "changes"
 
 
 def test_a_newer_push_cancels_the_older_run_on_the_same_ref():
@@ -80,7 +84,7 @@ def test_code_changes_always_run_and_docs_only_changes_do_not():
     on = _workflow()[True]  # YAML 1.1: המפתח on נקרא כ-True
     assert "workflow_dispatch" in on
     patterns = on["push"]["paths"]
-    assert on["pull_request"]["paths"] == patterns and "paths-ignore" not in on["push"]
+    assert "paths-ignore" not in on["push"]
     # כל קובץ בגיט שאינו תיעוד מריץ את ה-CI
     listed = subprocess.run(["git", "-C", ROOT, "ls-files"], capture_output=True, text=True, encoding="utf-8", check=True)
     tracked = [line for line in listed.stdout.splitlines() if line]
@@ -93,3 +97,50 @@ def test_code_changes_always_run_and_docs_only_changes_do_not():
     assert not _triggers(["docs/history/ROADMAP_2026-10-10.md", "docs/dataviz.md", "docs/web_ui.md"], patterns)
     assert _triggers(["README.md"], patterns) and _triggers(["docs/video_editor.md"], patterns)
     assert _triggers(["AGENTS.md", "src/utils/shared/db.py"], patterns)
+    # 28.12.2026: ב-PR ההחלטה עצמה עברה ל-dev/ci_changes.py, עם אותם כללים בדיוק
+    for path in tracked:
+        assert ci_changes.needs_ci([path]) == _triggers([path], patterns), path
+    assert ci_changes.needs_ci([]) and ci_changes.needs_ci(["AGENTS.md\n", "src/a.py\n"]) and not ci_changes.needs_ci(["AGENTS.md\n", "docs/x.png"])
+
+
+def test_a_pull_request_always_gets_the_summary_check():
+    """בדיקת חובה חייבת לרוץ בכל PR: בלי מסנן paths, ועם job שרץ תמיד ונכשל כשמשהו נכשל או בוטל."""
+    workflow = _workflow()
+    assert set(workflow[True]["pull_request"]) == {"branches"}
+    jobs = workflow["jobs"]
+    summary = jobs["ci-ok"]
+    assert summary["if"] == "always()" and set(summary["needs"]) == set(jobs) - {"ci-ok"}
+    script = summary["steps"][0]["run"]
+    bash = shutil.which("bash")
+    if bash is None:
+        return
+    for results, changes, ok in (("success success success success success", "success", True), ("success skipped skipped skipped skipped", "success", True),
+                                 ("success success failure success success", "success", False), ("success cancelled skipped skipped skipped", "success", False),
+                                 ("failure skipped skipped skipped skipped", "failure", False), ("skipped skipped skipped skipped skipped", "skipped", False)):
+        done = subprocess.run([bash, "-c", script], env={**os.environ, "RESULTS": results, "CHANGES": changes}, capture_output=True)
+        assert (done.returncode == 0) is ok, results
+
+
+# 28.12.2026: לפגיעות של Pillow ב-ImageMath אין עדיין גרסה מתוקנת, והיא הפילה את ה-CI לפני שהטסטים רצו. חריגה אחת, מוגדרת בשם
+AUDIT = "uv run pip-audit --ignore-vuln CVE-2026-137940"
+
+
+def test_the_dependency_scan_ignores_only_the_known_pillow_issue():
+    with open(os.path.join(ROOT, ".github", "workflows", "audit.yml"), encoding="utf-8") as f:
+        audit = yaml.safe_load(f)
+    assert {"schedule", "pull_request"} <= set(audit[True]) and audit["permissions"] == {"contents": "read"}
+    assert "uv.lock" in audit[True]["pull_request"]["paths"]
+    # ה-CI עצמו לא נעצר בגלל פגיעות שפורסמה היום בחבילה קיימת
+    assert "pip-audit" not in str(_workflow()["jobs"])
+    commands = [step.get("run", "") for step in audit["jobs"]["pip-audit"]["steps"]]
+    assert [command for command in commands if "pip-audit" in command] == [AUDIT]
+    with open(os.path.join(ROOT, ".pre-commit-config.yaml"), encoding="utf-8") as f:
+        hooks = [hook for repo in yaml.safe_load(f)["repos"] for hook in repo["hooks"]]
+    assert [hook["entry"] for hook in hooks if hook["id"] == "pip-audit"] == [AUDIT]
+
+
+def test_nothing_calls_the_vulnerable_pillow_module():
+    """החריגה נכונה רק כל עוד הקוד לא משתמש ב-ImageMath."""
+    found = subprocess.run(["git", "-C", ROOT, "grep", "-l", "ImageMath", "--", "src", "my_scripts", "dev"],
+                           capture_output=True, text=True, encoding="utf-8")
+    assert found.returncode == 1 and found.stdout == "", found.stdout + found.stderr

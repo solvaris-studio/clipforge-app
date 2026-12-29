@@ -37,7 +37,8 @@ def screen(editor_server, tmp_path, monkeypatch):
 def _open_screen(page):
     page.evaluate(_STUB_OPEN_FOLDER)
     page.evaluate("() => { closeVeEditor(); switchTab('dataviz'); }")
-    page.wait_for_selector("#dvzOutputs .dvz-output[data-name='alpha_test.mp4']")
+    page.wait_for_selector("#dvzOutputs .dvz-output[data-name='alpha_test.mp4']", state="attached")
+    page.click("#dvzViews [data-view=outputs]")
 
 
 def test_the_outputs_say_where_they_are_saved_and_open_their_own_folder(editor_page, screen):
@@ -46,6 +47,7 @@ def test_the_outputs_say_where_they_are_saved_and_open_their_own_folder(editor_p
     line = page.locator("#dvzSavedTo")
     assert line.is_visible()                                                    # קודם: לא היה
     assert line.inner_text() == f"💾 נשמר ב-{screen['exports'] / 'dataviz' / 'outputs'}"
+    page.evaluate("() => document.querySelectorAll('.dvz-output-more').forEach((el) => { el.open = true; })")   # 2.5: "עוד"
     page.click("#dvzOutputs .dvz-output[data-name='alpha_test.mp4'] button:has-text('📂 פתח תיקייה')")
     page.click("#dvzOutputs .dvz-output[data-name='alpha.mp4'] button:has-text('📂 פתח תיקייה')")
     page.wait_for_function("() => window._opened.length === 2")

@@ -750,6 +750,7 @@ async function dvzToggleTrackRecording() {
     dvzPlus.recording = null;
     btn.setAttribute("aria-pressed", "false");
     btn.textContent = "🎙 הקלטה רציפה";
+    document.getElementById("dvzMoreMenu").append(btn);
     const blob = new Blob(chunks, {type: recorder.mimeType || "audio/webm"});
     try {
       await _dvzJsonOk(await fetch("/api/dataviz/narration_track", {method: "POST", headers: {"Content-Type": "application/json"},
@@ -764,6 +765,7 @@ async function dvzToggleTrackRecording() {
   };
   dvzPlus.recording = {recorder};
   recorder.start(1000);
+  document.querySelector("#dvzPreviewPane .dvz-adv").append(btn);   // "סיום הקלטה" מחוץ לתפריט - בלחיצה אחת
   btn.setAttribute("aria-pressed", "true");
   btn.textContent = "⏹ סיום הקלטה";
 }
@@ -1111,11 +1113,22 @@ function _dvzInitPlus() {
   const adv = document.querySelector("#dvzPreviewPane .dvz-adv");
   if (!adv || document.getElementById("dvzSideBtn")) return;
   adv.append(
-    _dvzPlusButton("dvzSideBtn", "📱 גם לאורך", "אותו רגע לאורך (Shorts / TikTok), ליד התצוגה הרגילה", dvzToggleSideBySide, true),
+    _dvzPlusButton("dvzSideBtn", "📱 גם לאורך", "אותו רגע לאורך (Shorts / TikTok), ליד התצוגה הרגילה", dvzToggleSideBySide, true));
+  // 2.5: בשורה - מה שמשתמשים בו כל הזמן; השאר ב"עוד"
+  const more = _dvzEdEl("div", "ve-menu-wrap");
+  const moreBtn = _dvzPlusButton("dvzMoreBtn", "עוד ▾", "אזורים בטוחים, לפני / אחרי, הקלטת קריינות ושימור צופים", (event) => toggleVeMenu("dvzMoreMenu", event));
+  moreBtn.setAttribute("aria-haspopup", "true");
+  moreBtn.setAttribute("aria-expanded", "false");
+  const moreMenu = _dvzEdEl("div", "ve-menu dvz-more-menu");
+  moreMenu.id = "dvzMoreMenu";
+  moreMenu.hidden = true;
+  moreMenu.append(
     _dvzPlusButton("dvzSafeBtn", "🛡 אזורים בטוחים", "איפה הכפתורים והכיתוב של Shorts / TikTok מכסים את הסרטון", dvzToggleSafeZones, true),
     _dvzPlusButton("dvzBeforeAfterBtn", "⇆ לפני / אחרי", "הפריים השמור מול הטיוטה, עם מפריד נגרר", dvzToggleBeforeAfter, true),
     _dvzPlusButton("dvzTrackBtn", "🎙 הקלטה רציפה", "מקליטים קריינות לכל הסרטון: הסליידר מתקדם בזמן אמת, וההקלטה נכנסת מהרגע שבו התחילה", dvzToggleTrackRecording, true),
     _dvzPlusButton("dvzRetentionBtn", "📈 שימור צופים", "מיוטיוב, לסרטון שכבר הועלה - כמה מהצופים עוד צופים בכל נקודה (רק בלחיצה)", () => _dvzLoadRetention(true)));
+  more.append(moreBtn, moreMenu);
+  adv.append(more);
   document.getElementById("dvzBeforeAfterBtn").disabled = true;
   document.getElementById("dvzRetentionBtn").hidden = true;
   // טווח לרינדור ובלוקי הסיפור, מתחת לסליידר

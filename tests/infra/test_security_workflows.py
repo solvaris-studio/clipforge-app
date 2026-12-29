@@ -61,7 +61,7 @@ def test_ci_reads_only_and_runs_the_unit_tests_on_pushes_to_the_public_repositor
     wf = _load("ci.yml")
     assert wf["permissions"] == {"contents": "read"}
     assert wf["jobs"]["unit"]["if"] == f"github.event_name != 'push' || {PUBLIC_ONLY}"
-    assert wf["jobs"]["tk"]["if"] == wf["jobs"]["browser"]["if"] == "github.event_name != 'push'"
+    assert wf["jobs"]["browser"]["if"] == "github.event_name != 'push'"
 
 
 def test_the_release_attests_the_zip_and_its_checksums():

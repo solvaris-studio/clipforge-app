@@ -26,7 +26,8 @@ SRC_DIR = os.path.join(BASE_DIR, "src")
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
-from utils.media import audio_tracks, face_track, moment_finder, shorts_layout  # noqa: E402
+from utils.capture import marks  # noqa: E402
+from utils.media import audio_tracks, face_track, follow_crop, moment_finder, shorts_layout  # noqa: E402
 from utils.media.ffprobe_cache import probe_video  # noqa: E402
 from utils.media.timelapse import find_video_files  # noqa: E402
 from utils.shared.export_dir import output_dir  # noqa: E402
@@ -34,6 +35,7 @@ from utils.shared.ffmpeg_locator import get_ffmpeg_exe, get_ffprobe_exe  # noqa:
 from utils.shared.render_lock import render_lock_if_needed  # noqa: E402
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS  # noqa: E402
 from utils.video import highlight_detect  # noqa: E402
+from utils.video.video_editor_fps_hdr import is_hdr_source  # noqa: E402
 
 TOOL = "long_to_shorts"
 
@@ -48,10 +50,13 @@ def parse_args(argv=None):
     parser.add_argument("--no-punch-in", action="store_true", help="בלי זום על השיא")
     parser.add_argument("--no-slowmo", action="store_true", help="בלי הילוך איטי על השיא")
     parser.add_argument("--no-face-track", action="store_true", help="מסגרת ה-Facecam חתוכה למרכז ולא עוקבת אחרי הפנים")
+    parser.add_argument("--follow-action", action="store_true", help="החיתוך של המשחק עוקב אחרי הפעולה במקום להישאר במרכז")
     parser.add_argument("--mic-track", type=str, default="auto",
                         help="ערוץ מיקרופון לערבוב מעל המשחק: auto (ערוץ שכותרתו mic, כמו בהקלטה של ClipForge), none, או מספר ערוץ")
     parser.add_argument("--threshold", type=float, default=highlight_detect.DEFAULT_THRESHOLD_OFFSET_DB,
                         help="כמה dB מעל הממוצע נחשב שיא (נמוך = יותר רגעים)")
+    parser.add_argument("--moments", type=str, default="",
+                        help='רגעים שכבר נבחרו, במקום לחפש: {"קובץ.mp4": [[התחלה, סוף, שיא, ציון], ...]}')
     parser.add_argument("--dry-run", action="store_true", help="רק מציג את הרגעים, בלי לרנדר")
     args, _unknown = parser.parse_known_args(argv)
     return args
@@ -100,18 +105,39 @@ def source_fps(info):
         return None
 
 
-def process_file(path, args, ffmpeg_exe, ffprobe_exe, dest):
-    info = probe_video(path) or {}
-    duration = float(info.get("duration") or 0)
-    samples = highlight_detect.decode_mono_samples(path, ffmpeg_exe)
+def find_moments_in(path, args, ffmpeg_exe, duration):
+    marked = marks.read(path)
+    try:
+        samples = highlight_detect.decode_mono_samples(path, ffmpeg_exe)
+    except ValueError as e:   # הפענוח נתקע - מדלגים על הקובץ הזה וממשיכים לשאר התיקייה
+        print(f"⚠️ {os.path.basename(path)}: {e}")
+        return []
+    if samples is None and marked and duration > 0:   # בלי שמע, אבל המשתמש סימן רגעים בזמן ההקלטה
+        return moment_finder.marked_moments(marked, [], 0.0, duration, args.length)
     if samples is None or duration <= 0:
         print(f"⚠️ {os.path.basename(path)}: אין שמע לניתוח - מדלג")
-        return 0, 0
+        return []
     levels, average = highlight_detect.chunk_levels_dbfs(samples, 8000)
     moments = moment_finder.find_moments(levels, average, duration, count=args.count, length=args.length,
                                          threshold_offset_db=args.threshold)
+    if marked:
+        print(f"📍 {os.path.basename(path)}: {len(marked)} רגעים סומנו בזמן ההקלטה")
+        moments = moment_finder.with_marked(moment_finder.marked_moments(marked, levels, average, duration, args.length), moments, args.count)
     if not moments:
         print(f"ℹ️ {os.path.basename(path)}: לא נמצאו רגעים חזקים (השמע אחיד מדי - אין שיאים שבולטים מעליו)")
+    return moments
+
+
+def process_file(path, args, ffmpeg_exe, ffprobe_exe, dest, picked=None, progress=None):
+    info = probe_video(path) or {}
+    if picked is not None:   # המשתמש בחר בסטודיו - רק מה שבאמת בתוך הקובץ
+        length = float(info.get("duration") or 0)
+        moments = [m._replace(end=min(m.end, length)) for m in picked if m.start < length - 1]
+        if len(moments) < len(picked):
+            print(f"⚠️ {os.path.basename(path)}: {len(picked) - len(moments)} רגעים שנבחרו מחוץ לאורך הקובץ - מדלג עליהם")
+    else:
+        moments = find_moments_in(path, args, ffmpeg_exe, float(info.get("duration") or 0))
+    if not moments:
         return 0, 0
     streams = video_streams(path, ffprobe_exe)
     has_cam = len(streams) > 1
@@ -122,8 +148,13 @@ def process_file(path, args, ffmpeg_exe, ffprobe_exe, dest):
         print(f"   🎙️ המיקרופון (ערוץ {mic_track + 1}) מעורבב מעל המשחק")
     elif str(args.mic_track).isdigit():
         print(f"   ⚠️ אין בקובץ ערוץ שמע {int(args.mic_track) + 1} - ממשיך בלי ערבוב מיקרופון")
+    tonemap = is_hdr_source(info.get("color_transfer"))
+    if tonemap:
+        print("   🌈 הקלטת HDR - הצבעים מומרים ל-SDR")
     made = failed = 0
     for n, moment in enumerate(moments, start=1):
+        if progress and n > 1:
+            progress()
         out = free_name(dest, f"{stem}_short_{n}.mp4")
         print(f"🎬 {stem} #{n}: {moment.start:.0f}-{moment.end:.0f} שניות (שיא ב-{moment.peak:.0f}, +{moment.score:.0f}dB) -> {os.path.basename(out)}")
         if args.dry_run:
@@ -133,10 +164,16 @@ def process_file(path, args, ffmpeg_exe, ffprobe_exe, dest):
         if layout == "facecam" and has_cam and not args.no_face_track:
             cam_track = face_track.track(path, moment.start, length, ffmpeg_exe, *streams[1])
             print("   👤 המסגרת עוקבת אחרי הפנים" if cam_track else "   👤 לא זוהו פנים במצלמה - חיתוך למרכז")
+        follow = None
+        if args.follow_action and all(streams[0]):
+            keys = follow_crop.track(path, moment.start, length, ffmpeg_exe, *streams[0])
+            follow = follow_crop.shift(keys, moment.start, length) if keys else None
+            print("   🎥 החיתוך עוקב אחרי הפעולה" if follow else "   🎥 אין צד אחד שהפעולה קורית בו - חיתוך למרכז")
         cmd = shorts_layout.build_command(ffmpeg_exe, path, moment.start, length, out, layout=layout,
                                           has_cam=has_cam, punch_at=None if args.no_punch_in else moment.peak_in_clip,
                                           mic_track=mic_track, cam_track=cam_track,
-                                          slowmo_at=None if args.no_slowmo else moment.peak_in_clip, fps=source_fps(info))
+                                          slowmo_at=None if args.no_slowmo else moment.peak_in_clip, fps=source_fps(info),
+                                          tonemap=tonemap, follow=follow)
         try:
             result = subprocess.run(cmd, capture_output=True, timeout=1800, creationflags=NO_WINDOW_FLAGS)
             error = result.stderr.decode("utf-8", errors="replace")[-400:] if result.returncode != 0 else ""
@@ -164,13 +201,28 @@ def main(argv=None):
     if not files:
         print("ℹ️ אין קובצי וידאו בתיקייה.")
         return 0
+    picks = moment_finder.parse_picks(args.moments) if args.moments else None
+    if picks is not None:
+        files = [path for path in files if os.path.basename(path) in picks]
+        if not files:
+            print("❌ הרגעים שנבחרו לא שייכים לקבצים שבתיקייה.")
+            return 1
     dest = output_dir(TOOL, "vertical")
     os.makedirs(dest, exist_ok=True)
     ffmpeg_exe, ffprobe_exe = get_ffmpeg_exe(), get_ffprobe_exe()
     total = failed = 0
+    done, count = 0, sum(map(len, picks.values())) if picks else 0
+
+    def one_done():
+        nonlocal done
+        done += 1
+        print(f"PROGRESS: {min(done, count)}/{count}", flush=True)
     with render_lock_if_needed():
         for path in files:
-            made, bad = process_file(path, args, ffmpeg_exe, ffprobe_exe, dest)
+            made, bad = process_file(path, args, ffmpeg_exe, ffprobe_exe, dest,
+                                     picks[os.path.basename(path)] if picks is not None else None, one_done if count else None)
+            if count:
+                one_done()
             total, failed = total + made, failed + bad
     if args.dry_run:
         print("✅ בדיקה בלבד - לא רונדר כלום")

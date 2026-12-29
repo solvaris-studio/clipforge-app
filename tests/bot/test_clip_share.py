@@ -128,3 +128,58 @@ def test_an_old_queue_table_gets_the_new_column(tmp_path):
             status TEXT DEFAULT 'pending', attempts INTEGER DEFAULT 0, error TEXT, created_at TEXT, sent_at TEXT)""")
         conn.execute("INSERT INTO discord_outbox (path) VALUES ('C:/from_2_0_0.mp4')")
     assert [r["path"] for r in ob.pending(db_path=db)] == ["C:/from_2_0_0.mp4"]
+
+
+def _sending_cog(send):
+    channel = MagicMock()
+    channel.send = send
+    channel.guild.filesize_limit = 10 * 1024 * 1024
+    return _cog(channel)
+
+
+def test_a_clip_is_never_posted_twice(tmp_path, monkeypatch):
+    # הבוט נפל אחרי השליחה ולפני הסימון: השורה נשארת "נשלחת", וסבב נוסף (או בוט שני) לא שולח שוב
+    monkeypatch.setattr(ob, "DB_PATH", str(tmp_path / "bot.db"))
+    clip = tmp_path / "goal.mp4"
+    clip.write_bytes(b"v")
+    ob.set_channel(1)
+    row_id = ob.enqueue(str(clip))
+    send = AsyncMock()
+    cog = _sending_cog(send)
+    real_mark = ob.mark
+    monkeypatch.setattr(ob, "mark", MagicMock(side_effect=OSError("disk")))
+    asyncio.run(ClipShareCog.send_pending.coro(cog))
+    monkeypatch.setattr(ob, "mark", real_mark)
+    asyncio.run(ClipShareCog.send_pending.coro(cog))
+    assert send.await_count == 1 and ob.get(row_id)["status"] == "sending"
+    assert ob.claim(row_id) is False
+    monkeypatch.setattr(ob, "_stamp", lambda **delta: "2999-01-01T00:00:00" if not delta else "2000-01-01T00:00:00")
+    ob.close_stale()                                        # אחרי 15 דקות: כשל עם הסבר, לא שליחה נוספת
+    assert ob.get(row_id)["status"] == "failed" and "בדוק בערוץ" in ob.get(row_id)["error"]
+
+
+def test_a_failed_send_goes_back_to_the_queue(tmp_path, monkeypatch):
+    monkeypatch.setattr(ob, "DB_PATH", str(tmp_path / "bot.db"))
+    clip = tmp_path / "goal.mp4"
+    clip.write_bytes(b"v")
+    ob.set_channel(1)
+    row_id = ob.enqueue(str(clip))
+    asyncio.run(ClipShareCog.send_pending.coro(_sending_cog(AsyncMock(side_effect=ConnectionError("net")))))
+    row = ob.get(row_id)
+    assert (row["status"], row["attempts"]) == ("pending", 1) and "net" in row["error"]
+
+
+def test_a_queue_from_last_week_is_not_posted_when_the_bot_wakes_up(tmp_path, monkeypatch):
+    import sqlite3
+    db = str(tmp_path / "bot.db")
+    monkeypatch.setattr(ob, "DB_PATH", db)
+    clip = tmp_path / "goal.mp4"
+    clip.write_bytes(b"v")
+    ob.set_channel(1)
+    old, new = ob.enqueue(str(clip)), ob.enqueue(str(clip))
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE discord_outbox SET created_at = '2026-01-01T10:00:00' WHERE id = ?", (old,))
+    send = AsyncMock()
+    asyncio.run(ClipShareCog.send_pending.coro(_sending_cog(send)))
+    assert send.await_count == 1 and ob.get(new)["status"] == "sent"
+    assert ob.get(old)["status"] == "failed" and "יותר מיממה" in ob.get(old)["error"]

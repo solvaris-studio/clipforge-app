@@ -216,7 +216,9 @@ function _dvzFieldRow(field) {
   const changed = field.path in dvzEd.draft || (field.overridden && !dvzEd.unset.has(field.path));
   row.classList.toggle("is-changed", changed);
   const meta = _dvzEdEl("div", "dvz-field-meta");
-  meta.append(_dvzEdEl("span", "dvz-chip", `ברירת מחדל: ${_dvzShow(field.default)}`));
+  // ברירות המחדל של הטקסטים בסרטון הן בעברית; פרק שנוצר בשפה אחרת מגדיר טקסט משלו, ושם התווית הזו רק מבלבלת
+  const foreign = _uiLang !== "he" && field.in_file && /[\u0590-\u05ff]/.test(_dvzShow(field.default));
+  if (!foreign) meta.append(_dvzEdEl("span", "dvz-chip", `ברירת מחדל: ${_dvzShow(field.default)}`));
   if (field.in_file) meta.append(_dvzEdEl("span", "dvz-chip", `📄 בקובץ: ${_dvzShow(field.file)}`));
   meta.prepend(_dvzSourceChip(field, changed));   // 19.10.2026: מאיפה הערך (בהמשך הקובץ)
   if (changed) {
@@ -232,6 +234,34 @@ function _dvzFieldRow(field) {
   return row;
 }
 
+// 28.12.2026 (2.5): טווחי זמן מוכנים - ממלאים את "מתחיל ב-" ו"מסתיים ב-" לפי הנתונים עצמם
+function _dvzRangeButtons() {
+  const row = _dvzEdEl("div", "dvz-range-presets");
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", "טווח זמן מוכן");
+  for (const [id, label] of [["last_5", "5 שנים אחרונות"], ["last_10", "10 שנים אחרונות"], ["since_2000", "מאז 2000"], ["all", "כל הנתונים"]]) {
+    const button = _dvzEdEl("button", "btn-sm", label);
+    button.type = "button";
+    button.dataset.range = id;
+    button.onclick = async () => {
+      const status = document.getElementById("dvzEditorStatus");
+      try {
+        const resp = await fetch(`/api/dataviz/episodes/data?part=ranges&episode=${encodeURIComponent(dvzState.selected)}`);
+        const data = await _dvzJson(resp);
+        if (!resp.ok) throw new Error(data.error || "הטעינה נכשלה");
+        const range = data.data.presets[id];
+        if (!range) { status.textContent = `אין נתונים בטווח הזה - הנתונים הם מ-${data.data.first} עד ${data.data.last}.`; return; }
+        for (const edge of ["start", "end"]) _dvzStage("timeline." + edge, range[edge]);
+        _dvzRenderEditor();
+      } catch (e) {
+        status.textContent = "שגיאה: " + e.message;
+      }
+    };
+    row.append(button);
+  }
+  return row;
+}
+
 function _dvzFieldsTab() {
   const box = _dvzEdEl("div", "dvz-editor-groups");
   dvzEd.data.groups.forEach((group, i) => {
@@ -242,6 +272,7 @@ function _dvzFieldsTab() {
     const changed = group.fields.filter(f => f.overridden || f.path in dvzEd.draft).length;
     if (changed) summary.append(_dvzEdEl("span", "dvz-chip is-changed", `✏️ ${changed}`));
     details.append(summary, _dvzEdEl("p", "hint", group.about), ...group.fields.map(_dvzFieldRow));
+    details.querySelector('[data-path="timeline.start"]')?.before(_dvzRangeButtons());
     box.append(details);
   });
   return box;
@@ -551,7 +582,7 @@ function _dvzFieldSearch(body) {
   const input = _dvzEdEl("input", "dvz-field-search");
   input.type = "search";
   input.id = "dvzFieldSearch";
-  input.placeholder = "🔍 חיפוש הגדרה (שם, הסבר או נתיב)...";
+  input.placeholder = "חיפוש הגדרה (שם, הסבר או נתיב)...";
   input.setAttribute("aria-label", "חיפוש הגדרה");
   input.value = dvzEd.search || "";
   const apply = () => {
@@ -861,7 +892,7 @@ function _dvzOnKey(e) {
     return;
   }
   if (_dvzTyping(e.target)) return;   // בתוך שדה - הדפדפן מבטל / מזיז את הסמן כרגיל
-  const rtl = document.documentElement.dir === "rtl";
+  const rtl = getComputedStyle(document.getElementById("dvzPreviewPos")).direction === "rtl";
   const step = e.shiftKey ? 100 : 10;
   if (ctrl && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); dvzRedoDraft(); }
   else if (ctrl && e.key.toLowerCase() === "z") { e.preventDefault(); dvzUndoDraft(); }
@@ -898,13 +929,14 @@ function _dvzInitEditor2() {
     const layer = _dvzEdEl("div", "dvz-markers");
     layer.id = "dvzMarkers";
     wrap.append(slider, layer);
-    const play = _dvzEdEl("button", "btn-sm", "▶ הנפשה");
+    const play = _dvzEdEl("button", "btn-sm", "▶");
     play.type = "button";
     play.id = "dvzAnimateBtn";
-    play.title = "GIF קצר סביב הרגע שנבחר (רווח)";
+    play.title = "הנפשה - קטע קצר סביב הרגע שנבחר (רווח)";
+    play.setAttribute("aria-label", "הנפשה");
     play.setAttribute("aria-pressed", "false");
     play.onclick = () => dvzToggleAnimation();
-    wrap.after(play);
+    wrap.before(play);   // לפני הסרגל, כמו בכל נגן
   }
   document.addEventListener("keydown", _dvzOnKey);
 }

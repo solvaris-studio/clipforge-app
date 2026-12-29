@@ -36,7 +36,7 @@ These are not in the repository; `dev/build_portable.py` adds them to `ClipForge
 | anyio | 4.15.1 | MIT |
 | attrs | 26.1.0 | MIT |
 | audioop-lts | 0.2.2 | PSF-2.0 |
-| av | 19.0.1 | BSD-3-Clause |
+| av | 18.1.1 | BSD-3-Clause |
 | certifi | 2026.10.19 | Mozilla Public License 2.0 (MPL 2.0) |
 | cffi | 2.1.1 | MIT-0 |
 | charset-normalizer | 3.5.2 | MIT |
@@ -45,9 +45,7 @@ These are not in the repository; `dev/build_portable.py` adds them to `ClipForge
 | contourpy | 1.4.0 | BSD-3-Clause |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
 | ctranslate2 | 4.8.2 | MIT |
-| customtkinter | 6.0.0 | MIT License |
 | cycler | 0.12.1 | BSD License |
-| darkdetect | 0.8.0 | BSD License |
 | Deprecated | 3.0.0 | MIT |
 | discord.py | 2.7.1 | MIT License |
 | distro | 1.9.0 | Apache Software License |
@@ -126,7 +124,6 @@ These are not in the repository; `dev/build_portable.py` adds them to `ClipForge
 | sniffio | 1.3.1 | MIT License; Apache Software License |
 | starlette | 1.7.0 | BSD-3-Clause |
 | tenacity | 9.1.4 | Apache Software License |
-| tkinterdnd2 | 0.6.3 | MIT License |
 | tokenizers | 0.23.3 | Apache Software License |
 | tqdm | 4.70.1 | MPL-2.0 AND MIT |
 | truststore | 0.10.4 | MIT |

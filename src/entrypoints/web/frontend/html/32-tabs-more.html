@@ -30,6 +30,10 @@
   </div>
 
   <div class="tab-content" data-tab-panel="approvals" hidden>
+    <div class="sub-tabs" role="group" aria-label="גלריה ואישורים">
+      <button type="button" class="tab-btn" data-tab="gallery" onclick="switchTab('gallery')">🖼️ גלריה</button>
+      <button type="button" class="tab-btn" data-tab="approvals" onclick="switchTab('approvals')">✅ אישור קליפים</button>
+    </div>
     <div class="tc-section">
       <h3>✅ אישור קליפים</h3>
       <div class="hint u-block u-margin-bottom-8px">קליפים שממתינים לאישור לפני רינדור (אותה תור שהבוט שולח לערוץ הדיסקורד שהוגדר ב-/set_review_channel) - נוח לשימוש גם מהטלפון (במצב --lan).</div>
@@ -53,48 +57,50 @@
 
   <div class="tab-content" data-tab-panel="outputs" hidden>
     <!-- lazy-html:outputs -->
-    <div class="tc-section">
-      <h3>📦 תוצרים</h3>
-      <div class="hint u-block u-margin-bottom-8px">כל הסרטונים שהכלים ייצרו, מ-workspace ומתיקיות הייצוא, החדשים ראשונים. הקבצים עצמם לא זזים ולא נמחקים מכאן.</div>
-      <div class="tc-row">
-        <input type="search" id="outputsFilterName" placeholder="🔍 חיפוש לפי שם..." aria-label="חיפוש תוצר לפי שם" oninput="renderOutputs()">
-        <select id="outputsFilterTool" aria-label="סינון לפי כלי" onchange="renderOutputs()">
-          <option value="">כל הכלים</option>
-        </select>
-        <select id="outputsFilterDate" aria-label="סינון לפי תאריך" onchange="renderOutputs()">
-          <option value="">כל התאריכים</option>
-          <option value="1">היום</option>
-          <option value="7">בשבוע האחרון</option>
-          <option value="30">בחודש האחרון</option>
-        </select>
-        <button class="btn-sm btn-outline" onclick="loadOutputs()">🔄 רענן</button>
-      </div>
-      <div class="hint u-margin-bottom-8px" id="outputsSummary"></div>
-      <div id="outputsList"></div>
-    </div>
-    <div class="tc-section">
-      <div id="outputsStatus" class="hint u-block u-margin-bottom-8px">בחר סרטון מהרשימה</div>
-      <video id="outputsPreview" controls class="u-w-full u-max-height-360px u-bg-media u-rounded u-margin-bottom-10px" hidden></video>
-      <div class="tc-row">
-        <button id="outputsFolderBtn" class="output-action" disabled onclick="openOutputFolder()">📂 פתח תיקייה</button>
-        <button id="outputsStudioBtn" class="output-action" disabled onclick="openOutputInStudio()">🎬 פתח בסטודיו</button>
-        <button id="outputsTiktokBtn" class="output-action" disabled onclick="publishOutput('tiktok')">🎵 פרסם ב-TikTok</button>
-        <button id="outputsYoutubeBtn" class="output-action" disabled onclick="publishOutput('youtube')">📺 פרסם ביוטיוב</button>
-      </div>
-      <div class="tc-row">
+    <div class="outputs-screen" id="outputsScreen">
+      <section class="outputs-main" aria-label="תוצרים">
+        <div class="outputs-bar">
+          <div id="outputsFilterTool" class="chip-row" role="group" aria-label="סינון לפי כלי"></div>
+          <input type="search" id="outputsFilterName" placeholder="חיפוש לפי שם..." aria-label="חיפוש תוצר לפי שם" oninput="renderOutputs()">
+          <select id="outputsFilterDate" aria-label="סינון לפי תאריך" onchange="renderOutputs()">
+            <option value="">כל התאריכים</option>
+            <option value="1">היום</option>
+            <option value="7">בשבוע האחרון</option>
+            <option value="30">בחודש האחרון</option>
+          </select>
+          <button class="btn-outline icon-only" onclick="loadOutputs()" title="רענן" aria-label="רענן">🔄</button>
+        </div>
+        <div class="hint" id="outputsSummary" role="status" title="כל הסרטונים שהכלים ייצרו, מ-workspace ומתיקיות הייצוא, החדשים ראשונים. הקבצים עצמם לא זזים ולא נמחקים מכאן."></div>
+        <div id="outputsList"></div>
+      </section>
+      <aside class="outputs-panel" id="outputsDetails" aria-labelledby="outputsName" hidden>
+        <div class="outputs-panel-head">
+          <h3 id="outputsName" dir="auto" data-no-i18n></h3>
+          <button type="button" class="btn-ghost icon-only" onclick="closeOutput()" title="סגור" aria-label="סגור">✕</button>
+        </div>
+        <video id="outputsPreview" controls playsinline class="u-w-full u-bg-media u-rounded" hidden></video>
+        <div class="outputs-actions">
+          <button id="outputsStudioBtn" class="output-action" disabled onclick="openOutputInStudio()">🎬 פתח בסטודיו</button>
+          <button id="outputsFolderBtn" class="output-action" disabled onclick="openOutputFolder()">📂 פתח תיקייה</button>
+        </div>
+        <div id="outputsStatus" class="hint" role="status"></div>
+        <label for="publishTitle">כותרת</label>
+        <input type="text" id="publishTitle" oninput="publishFormChanged()">
+        <label for="publishDescription">תיאור</label>
+        <textarea id="publishDescription" rows="2" oninput="publishFormChanged()"></textarea>
+        <label for="publishTags">תגיות</label>
+        <input type="text" id="publishTags" placeholder="RocketLeague, goal" oninput="publishFormChanged()">
+        <div class="hint">טקסט אחד לכל הפלטפורמות. טופס ריק: יוטיוב מקבל טקסט מוצע, והשאר את שם הקובץ.</div>
+        <div class="outputs-actions">
+          <button id="publishSuggestBtn" class="output-action btn-outline" disabled onclick="suggestPublishText()" title="Gemini כשיש מפתח, אחרת תבנית לפי המשחק">✨ הצע טקסט</button>
+          <button id="publishFrameBtn" class="output-action btn-outline" disabled onclick="pickPublishThumbnail()" title="עצור את הסרטון ברגע הרצוי ולחץ">🖼️ הפריים הזה כתמונה ממוזערת</button>
+          <canvas id="publishThumb" class="u-rounded" role="img" aria-label="התמונה הממוזערת שנבחרה" hidden></canvas>
+          <button id="publishFrameClear" class="btn-sm btn-outline" onclick="clearPublishThumbnail()" hidden>✖ הסר</button>
+        </div>
+        <div id="publishPlatforms"></div>
         <label for="outputsYoutubeAt" title="ריק = עולה עכשיו כפרטי. זמן עתידי = יוטיוב מפרסם בעצמו בזמן הזה.">תזמון ליוטיוב</label>
         <input type="datetime-local" id="outputsYoutubeAt">
-      </div>
-      <div class="tc-row">
-        <select id="outputsPackagePlatform" aria-label="פלטפורמה לחבילת ההעלאה">
-          <option value="tiktok">TikTok</option>
-          <option value="reels">Instagram Reels</option>
-          <option value="twitch">Twitch</option>
-          <option value="kick">Kick</option>
-        </select>
-        <button id="outputsDiscordBtn" class="output-action" disabled onclick="sendOutputToDiscord()" title="הבוט שולח את הסרטון לערוץ שנקבע ב-/clip_channel">💬 שלח לדיסקורד</button>
-        <button id="outputsPackageBtn" class="output-action" disabled onclick="buildOutputPackage()" title="תיקייה עם הסרטון, הכיתוב והתמונה הממוזערת, ופתיחת דף ההעלאה">📦 חבילת העלאה</button>
-      </div>
+      </aside>
     </div>
     <!-- /lazy-html:outputs -->
   </div>
@@ -102,72 +108,70 @@
   <div class="tab-content" data-tab-panel="recording" hidden>
     <!-- lazy-html:recording -->
     <div class="rec-screen">
-      <div class="tc-section">
-        <h3>🔴 הקלטה</h3>
-        <div id="recStatus" class="rec-status"></div>
-        <div class="rec-actions">
-          <button id="recReplayStart" class="rec-btn" onclick="recAction('replay/start')">⏺ הפעל Replay</button>
-          <button id="recReplaySave" class="rec-btn" onclick="recAction('replay/save')" disabled>💾 שמור קליפ</button>
-          <button id="recReplayStop" class="rec-btn" onclick="recAction('replay/stop')" disabled>🛑 עצור Replay</button>
+      <div class="rec-main" id="recForm" onchange="recFormChanged(); recSaveSoon()">
+        <p id="recLocked" class="hint" hidden>אפשר לשנות את ההגדרות אחרי שעוצרים את ההקלטה.</p>
+        <div id="recFfmpegFields" class="rec-main">
+          <div class="tc-section">
+            <h3>מה מקליטים</h3>
+            <input type="hidden" id="recSource" value="screen">
+            <input type="hidden" id="recScreen" value="0">
+            <div id="recSources" class="rec-sources" role="radiogroup" aria-label="מה מקליטים"></div>
+            <div id="recDeviceFields" hidden>
+              <div class="rec-row"><label for="recConsole">קונסולה</label><select id="recConsole" onchange="recShowConsoleNote()"></select></div>
+              <div id="recConsoleNote" class="hint u-block"></div>
+              <div class="rec-row"><label for="recDeviceVideo">כרטיס לכידה</label><select id="recDeviceVideo"></select></div>
+              <div class="rec-row"><label for="recDeviceAudio">שמע הכרטיס</label><select id="recDeviceAudio"></select></div>
+              <div class="rec-row"><label for="recCardPrefer" title="כרטיסים רבים נותנים 60 פריימים רק ברזולוציה נמוכה. ClipForge מודד את הכרטיס לפני ההקלטה ובוחר לפי ההעדפה הזו">כשהכרטיס לא נותן 60 ברזולוציה המלאה</label><select id="recCardPrefer"><option value="resolution">חדות: הרזולוציה המלאה</option><option value="fps">תנועה חלקה: 60 פריימים</option></select></div>
+            </div>
+          </div>
+          <div class="tc-section">
+            <h3>בסיסי</h3>
+            <div id="recScreenFields">
+              <div class="rec-row"><label for="recGameAudio">🔊 שמע המשחק</label><span class="rec-value"><input type="checkbox" id="recGameAudio"> <span class="hint">נשמר בערוץ נפרד</span></span></div>
+              <div id="recLoopbackHint" class="hint u-block" hidden>שמע המחשב לא זמין במחשב הזה.</div>
+            </div>
+            <div class="rec-row"><label for="recMic">🎙️ מיקרופון</label><select id="recMic" onchange="recStopMeter()"></select>
+              <button type="button" id="recMeterBtn" onclick="recToggleMeter()" aria-pressed="false">בדוק עוצמה</button></div>
+            <div id="recMeter" class="rec-meter" role="meter" aria-label="עוצמת המיקרופון" aria-valuemin="-90" aria-valuemax="0" aria-valuenow="-90" hidden><i></i></div>
+            <div id="recMeterNote" class="hint u-block" role="status"></div>
+            <div class="rec-row"><label for="recFacecam">📸 מצלמה</label><select id="recFacecam"></select></div>
+          </div>
         </div>
-        <div class="rec-actions">
-          <button id="recRecordStart" class="rec-btn" onclick="recAction('record/start')">🎥 התחל הקלטה</button>
-          <button id="recRecordStop" class="rec-btn rec-danger" onclick="recAction('record/stop')" disabled>🛑 עצור הקלטה</button>
-        </div>
-        <div class="hint u-block">קליפ Replay נשמר לתיקיית ה-Import וממשיך לשרשור האוטומטי של Shorts. הקלטה מלאה נשמרת ב-workspace/recordings.</div>
-      </div>
-
-      <div class="tc-section">
-        <h3>⚙️ מקור ומנוע</h3>
+      <div id="recObsSection" class="tc-section" hidden>
+        <h3>🎬 סצנות OBS</h3>
+        <div class="hint u-block">OBS צריך להיות פתוח, עם השרת שלו מופעל: Tools &gt; WebSocket Server Settings &gt; Enable WebSocket server. את הסיסמה מעתיקים משם (Show Connect Info) ושומרים כאן פעם אחת. היא נשמרת בכספת של Windows ולא מוצגת שוב.</div>
         <div class="tc-row">
-          <label for="recEngine">מנוע</label>
-          <select id="recEngine" onchange="recFormChanged()">
-            <option value="ffmpeg">מובנה (ffmpeg)</option>
-            <option value="obs">OBS</option>
-          </select>
+          <input type="password" id="recObsPassword" autocomplete="new-password" placeholder="סיסמת ה-WebSocket של OBS" aria-label="סיסמת ה-WebSocket של OBS">
+          <button type="button" id="recObsPasswordSave" onclick="saveRecObsPassword()">💾 שמור סיסמה</button>
+          <span id="recObsPasswordState" class="hint"></span>
         </div>
-        <div id="recFfmpegFields">
-          <div class="tc-row">
-            <label for="recSource">מה מקליטים</label>
-            <select id="recSource" onchange="recFormChanged()">
-              <option value="screen">המסך / משחק במחשב</option>
-              <option value="device">קונסולה / כרטיס לכידה</option>
-            </select>
-          </div>
-          <div id="recScreenFields">
-            <div class="tc-row"><label for="recScreen">מסך מספר</label><input id="recScreen" type="number" min="0" max="8"></div>
-            <label><input type="checkbox" id="recGameAudio"> להקליט את שמע המחשב (המשחק)</label>
-            <div id="recLoopbackHint" class="hint u-block" hidden>שמע המחשב לא זמין במחשב הזה.</div>
-          </div>
-          <div id="recDeviceFields" hidden>
-            <div class="tc-row"><label for="recConsole">קונסולה</label><select id="recConsole" onchange="recShowConsoleNote()"></select></div>
-            <div id="recConsoleNote" class="hint u-block"></div>
-            <div class="tc-row"><label for="recCardPrefer" title="כרטיסים רבים נותנים 60 פריימים רק ברזולוציה נמוכה. ClipForge מודד את הכרטיס לפני ההקלטה ובוחר לפי ההעדפה הזו">כשהכרטיס לא נותן 60 ברזולוציה המלאה</label><select id="recCardPrefer"><option value="resolution">חדות: הרזולוציה המלאה</option><option value="fps">תנועה חלקה: 60 פריימים</option></select></div>
-            <div class="tc-row"><label for="recDeviceVideo">כרטיס לכידה</label><select id="recDeviceVideo"></select></div>
-            <div class="tc-row"><label for="recDeviceAudio">שמע הכרטיס</label><select id="recDeviceAudio"></select></div>
-          </div>
-          <div class="tc-row"><label for="recMic">מיקרופון</label><select id="recMic"></select></div>
-          <div class="tc-row"><label for="recFacecam">מצלמה (Facecam)</label><select id="recFacecam"></select></div>
-          <div class="tc-row">
-            <label for="recCodec">קידוד</label>
+        <div id="recScenes" class="rec-scenes"></div>
+      </div>
+        <div class="tc-section">
+          <h3>קליפים ומקשי קיצור</h3>
+          <div class="rec-row"><label for="recReplaySeconds">כמה שניות לשמור אחורה</label><input id="recReplaySeconds" type="number" min="10" max="600"></div>
+          <div class="rec-row"><label for="recHotkeySave">💾 שמירת קליפ</label><input id="recHotkeySave" class="rec-key" dir="ltr" readonly><span class="hint">שומר את השניות האחרונות</span></div>
+          <div class="rec-row"><label for="recHotkeyMark">📍 סימון רגע</label><input id="recHotkeyMark" class="rec-key" dir="ltr" readonly><span class="hint">הופך להצעה לפרק ול-Short</span></div>
+          <div class="rec-row"><label for="recHotkeyRecord">🎥 התחלה ועצירה</label><input id="recHotkeyRecord" class="rec-key" dir="ltr" readonly><span class="hint">של ההקלטה</span></div>
+          <div class="hint u-block" id="recKeyNote" role="status">לחץ על שדה ואז על המקשים שתרצה. Esc מבטל.</div>
+        </div>
+        <details class="tc-section rec-advanced" id="recAdvanced">
+          <summary><b>מתקדם</b> <span id="recAdvancedSummary" class="hint"></span></summary>
+          <div class="rec-row"><label for="recEngine">מנוע</label>
+            <select id="recEngine">
+              <option value="ffmpeg">מובנה (ffmpeg)</option>
+              <option value="obs">OBS</option>
+            </select></div>
+          <div class="rec-row"><label for="recCodec">קידוד</label>
             <select id="recCodec">
               <option value="hevc">HEVC (כרטיס המסך)</option>
               <option value="av1">AV1 (כרטיס המסך)</option>
               <option value="h264">H.264 (CPU)</option>
-            </select>
-          </div>
-          <div class="tc-row"><label for="recFps">FPS</label><input id="recFps" type="number" min="10" max="240"></div>
-          <div class="tc-row"><label for="recQuality">איכות (נמוך = טוב יותר)</label><input id="recQuality" type="number" min="10" max="40"></div>
-        </div>
-        <div class="tc-row"><label for="recReplaySeconds">אורך Replay בשניות</label><input id="recReplaySeconds" type="number" min="10" max="600"></div>
-        <div class="tc-row"><label for="recHotkeySave">מקש לשמירת קליפ</label><input id="recHotkeySave" dir="ltr"></div>
-        <div class="tc-row"><label for="recHotkeyRecord">מקש להתחלה/עצירה של הקלטה</label><input id="recHotkeyRecord" dir="ltr"></div>
-        <div class="tc-row">
-          <button type="button" class="u-grow" onclick="saveRecSettings()">💾 שמור הגדרות</button>
-          <button type="button" onclick="loadRecDevices(true)">🔍 רענן התקנים</button>
-        </div>
-      </div>
-
+            </select></div>
+          <div class="rec-row"><label for="recFps">פריימים בשנייה</label><input id="recFps" type="number" min="10" max="240"></div>
+          <div class="rec-row"><label for="recQuality">איכות</label><input id="recQuality" type="number" min="10" max="40"><span class="hint">מספר נמוך = תמונה טובה יותר וקובץ גדול יותר</span></div>
+          <button type="button" onclick="loadRecDevices(true); loadRecScreens()">🔍 רענן התקנים</button>
+        </details>
       <div class="tc-section">
         <h3>📥 ייבוא מקונסולה או מתוכנת הקלטה</h3>
         <div class="hint u-block">PS5/PS4 מכונן USB, Switch מכרטיס SD, Xbox דרך OneDrive, ו-NVIDIA, AMD, Xbox Game Bar, Steam, OBS ו-Elgato מהמחשב. רק קליפים חדשים, למקור לא נוגעים.</div>
@@ -178,16 +182,34 @@
         </div>
         <div id="recImportStatus" class="empty-msg"></div>
       </div>
+      </div>
 
-      <div id="recObsSection" class="tc-section" hidden>
-        <h3>🎬 סצנות OBS</h3>
-        <div class="hint u-block">OBS צריך להיות פתוח, עם השרת שלו מופעל: Tools &gt; WebSocket Server Settings &gt; Enable WebSocket server. את הסיסמה מעתיקים משם (Show Connect Info) ושומרים כאן פעם אחת. היא נשמרת בכספת של Windows ולא מוצגת שוב.</div>
-        <div class="tc-row">
-          <input type="password" id="recObsPassword" autocomplete="new-password" placeholder="סיסמת ה-WebSocket של OBS" aria-label="סיסמת ה-WebSocket של OBS">
-          <button type="button" id="recObsPasswordSave" onclick="saveRecObsPassword()">💾 שמור סיסמה</button>
-          <span id="recObsPasswordState" class="hint"></span>
+      <div class="rec-side">
+        <div class="tc-section">
+          <h3 id="recTitle">מוכן להקלטה</h3>
+          <div id="recStatus" class="rec-status" role="status"></div>
+          <button type="button" id="recRecordStart" class="rec-btn rec-go" onclick="recAction('record/start')">⏺ התחל הקלטה</button>
+          <button type="button" id="recRecordStop" class="rec-btn rec-go" onclick="recAction('record/stop')" hidden disabled>🛑 עצור הקלטה</button>
+          <button type="button" id="recMark" class="rec-btn" onclick="recAction('record/mark')" title="הרגע הופך להצעה לפרק ול-Short" hidden disabled>📍 סמן רגע</button>
+          <button type="button" id="recReplayStart" class="rec-btn" onclick="recAction('replay/start')">🕘 הפעל שמירת רגעים אחרונים</button>
+          <button type="button" id="recReplaySave" class="rec-btn btn-primary" onclick="recAction('replay/save')" hidden disabled>💾 שמור קליפ</button>
+          <button type="button" id="recReplayStop" class="rec-btn" onclick="recAction('replay/stop')" hidden disabled>🛑 כבה שמירת רגעים</button>
+          <div class="hint u-block">קליפ נשמר לתיקיית ה-Import וממשיך לשרשור של Shorts. הקלטה מלאה נשמרת ב-workspace/recordings.</div>
         </div>
-        <div id="recScenes" class="rec-scenes"></div>
+        <div class="tc-section">
+          <h3>בדיקה לפני הקלטה</h3>
+          <div id="recChecks" role="status" hidden></div>
+          <button type="button" id="recCheck" class="rec-btn" onclick="runRecCheck()">🩺 בדוק עכשיו</button>
+        </div>
+        <div class="tc-section" id="recLast" hidden>
+          <h3>הקליפ האחרון</h3>
+          <img id="recLastPicture" alt="">
+          <div id="recLastName" class="rec-last-name" dir="auto"></div>
+          <div class="rec-actions">
+            <button type="button" class="btn-primary" onclick="recEditLast()">✏️ ערוך</button>
+            <button type="button" onclick="recOpenLastFolder()">📂 פתח תיקייה</button>
+          </div>
+        </div>
       </div>
     </div>
     <!-- /lazy-html:recording -->

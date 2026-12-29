@@ -19,6 +19,8 @@ SKIP_NAME_PARTS = (".partial.",)
 SKIP_NAME_SUFFIXES = ("_test.mp4", "_preview.mp4")
 MAX_DEPTH = 3
 LIMIT = 500
+LONG_SHORTS = "long_to_shorts"   # my_scripts/video/long_to_shorts.py: נוסף ב-2.5 (קודם ה-Shorts האלה לא הופיעו ב"תוצרים")
+TOOLS = (*workspace_dir.TOOLS, LONG_SHORTS)
 _TOOL_SUBDIR = {workspace_dir.DATAVIZ: ("outputs",)}
 
 
@@ -33,10 +35,10 @@ def tool_dir(base: str, tool: str) -> str:
 
 def roots(workspace: str) -> List[Root]:
     """כל השורשים, בלי כפילויות (אותה תיקייה דרך שני נתיבים - פעם אחת)."""
-    found = [Root(tool, tool_dir(workspace, tool)) for tool in workspace_dir.TOOLS]
+    found = [Root(tool, tool_dir(workspace, tool)) for tool in TOOLS]
     general = export_dir.configured_root()
     if general:
-        found += [Root(tool, tool_dir(general, tool)) for tool in workspace_dir.TOOLS]
+        found += [Root(tool, tool_dir(general, tool)) for tool in TOOLS]
     found += [Root(tool, own) for tool in export_dir.TOOL_FOLDERS if (own := export_dir.configured_tool_root(tool))]
     unique: Dict[str, Root] = {}
     for root in found:

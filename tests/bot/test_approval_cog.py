@@ -422,3 +422,26 @@ def test_do_scan_retries_a_clip_whose_send_failed(tmp_path, monkeypatch):
             await db.close()
 
     _run(scenario())
+
+
+def test_a_clip_that_did_not_move_is_never_called_approved(tmp_path, monkeypatch):
+    from unittest.mock import AsyncMock, MagicMock
+
+    def locked(*args):
+        raise PermissionError(13, "file is in use")
+    monkeypatch.setattr(approval_cog, "move_decided_clip", locked)
+
+    async def scenario(cog):
+        view = approval_cog.ApprovalView(cog, 1, "clip.mp4", 1)
+        interaction = MagicMock()
+        interaction.response.defer = interaction.edit_original_response = AsyncMock()
+        await view.approve.callback(interaction)
+        return view, interaction.edit_original_response.await_args.kwargs["content"]
+
+    view, shown = _run(scenario(_make_cog(FakeBot(MagicMock()))))
+    assert "אושר" not in shown and "file is in use" in shown and "עדיין ממתין" in shown
+    assert not any(child.disabled for child in view.children)      # אפשר לנסות שוב
+    done = MagicMock()
+    done.resolve_pending = AsyncMock(return_value=None)
+    view, shown = _run(scenario(done))
+    assert "אושר" in shown and all(child.disabled for child in view.children)

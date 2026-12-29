@@ -37,7 +37,7 @@ def test_still_indices_cover_intro_main_and_the_last_frame(plan):
     assert plan[picks[0]]["k"] == "intro" and plan[picks[-1]]["k"] == "outro"
 
 
-@pytest.mark.parametrize("chart", [c for c in CHART_MODULES if c != "map_race"])   # מפה צריכה GeoJSON - test_dataviz_wave42.py
+@pytest.mark.parametrize("chart", [c for c in CHART_MODULES if c not in ("map_race", "bubble_map_race")])   # מפה צריכה GeoJSON - test_dataviz_wave42.py
 def test_every_chart_type_draws_stills_from_the_same_plan(episode, plan, tmp_path, chart):
     picks = [still_indices(plan)[0], _first(plan, lambda f: f.get("card")), len(plan) - 1]
     paths = render_stills(episode, plan, str(tmp_path), picks=picks, chart=chart)

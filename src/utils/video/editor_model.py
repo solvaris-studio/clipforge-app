@@ -36,7 +36,7 @@ AREA_TITLES: Dict[str, str] = {
 # בממשק יושב באזור הזה, ושדה "legacy" מוסתר שייך לאזור של הבורר המאוחד שכותב אותו.
 FIELD_AREAS: Dict[str, str] = {}
 for _area, _fields in {
-    "output": ("targets", "vertical", "aspect", "custom_width", "custom_height", "dual_output", "fit", "smart_crop", "smart_crop_face",
+    "output": ("targets", "vertical", "aspect", "custom_width", "custom_height", "dual_output", "fit", "smart_crop", "smart_crop_face", "smart_crop_follow",
                "blur_background", "pad_color", "preserve_resolution", "resolution", "scale_algo", "rotate", "flip"),
     "time": ("trim_start", "trim_duration", "trim_silence", "remove_mid_silence", "silence_threshold_db", "silence_min_duration",
              "remove_ranges", "speed", "target_seconds", "fade_in_seconds", "fade_out_seconds",
@@ -49,10 +49,11 @@ for _area, _fields in {
                "watermark_position_vertical", "watermark_move_seconds", "pip_path", "pip_position", "pip_scale", "pip_opacity",
                "pip_x", "pip_y", "layers", "text", "text_position", "text_font", "text_font_size", "text_color", "timestamp_overlay",
                "progress_bar", "progress_bar_color", "progress_bar_position", "progress_bar_height", "frame_thickness", "frame_color",
-               "frame_radius", "remove_watermark_position", "remove_watermark_width_fraction", "remove_watermark_height_fraction", "remove_watermark_region"),
+               "frame_radius", "remove_watermark_position", "remove_watermark_width_fraction", "remove_watermark_height_fraction", "remove_watermark_region",
+               "blur_faces", "blur_regions", "blur_style"),
     "sound": ("keep_audio", "replace_audio_path", "audio_track", "mic_track", "mic_gain", "mic_denoise", "duck_game", "loudnorm", "loudnorm_target", "noise_gate", "pip_audio", "pip_duck",
-              "captions", "captions_translate", "captions_language", "captions_model", "caption_style", "caption_font", "caption_font_size",
-              "caption_color", "caption_position", "caption_max_chars", "captions_export", "captions_no_burn",
+              "captions", "captions_translate", "captions_language", "captions_model", "caption_style", "caption_keywords", "caption_highlight_color",
+              "caption_font", "caption_font_size", "caption_color", "caption_position", "caption_max_chars", "captions_export", "captions_no_burn",
               "audio_highpass", "audio_eq_low", "audio_eq_mid", "audio_eq_mid_freq", "audio_eq_high", "audio_compressor", "audio_denoise",
               "audio_denoise_model"),
     "export": ("codec", "crf", "nvenc_cq", "target_size_mb", "container", "fps", "smooth_fps", "thumbnail", "no_suffix", "output_template",
@@ -95,13 +96,14 @@ SECTIONS: Dict[str, Tuple[Tuple[str, str, bool, Tuple[str, ...]], ...]] = {
         ("frame", "🖼️ מסגרת", True, ("frame_thickness", "frame_color", "frame_radius")),
         ("removal", "🧽 מחיקת לוגו ישן", True, ("remove_watermark_region", "remove_watermark_position",
                                                   "remove_watermark_width_fraction", "remove_watermark_height_fraction")),
+        ("privacy", "🕵️ טשטוש פרטיות", True, ("blur_faces", "blur_regions", "blur_style")),
     ),
     "sound": (
         ("audio-fx", "🎚️ עיבוד שמע", False,
          ("audio_highpass", "audio_eq_low", "audio_eq_mid", "audio_eq_mid_freq", "audio_eq_high", "audio_compressor", "audio_denoise",
           "audio_denoise_model")),
         ("captions", "💬 כתוביות", False,
-         ("captions", "caption_style", "captions_language", "captions_model", "captions_translate", "caption_font", "caption_font_size",
+         ("captions", "caption_style", "caption_keywords", "caption_highlight_color", "captions_language", "captions_model", "captions_translate", "caption_font", "caption_font_size",
           "caption_color", "caption_position", "caption_max_chars", "captions_export", "captions_no_burn")),
     ),
     "export": (
@@ -123,6 +125,7 @@ DEPENDS_ON: Dict[str, Tuple[str, str]] = {
     "gif_fps": ("export_gif", "set"),
     "audio_denoise_model": ("audio_denoise", "!off"),
     "captions_language": ("captions", "true"), "captions_model": ("captions", "true"), "caption_style": ("captions", "true"),
+    "caption_keywords": ("captions", "true"), "caption_highlight_color": ("captions", "true"),
     "caption_font_size": ("captions", "true"), "caption_position": ("captions", "true"), "captions_export": ("captions", "true"),
     "captions_no_burn": ("captions", "true"), "caption_max_chars": ("captions", "true"),
     "watermark_position_vertical": ("watermark_path", "set"), "watermark_move_seconds": ("watermark_path", "set"),
@@ -136,7 +139,7 @@ DEPENDS_ON: Dict[str, Tuple[str, str]] = {
 TARGET_FIELDS: Tuple[str, ...] = ("vertical", "aspect", "custom_width", "custom_height", "dual_output", "fit", "resolution",
                                   "codec", "crf", "nvenc_cq", "target_size_mb", "container", "fps")
 BRAND_FIELDS: Tuple[str, ...] = ("watermark_path", "watermark_position", "watermark_opacity", "watermark_scale", "watermark_x",
-                                 "watermark_y", "watermark_position_vertical", "watermark_move_seconds", "caption_style", "caption_font",
+                                 "watermark_y", "watermark_position_vertical", "watermark_move_seconds", "caption_style", "caption_highlight_color", "caption_font",
                                  "caption_font_size", "caption_color", "caption_position", "caption_max_chars", "intro_path", "outro_path", "frame_color",
                                  "frame_thickness", "frame_radius", "progress_bar_color")
 PROJECT_FIELDS: Tuple[str, ...] = ("folder", "queue_files", "include_subfolders")
@@ -178,9 +181,9 @@ TARGET_PRESETS: Dict[str, Dict[str, Any]] = {
                "fields": {"vertical": False, "aspect": "1:1", "dual_output": False}},
     "discord": {"label": "דיסקורד (עד 10MB)", "icon": "💬", "safe_zone": "", "subdir": "discord",
                 "fields": {"vertical": False, "aspect": "", "dual_output": False, "codec": "h264", "container": "mp4", "target_size_mb": 9.5}},
-    # 16.11.2026 (2.0): Nitro / שרת מוגבר - עד 50MB
+    # 16.11.2026 (2.0): Nitro / שרת מוגבר - עד 50MB. 28.12.2026: שוליים של 5%, כמו ב-10MB
     "discord_50": {"label": "דיסקורד (עד 50MB)", "icon": "💬", "safe_zone": "", "subdir": "discord_50",
-                   "fields": {"vertical": False, "aspect": "", "dual_output": False, "codec": "h264", "container": "mp4", "target_size_mb": 49}},
+                   "fields": {"vertical": False, "aspect": "", "dual_output": False, "codec": "h264", "container": "mp4", "target_size_mb": 47.5}},
     # 16.11.2026 (2.0): היילייטים להעלאה ל-Twitch ול-Kick - 1080p H.264 (ההעלאה עצמה ידנית, חבילת העלאה - utils/bot/platforms.py)
     "twitch": {"label": "Twitch", "icon": "🟣", "safe_zone": "", "subdir": "twitch",
                "fields": {"vertical": False, "aspect": "", "dual_output": False, "codec": "h264", "container": "mp4", "resolution": "1080p"}},
@@ -261,6 +264,7 @@ def _merge_ranges(ranges: List[List[float]]) -> List[List[float]]:
 # גל 30: הלוגו לקליפ אחד (קובץ, מיקום/גרירה, גודל, שקיפות) - עובר כמו שהוא; הטיפוסים
 # נבדקים ב-sanitize_batch_overrides
 CLIP_LOGO_FIELDS = ("watermark_path", "watermark_position", "watermark_x", "watermark_y", "watermark_scale", "watermark_opacity")
+CLIP_KEPT_FIELDS = (*CLIP_LOGO_FIELDS, "crop_path")   # 28.12.2026: מסלול החיתוך של הקליפ, בזמן המקור
 CLIP_TIME_FIELDS = ("trim_start", "trim_duration", "remove_ranges")
 
 
@@ -273,9 +277,11 @@ def compile_clip_edit(edit: Any) -> Dict[str, Any]:
     if not isinstance(edit, dict):
         return {}
     out: Dict[str, Any] = {}
-    for key in CLIP_LOGO_FIELDS:
-        if edit.get(key) not in (None, ""):
+    for key in CLIP_KEPT_FIELDS:
+        if edit.get(key) not in (None, "", []):
             out[key] = edit[key]
+    if isinstance(edit.get("blur_regions"), list):                 # גם []: בקליפ הזה אין אזורים מוסתרים
+        out["blur_regions"] = edit["blur_regions"]
     layers = edit.get("layers")
     if isinstance(layers, list) and layers:
         out["layers"] = layers[:20]

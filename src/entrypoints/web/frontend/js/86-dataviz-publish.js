@@ -204,7 +204,7 @@ async function _dvzRenderKits() {
 // --- תוצרים: השוואה בין שניים, וסל מיחזור ---
 dvzState.compare = [];
 
-function _dvzOutputExtras(out, card, actions) {
+function _dvzOutputExtras(out, card, actions, more) {
   if (out.kind === "video") {
     const pick = _dvzEdEl("label", "dvz-compare-pick");
     const box = _dvzEdEl("input");
@@ -231,7 +231,7 @@ function _dvzOutputExtras(out, card, actions) {
       loadDatavizOutputs();
     } catch (e) { uiToast("שגיאה: " + e.message, "warn"); }
   };
-  actions.append(trash);
+  more.append(trash);
 }
 
 function dvzCompareOutputs() {
@@ -269,7 +269,7 @@ async function dvzLoadPackages() {
   try {
     const packages = (await (await fetch("/api/dataviz/packages")).json()).filter(p => _dvzMatchesEpisode(p.name, dvzState.selected));
     dvzState.packages = packages;
-    section.hidden = !packages.length;
+    document.getElementById("dvzPublishEmpty").hidden = packages.length > 0;
     list.replaceChildren(...packages.map(pkg => {
       const card = _datavizCard(pkg);
       const wizard = _dvzEdEl("button", "btn-sm btn-primary", "📦 אשף פרסום");
@@ -278,7 +278,10 @@ async function dvzLoadPackages() {
       card.append(wizard);
       return card;
     }));
-  } catch (e) { section.hidden = true; }
+  } catch (e) {
+    list.replaceChildren();
+    document.getElementById("dvzPublishEmpty").hidden = false;
+  }
 }
 
 // --- אשף הפרסום ---
@@ -348,7 +351,7 @@ async function _dvzWizardSend() {
     : when ? "להעלות את הסרטון ליוטיוב כפרטי, ולפרסם אותו בזמן שנבחר?" : "להעלות את הסרטון ל-YouTube כסרטון פרטי?";
   if (target !== "dry_run" && !(await veConfirm(question))) return;
   const resp = await fetch(_datavizPackageUrl(dvzWizard.pkg, "/send"), {method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({target, confirm: target !== "dry_run", ...(when && target === "youtube" ? {publish_at: when} : {})})});
+    body: JSON.stringify({target, confirm: target !== "dry_run", ...(when && target === "youtube" ? {publish_at: new Date(when).toISOString()} : {})})});
   const data = await _dvzJson(resp);
   if (!resp.ok) throw new Error(data.error || "השליחה נכשלה");
   const status = document.getElementById("dvzWizardStatus");
@@ -870,6 +873,8 @@ async function _dvzHistoryDiff(id) {
     tr.insertCell().textContent = _dvzHistValue(row.then);
   }
   box.replaceChildren(data.changes.length ? table : _dvzEdEl("p", "hint", "זהה לעכשיו."));
+  if (data.data) box.append(_dvzEdEl("p", "", "הנתונים - מהגרסה הזו ועד עכשיו:"), _dvzChangesView(data.data));   // 28.12.2026
+  if (data.data_error) box.append(_dvzEdEl("p", "hint", data.data_error));
   if (data.config_changed) box.append(_dvzEdEl("p", "hint", "config.yaml השתנה מאז הגרסה הזו - הוא לא משוחזר."));
 }
 

@@ -40,6 +40,7 @@ def test_queue_tags_group_sort_and_grid(editor_page, tmp_path):
     page.evaluate("() => { _veQueueState.forEach((f, i) => { f._picked = i > 0; }); setVeQueueTag('red'); }")
     tags = page.evaluate("() => [...document.querySelectorAll('#veQueueList .ve-queue-row')].map(r => (r.querySelector('.ve-queue-tag') || {}).dataset?.tag || '')")
     assert tags == ["", "red", "red"]
+    page.evaluate("() => { document.getElementById('veQueueOptions').open = true; }")   # 2.5: מיון וקיבוץ מקופלים
     page.select_option("#veQueueGroup", "tag")
     names = page.evaluate("() => _veQueueState.map(f => f.name)")
     assert names == ["b.mp4", "c.mp4", "a.mp4"]   # התגית קודם, בלי תגית בסוף

@@ -1,7 +1,7 @@
 let state = { scripts: [], selectedId: null, folder: "", running: false, browsePath: "", videoEditorPresets: {}, videoEditorProfiles: {} };
 
 async function loadScripts() {
-  const [scriptsRes, recentRes] = await Promise.all([fetch("/api/scripts"), fetch("/api/scripts/recent")]);
+  const [scriptsRes, recentRes] = await Promise.all([fetch(uiLangUrl("/api/scripts")), fetch("/api/scripts/recent")]);
   state.scripts = await scriptsRes.json();
   const recentData = await recentRes.json();
   state.recentScriptNames = recentData.names || [];
@@ -224,6 +224,7 @@ function _applyVideoEditorFields(fields) {
   document.getElementById("veSmartCrop").checked = !!fields.smart_crop;
   document.getElementById("veSmartCropFace").disabled = !fields.smart_crop;
   document.getElementById("veSmartCropFace").checked = !!fields.smart_crop_face;
+  document.getElementById("veSmartCropFollow").checked = !!fields.smart_crop_follow;
   document.getElementById("veBlurBackground").checked = !!fields.blur_background;
   document.getElementById("veTrimStart").value = fields.trim_start ?? 0;
   document.getElementById("veTrimDuration").value = fields.trim_duration ?? "";
@@ -297,6 +298,14 @@ function _applyVideoEditorFields(fields) {
 // עם מפתחות חסרים) - לא נוגע בפרופילים שמורים על הדיסק.
 async function resetVideoEditorToDefaults() {
   if (!(await veConfirm("לאפס את כל הגדרות עורך-העל לברירת המחדל?\nסגנונות שמורים לא יימחקו.", {danger: true, okLabel: "↺ אפס הכל"}))) return;
+  const before = _collectRunOptions(), preset = document.getElementById("vePreset").value, baseline = state.veBaseline;
+  uiUndoToast("↺ כל ההגדרות אופסו", () => {
+    _applyVideoEditorFields(before);
+    document.getElementById("vePreset").value = state.vePresetPrevious = preset;
+    state.veBaseline = baseline;
+    updateUnsavedIndicator();
+    _setVeProfileButtonsVisible(preset.startsWith("profile:"));
+  });
   _applyVideoEditorFields({});
   document.getElementById("vePreset").value = "";
   state.vePresetPrevious = "";
@@ -480,12 +489,18 @@ function _pushVeUndoSnapshot() {
   _veUndoStack.push(snap);
   if (_veUndoStack.length > 50) _veUndoStack.shift();
   _veRedoStack = [];
+  _veSyncUndoButton();
 }
 
 function _veResetUndoHistory() {
   _veUndoStack = [];
   _veRedoStack = [];
   if (_veIsActive()) _pushVeUndoSnapshot();
+  _veSyncUndoButton();
+}
+
+function _veSyncUndoButton() {
+  document.getElementById("veUndoBtn").disabled = _veUndoStack.length < 2;
 }
 
 function veUndo() {
@@ -494,7 +509,7 @@ function veUndo() {
   _veRedoStack.push(current);
   _veUndoSuppressed = true;
   try { _applyVideoEditorFields(JSON.parse(_veUndoStack[_veUndoStack.length - 1])); }
-  finally { _veUndoSuppressed = false; }
+  finally { _veUndoSuppressed = false; _veSyncUndoButton(); }
 }
 
 function veRedo() {
@@ -503,7 +518,7 @@ function veRedo() {
   _veUndoStack.push(snap);
   _veUndoSuppressed = true;
   try { _applyVideoEditorFields(JSON.parse(snap)); }
-  finally { _veUndoSuppressed = false; }
+  finally { _veUndoSuppressed = false; _veSyncUndoButton(); }
 }
 
 document.getElementById("videoEditorOptions").addEventListener("input", (e) => {
@@ -658,15 +673,17 @@ async function _veLoadQueueLastRun() {
   _renderVeQueue();
 }
 
-function _veQueueMetaText(info) {
+// 2.5: בשורה רק אורך וגודל תמונה, כדי שהשם ייכנס; כל השאר בריחוף
+function _veQueueMetaText(info, full = false) {
   if (!info) return "⏳";
   const parts = [];
   if (info.duration) parts.push(_veFormatTime(info.duration));
   if (info.width && info.height) parts.push(`${info.width}×${info.height}`);
+  if (!info.has_audio) parts.push("🔇");
+  if (!full) return parts.join(" · ");
   if (info.fps) { const fps = _veParseFps(info.fps); if (fps) parts.push(`${Math.round(fps * 100) / 100}fps`); }
   if (info.size) parts.push(_formatFileSize(info.size));
-  if (info.mtime) parts.push(new Date(info.mtime * 1000).toLocaleDateString("he-IL"));
-  if (!info.has_audio) parts.push("🔇");
+  if (info.mtime) parts.push(new Date(info.mtime * 1000).toLocaleDateString(uiLocale()));
   return parts.join(" · ");
 }
 
@@ -711,6 +728,7 @@ function _renderVeQueue() {
   _veRenderFileCount();
   _veScheduleTrimReference();
   document.getElementById("veQueueToolbar").hidden = !_veQueueState.length;
+  _veSyncRunMode();   // 2.5: "▶ הרץ 3 קליפים"
   // גל 27: הפעולות הקבוצתיות מופיעות רק כשמסמנים שורות - בפס צף מתחת לרשימה
   const picked = _veQueueState.filter(f => f._picked).length;
   document.getElementById("veQueuePickedCount").textContent = picked ? `${picked} מסומנים לפעולה` : "";
@@ -757,7 +775,7 @@ function _buildVeQueueRow(item, index, previousRow) {
   main.className = "ve-queue-main";
   const name = document.createElement("span");
   name.className = "ve-queue-name";
-  name.textContent = `${index + 1}. ${item.name}`;
+  name.textContent = item.name;
   // כיוון לפי השם: שם באנגלית בעמודה צרה נחתך מההתחלה ("…ugh.mp4" בכל השורות) ו-"1." הפך ל-".1"
   name.dir = "auto";
   name.title = item.name;
@@ -766,6 +784,7 @@ function _buildVeQueueRow(item, index, previousRow) {
   meta.className = "ve-queue-meta";
   meta.dir = "auto";
   meta.textContent = _veQueueMetaText(info);
+  meta.title = _veQueueMetaText(info, true);
   main.append(name, meta);
   row.append(checkbox, thumb, main);
   if (info && info.hdr) {
@@ -780,7 +799,7 @@ function _buildVeQueueRow(item, index, previousRow) {
     const badge = document.createElement("span");
     badge.className = "ve-queue-badge ve-badge-status";
     badge.textContent = icon;
-    badge.title = label + (last.reason ? ` - ${last.reason}` : "") + (_veQueueLastRun.__when ? ` (${new Date(_veQueueLastRun.__when).toLocaleString("he-IL")})` : "");
+    badge.title = label + (last.reason ? ` - ${last.reason}` : "") + (_veQueueLastRun.__when ? ` (${new Date(_veQueueLastRun.__when).toLocaleString(uiLocale())})` : "");
     row.appendChild(badge);
   }
   // גל 30: ✏️ = מצב עריכת קליפ לקובץ הזה (זמן, לוגו ושכבות רק לו) - במקום עורך הדריסות שהיה
@@ -1094,6 +1113,7 @@ const VE_FAVORITABLE_FIELDS = {
   vertical: {id: "veVertical", label: "פורמט אנכי"},
   smart_crop: {id: "veSmartCrop", label: "קרופ חכם"},
   smart_crop_face: {id: "veSmartCropFace", label: "קרופ חכם לפי פנים"},
+  smart_crop_follow: {id: "veSmartCropFollow", label: "חיתוך שעוקב"},
   blur_background: {id: "veBlurBackground", label: "רקע מטושטש"},
   preserve_resolution: {id: "vePreserveResolution", label: "שימור רזולוציית מקור"},
   trim_start: {id: "veTrimStart", label: "התחלת חיתוך"},
@@ -1475,6 +1495,13 @@ async function deleteVideoEditorProfile() {
   if (!(await veConfirm(`למחוק את הסגנון "${name}"?\nהוא יועבר לסל המחזור (🗑️) ואפשר יהיה להחזיר אותו משם.`, {danger: true}))) return;
   await fetch("/api/video_editor_profiles/" + encodeURIComponent(name), { method: "DELETE" });
   await loadVideoEditorProfiles();
+  uiUndoToast(`🗑️ הסגנון "${name}" נמחק`, async () => {
+    const {entries} = await (await fetch("/api/video_editor_profile_trash")).json();
+    const entry = entries.filter((e) => e.name === name).sort((a, b) => a.deleted_at < b.deleted_at ? 1 : -1)[0];
+    if (!entry) throw new Error("הסגנון לא נמצא בסל המחזור");
+    await uiSendJson(`/api/video_editor_profile_trash/${encodeURIComponent(entry.id)}/restore`, {new_name: null});
+    await loadVideoEditorProfiles();
+  });
   document.getElementById("vePreset").value = "";
   state.vePresetPrevious = "";
   state.veBaseline = null;
@@ -1600,7 +1627,7 @@ async function _loadAndShowProfileMeta(name) {
   const parts = [];
   if (meta.is_default) parts.push("⭐ ברירת המחדל");
   if (meta.run_count) {
-    const when = meta.last_used_at ? new Date(meta.last_used_at).toLocaleString("he-IL") : "";
+    const when = meta.last_used_at ? new Date(meta.last_used_at).toLocaleString(uiLocale()) : "";
     parts.push(`🕒 בשימוש לאחרונה: ${when} · ${meta.run_count} הרצות`);
   }
   if (meta.tags && meta.tags.length) parts.push("🏷️ #" + meta.tags.join(" #"));
@@ -1726,7 +1753,7 @@ async function _renderProfileHistoryList() {
     // item 64: diff בין גרסאות - מה השתנה מהגרסה הזו לגרסה שבאה אחריה (או למצב הנוכחי).
     const next = i === history.length - 1 ? currentSettings : history[i + 1];
     const changes = _veProfileChanges(entry, next);
-    const when = entry.saved_at ? new Date(entry.saved_at).toLocaleString("he-IL") : "";
+    const when = entry.saved_at ? new Date(entry.saved_at).toLocaleString(uiLocale()) : "";
     const row = document.createElement("div");
     row.style.cssText = "padding:8px 10px;border-bottom:1px solid var(--border2);display:flex;align-items:flex-start;justify-content:space-between;gap:8px";
     const text = document.createElement("div");
@@ -1815,7 +1842,7 @@ async function _renderProfileBackupsList() {
     const row = document.createElement("div");
     row.className = "ve-list-row";
     const info = document.createElement("div");
-    const when = backup.created_at ? new Date(backup.created_at).toLocaleString("he-IL") : backup.id;
+    const when = backup.created_at ? new Date(backup.created_at).toLocaleString(uiLocale()) : backup.id;
     const missing = backup.profile_names.filter(n => !currentNames.has(n));
     const title = document.createElement("div");
     title.style.fontWeight = "600";
@@ -1877,7 +1904,7 @@ async function _renderProfileTrashList() {
     const row = document.createElement("div");
     row.className = "ve-list-row";
     const info = document.createElement("span");
-    const when = entry.deleted_at ? new Date(entry.deleted_at).toLocaleString("he-IL") : "";
+    const when = entry.deleted_at ? new Date(entry.deleted_at).toLocaleString(uiLocale()) : "";
     info.textContent = `${entry.name} · נמחק ${when}` + (entry.codec ? ` · ${entry.codec}` : "");
     const actions = document.createElement("div");
     actions.className = "ve-list-row-actions";
@@ -1963,6 +1990,7 @@ function veConfirm(message, options) {
     okBtn.style.background = opts.danger ? "var(--fail)" : "";
     okBtn.style.color = opts.danger ? "#fff" : "";
     const cancelBtn = document.getElementById("veConfirmCancelBtn");
+    cancelBtn.textContent = opts.cancelLabel || "ביטול";
     const restore = uiOverModal(bg);
     const finish = (value) => {
       bg.classList.remove("show");

@@ -100,8 +100,8 @@ def test_origin_accepts_the_tailscale_address_and_its_magicdns_name(tailscale_mo
 
 def test_origin_rejects_any_other_host_even_when_it_matches_the_host_header(tailscale_mode):
     # DNS rebinding: שם זר שמצביע על כתובת המחשב - Origin ו-Host זהים, ובכל זאת נדחה
-    assert _post("evil.example:8878", "http://evil.example:8878").status_code == 403
-    assert _post("10.0.0.29:8878", "http://10.0.0.29:8878").status_code == 403
+    assert _post("evil.example:8878", "http://evil.example:8878").status_code == 421     # 2.5: נדחה עוד לפני בדיקת ה-Origin
+    assert _post("10.0.0.29:8878", "http://10.0.0.29:8878").status_code == 421
     assert _post("100.101.102.103:8878", "http://evil.example").status_code == 403
 
 

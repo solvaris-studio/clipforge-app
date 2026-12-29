@@ -123,6 +123,9 @@ def _pick_frame_rate(r_frame_rate, avg_frame_rate):
     return None
 
 
+_NOT_ANSWERED = "_not_answered"
+
+
 def _run_ffprobe(path):
     cmd = [
         FFPROBE_EXE, "-v", "error",
@@ -140,6 +143,9 @@ def _run_ffprobe(path):
         # גל 24: probe לתור של מאות קבצים - בתוך תקרת נתיב ה-thumbs (utils/video/media_pool.py)
         proc = media_pool.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", timeout=15, creationflags=NO_WINDOW_FLAGS)
         data = json.loads(proc.stdout)
+    except (OSError, subprocess.TimeoutExpired):
+        result[_NOT_ANSWERED] = True   # ffprobe לא רץ או נתקע (דיסק עמוס) - זו לא תשובה על הקובץ
+        return result
     except Exception:
         return result
 
@@ -187,6 +193,8 @@ def probe_video(path):
         return cached
 
     result = _run_ffprobe(path)  # לא תחת המנעול בכוונה - subprocess יקר, לא מגן על משהו משותף
+    if result.pop(_NOT_ANSWERED, False):
+        return result   # לא נשמר: אחרת הקובץ נשאר "בלי משך" בכל ריצה, עד שהוא משתנה
     with _cache_lock:
         _memory_cache[key] = result
         _persist_cache()

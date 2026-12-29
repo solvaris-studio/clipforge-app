@@ -12,7 +12,7 @@
 
 from datetime import datetime
 
-from utils.shared import db
+from utils.shared import db, db_schema
 from utils.shared import data_paths
 
 DB_PATH = data_paths.path(data_paths.BOT_DB)
@@ -20,18 +20,7 @@ DB_PATH = data_paths.path(data_paths.BOT_DB)
 
 def _ensure_table():
     with db.connect(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS youtube_published_videos (
-                video_id TEXT PRIMARY KEY,
-                clip_filename TEXT,
-                title TEXT,
-                uploaded_at TEXT,
-                views INTEGER,
-                likes INTEGER,
-                comments INTEGER,
-                stats_updated_at TEXT
-            )
-        """)
+        db_schema.ensure(conn)
 
 
 def record_upload(video_id, clip_filename, title):

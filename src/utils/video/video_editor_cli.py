@@ -230,6 +230,11 @@ def build_parser():
              "(מרכז) אם לא זוהו פנים בכלל, בדיוק כמו כשל ניתוח-תזוזה. מתעלם בשקט בלי --smart-crop."
     )
     parser.add_argument(
+        "--smart-crop-follow", action="store_true",
+        help="עם --smart-crop: החיתוך זז לאורך הסרטון אחרי הפעולה (או הפנים, עם --smart-crop-face), עומד במקום כשהיא קרובה "
+             "וקופץ במעבר סצנה (utils/media/follow_crop.py). בלעדיו - היסט אחד לכל הסרטון."
+    )
+    parser.add_argument(
         "--captions", action="store_true",
         help="שורף כתוביות אוטומטיות (תמלול faster-whisper, זהה ל-rocket_shorts_publisher.py) "
              "לתוך הפלט אחרי הרינדור - דורש --keep-audio (בלי זה אין בכלל אודיו בפלט לתמלל, "
@@ -454,8 +459,10 @@ def build_parser():
     parser.add_argument("--mic-gain", type=float, default=1.0, help="עוצמת המיקרופון בערבוב (1.0 = כמו שהוא, 0-3).")
     parser.add_argument("--mic-denoise", action="store_true", help="ניקוי רעשי רקע במיקרופון (afftdn).")
     parser.add_argument("--duck-game", action="store_true", help="מנמיך את המשחק בכל פעם שמדברים במיקרופון.")
-    parser.add_argument("--caption-style", type=str, default="classic", choices=["classic", "bold", "outline", "box", "karaoke"],
-                        help="item: סגנון כתוביות - classic/bold (טיקטוק)/outline/box (רקע)/karaoke (מילה-מילה).")
+    parser.add_argument("--caption-style", type=str, default="classic", choices=["classic", "bold", "outline", "box", "karaoke", "active", "words"],
+                        help="item: סגנון כתוביות - classic/bold (טיקטוק)/outline/box (רקע)/karaoke (מילה-מילה)/active (המילה הנאמרת צבועה)/words (קבוצות קצרות של מילים).")
+    parser.add_argument("--caption-keywords", type=str, default="", help='מילים שמודגשות בצבע בכתוביות, מופרדות בפסיק ("בוס, last hit"). גם *מילה* בתמלול ערוך.')
+    parser.add_argument("--caption-highlight-color", type=str, default="#FFD400", help="צבע המילים המודגשות והמילה הנאמרת, כ-hex.")
     parser.add_argument("--captions-language", type=str, default="", help="item: שפת התמלול (he/en/...) - ריק = זיהוי אוטומטי.")
     parser.add_argument("--captions-model", type=str, default="small", choices=["tiny", "base", "small", "medium", "large-v3"],
                         help="item: גודל מודל Whisper - גדול יותר = מדויק ואיטי יותר.")
@@ -504,4 +511,9 @@ def build_parser():
         help="item: בחירת אזור מחיקת-watermark בגרירת מלבן - \"x,y,w,h\" כשברים (0-1) של פריים המקור. גובר על "
              "--remove_watermark_position/fractions ומפעיל מחיקה גם בלעדיהם."
     )
+    # 28.12.2026: טשטוש פרטיות (utils/media/privacy_blur.py). קליפ שהטשטוש שלו נכשל לא מיוצא.
+    parser.add_argument("--blur-faces", action="store_true", help="מטשטש כל פנים שזוהו, לאורך כל הסרטון. הזיהוי יכול לפספס - בודקים לפני פרסום.")
+    parser.add_argument("--blur-regions", type=str, default="",
+                        help='אזורים שמוסתרים (צ\'אט, שמות): JSON של [{"x","y","w","h","start","end"}] - שברים (0-1) של פריים המקור, start/end בשניות ולא חובה.')
+    parser.add_argument("--blur-style", choices=["blur", "solid"], default="blur", help="blur = טשטוש חזק, solid = מלבן שחור.")
     return parser

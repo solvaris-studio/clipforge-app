@@ -13,7 +13,7 @@
 import time
 from datetime import datetime, timedelta
 
-from utils.shared import db
+from utils.shared import db, db_schema
 from utils.shared import data_paths
 
 # אותו קובץ DB בדיוק כמו job_history.py/audit_log.py - מחושב באופן עצמאי (לא
@@ -32,17 +32,7 @@ _last_recorded_at = 0.0
 
 def _ensure_table():
     with db.connect(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS hardware_history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                recorded_at TEXT,
-                cpu REAL,
-                ram REAL,
-                gpu REAL,
-                vram REAL,
-                encoder REAL
-            )
-        """)
+        db_schema.ensure(conn)
 
 
 def record_sample(cpu, ram, gpu=None, vram=None, encoder=None, force=False):

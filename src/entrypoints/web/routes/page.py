@@ -14,6 +14,7 @@ from entrypoints.web import frontend_assembly as fa
 from entrypoints.web.frontend_assembly import assemble_styleguide, dev_reload_enabled
 
 from entrypoints import web_app as W
+from utils.shared import ui_catalog
 
 router = APIRouter()
 
@@ -105,16 +106,12 @@ def ui_font(name: str):
                         headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
-# גל 21: מילון התרגום של הממשק (מפתח = הטקסט העברי בלי אימוג'י מוביל). רשימה סגורה.
-_UI_LANGS = {"en"}
-_I18N_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "i18n")
-
-
+# גל 21: מילון התרגום של הממשק (מפתח = הטקסט העברי בלי אימוג'י מוביל). רשימה סגורה - utils/shared/ui_catalog.py.
 @router.get("/api/ui_strings/{lang}")
 def ui_strings(lang: str):
-    if lang not in _UI_LANGS:
+    if ui_catalog.normalize(lang) == "he":
         return Response(status_code=404)
-    return FileResponse(os.path.join(_I18N_DIR, f"{lang}.json"), media_type="application/json")
+    return ui_catalog.ui_strings(lang)
 
 
 @router.get("/sw.js")

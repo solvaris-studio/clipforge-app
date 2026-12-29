@@ -52,6 +52,8 @@ from utils.media.nvenc_probe import DEFAULT_MAX_TO_TRY as NVENC_PROBE_MAX_TO_TRY
 from utils.media.nvenc_probe import probe_max_concurrent_nvenc_sessions
 from utils.shared.render_lock import render_lock_if_needed
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
+from utils.media.captions import to_output_time
+from utils.media.privacy_blur import PrivacyError, parse_regions
 from utils.media.timelapse import compute_speed_factor, find_video_files_by_folder
 from utils.video.video_editor import BATCH_OVERRIDE_ALLOWED_FIELDS as SHARED_BATCH_OVERRIDE_ALLOWED_FIELDS
 from utils.video.video_editor import (
@@ -83,6 +85,8 @@ from utils.video.video_editor import (
     get_vidstabdetect_filter,
     is_hdr_source,
     is_high_bit_depth,
+    HIGH_BIT_DOWNLOAD,
+    OVERLAY_CUDA_PROBE,
     parse_fps_value,
     parse_region_fractions,
     parse_silence_intervals,
@@ -370,6 +374,13 @@ if args.hwaccel and not USE_HWACCEL:
 # מואץ כחלק מהצינור המלא שלו). בדיקת HDR האמיתית (per-file, תלויה בקובץ
 # עצמו) קורית בהמשך בתוך process_video, אותו עיקרון בדיוק כמו USE_HWACCEL.
 HWACCEL_DECODE = args.hwaccel_decode and not USE_HWACCEL
+if HWACCEL_DECODE and encoders.forced_by_env() != "nvenc":
+    # 28.12.2026: בלי כרטיס NVIDIA ffmpeg נעצר כבר בפתיחת ה-CUDA, וכל הקבצים נכשלו
+    _available = encoders.detect_backends(FFMPEG_EXE, creationflags=NO_WINDOW_FLAGS)
+    if _available is not None and not _available.get("nvenc"):
+        HWACCEL_DECODE = False
+        print("[INFO] --hwaccel-decode מתעלם - לא נמצא כרטיס NVIDIA. הפענוח רץ במעבד.")
+        sys.stdout.flush()
 # גל 10: פייפליין היברידי (deinterlace/סיבוב/הקטנה על ה-GPU לפני הירידה ל-CPU)
 GPU_HYBRID = not args.no_gpu_hybrid
 _CUDA_FILTERS_CACHE = None
@@ -386,7 +397,34 @@ def available_cuda_filters():
         except (OSError, subprocess.SubprocessError):
             _CUDA_FILTERS_CACHE = []
     return _CUDA_FILTERS_CACHE
-if args.hwaccel_decode and not HWACCEL_DECODE:
+
+
+_OVERLAY_CUDA_PAD = None
+
+
+def _ffmpeg_accepts(arguments):
+    """האם ffmpeg מסיים את הפקודה בלי שגיאה."""
+    try:
+        return subprocess.run([FFMPEG_EXE, *arguments], capture_output=True, timeout=30, creationflags=NO_WINDOW_FLAGS).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def overlay_cuda_needs_pad():
+    """האם ה-ffmpeg הזה צריך ריפוד לפני הלוגו על ה-GPU (9.1 ומעלה) - נבדק פעם אחת לריצה."""
+    global _OVERLAY_CUDA_PAD
+    if _OVERLAY_CUDA_PAD is None:
+        _OVERLAY_CUDA_PAD = not _ffmpeg_accepts(OVERLAY_CUDA_PROBE)
+    return _OVERLAY_CUDA_PAD
+
+
+def gpu_decodes_high_bit_depth(video_path):
+    """האם הכרטיס מפענח את הקובץ הזה ב-10 ביט: פריים אחד בפועל, כי זה תלוי גם בדור הכרטיס וגם בקודק (H.264 ב-10 ביט - לא)."""
+    return _ffmpeg_accepts(["-hide_banner", "-loglevel", "error", "-hwaccel", "cuda", "-hwaccel_output_format", "cuda", "-i", video_path,
+                            "-map", "0:v:0", "-vf", f"hwdownload,format={HIGH_BIT_DOWNLOAD}", "-frames:v", "1", "-f", "null", "-"])
+
+
+if args.hwaccel_decode and USE_HWACCEL:
     print("[INFO] --hwaccel-decode מתעלם - --hwaccel כבר פעיל וכולל פענוח מואץ כחלק מהצינור המלא שלו.")
     sys.stdout.flush()
 
@@ -435,6 +473,18 @@ if args.smart_crop_face and not SMART_CROP_FACE:
     print("[INFO] --smart-crop-face מתעלם - רלוונטי רק עם --smart-crop פעיל בפועל.")
     sys.stdout.flush()
 
+BLUR_FACES = args.blur_faces
+try:
+    BLUR_REGIONS = parse_regions(args.blur_regions)
+except PrivacyError as e:
+    print(f"[ERROR] {e} - עוצר, כדי שלא ייצא סרטון בלי הטשטוש.")
+    sys.exit(1)
+
+SMART_CROP_FOLLOW = args.smart_crop_follow and SMART_CROP
+if args.smart_crop_follow and not SMART_CROP_FOLLOW:
+    print("[INFO] --smart-crop-follow מתעלם - רלוונטי רק עם --smart-crop פעיל בפועל.")
+    sys.stdout.flush()
+
 CAPTIONS = args.captions and args.keep_audio
 if args.captions and not CAPTIONS:
     print("[INFO] --captions מתעלם - דורש --keep-audio (בלי זה אין אודיו בפלט לתמלל).")
@@ -446,6 +496,8 @@ if args.captions_translate and not CAPTIONS_TRANSLATE:
     sys.stdout.flush()
 
 CAPTION_STYLE = args.caption_style
+CAPTION_KEYWORDS = args.caption_keywords
+CAPTION_HIGHLIGHT_COLOR = args.caption_highlight_color
 CAPTIONS_LANGUAGE = (args.captions_language or "").strip() or None
 CAPTIONS_MODEL = args.captions_model
 CAPTIONS_EXPORT = args.captions_export or ""
@@ -867,7 +919,18 @@ def maybe_generate_thumbnail(video_output_path, tonemap_hdr=False):
         print(f"  ⚠️ יצירת תמונה ממוזערת נכשלה (לא עוצר את הפייפליין): {e}")
 
 
-def maybe_burn_captions(video_output_path, hdr_output_args=None, nvenc_preset=None, source_path=None):
+def reencode_codec_args(nvenc_preset, duration, audio_kbps=128):
+    """הקידוד של שלב שמקודד שוב את הפלט הגמור (כתוביות, intro/outro, boomerang). ביעד גודל - לפי הביטרייט שמתאים ליעד
+    ולאורך החדש, במעבר אחד; קודם השלבים האלה קידדו לפי איכות, והקובץ עבר את המגבלה (למשל 10MB של Discord)."""
+    if TARGET_SIZE_MB is None or not duration or duration <= 0:
+        return get_codec_args(CODEC, preset=nvenc_preset, cq=CODEC_QUALITY, backend=ENCODER_BACKEND)
+    kbps = compute_target_bitrate_kbps(TARGET_SIZE_MB, duration, audio_kbps=audio_kbps if KEEP_AUDIO else 0)
+    if CODEC == "h264":
+        return ["-c:v", "libx264", "-preset", nvenc_preset or "medium", "-b:v", f"{kbps}k", "-maxrate", f"{int(kbps * 1.5)}k", "-bufsize", f"{kbps * 2}k"]
+    return get_two_pass_codec_args(CODEC, kbps, 2, "", preset=nvenc_preset, backend=ENCODER_BACKEND)
+
+
+def maybe_burn_captions(video_output_path, hdr_output_args=None, nvenc_preset=None, source_path=None, duration=None, retime=None):
     """זהה בעיקרון ל-rocket_shorts_publisher.py's maybe_burn_captions - אופציונלי
     (--captions, דורש --keep-audio - ראו הבדיקה ב-CAPTIONS למעלה), כשל (למשל
     אין דיבור מזוהה לתמלל) לא אמור לעצור את שאר הפייפליין.
@@ -886,11 +949,11 @@ def maybe_burn_captions(video_output_path, hdr_output_args=None, nvenc_preset=No
         burn_captions(
             video_output_path, ffmpeg_exe=FFMPEG_EXE, translate_to_english=CAPTIONS_TRANSLATE,
             font_name=CAPTION_FONT, font_size=CAPTION_FONT_SIZE, font_color=CAPTION_COLOR, position=CAPTION_POSITION,
-            video_codec_args=get_codec_args(CODEC, preset=nvenc_preset, cq=CODEC_QUALITY, backend=ENCODER_BACKEND), hdr_output_args=hdr_output_args,
+            video_codec_args=reencode_codec_args(nvenc_preset, duration), hdr_output_args=hdr_output_args,
             style=CAPTION_STYLE, language=CAPTIONS_LANGUAGE, model_size=CAPTIONS_MODEL,
             export_formats=CAPTIONS_EXPORT, burn=not CAPTIONS_NO_BURN,
             srt_override_path=edited if (edited and os.path.exists(edited)) else None,
-            max_chars=CAPTION_MAX_CHARS,
+            max_chars=CAPTION_MAX_CHARS, keywords=CAPTION_KEYWORDS, highlight_color=CAPTION_HIGHLIGHT_COLOR, retime=retime,
         )
         if edited and os.path.exists(edited):
             print(f"  📝 שימוש בתמלול ערוך: {os.path.basename(edited)}")
@@ -928,7 +991,7 @@ def maybe_post_process(output_path, output_width, output_height, output_fps, nve
     has_steps = INTRO_PATH or OUTRO_PATH or BOOMERANG or LOOP_COUNT > 1 or META_TITLE or META_COMMENT or CHAPTERS or EXPORT_GIF or EXPORT_AUDIO
     if not has_steps:
         return
-    codec_args = get_codec_args(CODEC, preset=nvenc_preset, cq=CODEC_QUALITY, backend=ENCODER_BACKEND) + list(hdr_output_args or [])
+    hdr_args = list(hdr_output_args or [])
     name = os.path.basename(output_path)
     intro_offset = 0.0
     if INTRO_PATH or OUTRO_PATH:
@@ -939,6 +1002,7 @@ def maybe_post_process(output_path, output_width, output_height, output_fps, nve
                 clips.append((path, float(info.get("duration") or 0.0), bool(info.get("has_audio"))))
         include_audio = clips[1 if INTRO_PATH else 0][2]
         temp = post_steps.post_temp_path(output_path, "bumpers")
+        codec_args = reencode_codec_args(nvenc_preset, sum(clip[1] for clip in clips), audio_kbps=192) + hdr_args
         cmd = post_steps.build_bumper_concat_command(FFMPEG_EXE, clips, output_width, output_height, output_fps, include_audio, codec_args, temp)
         if _run_post_step(cmd, "הוספת intro/outro", temp, output_path):
             intro_offset = clips[0][1] if INTRO_PATH else 0.0
@@ -950,6 +1014,7 @@ def maybe_post_process(output_path, output_width, output_height, output_fps, nve
             print(f"  [INFO] boomerang מתעלם - {duration:.0f}s ארוך מ-{post_steps.BOOMERANG_MAX_SECONDS:.0f}s (reverse מחזיק את כל הקליפ בזיכרון).")
         else:
             temp = post_steps.post_temp_path(output_path, "boomerang")
+            codec_args = reencode_codec_args(nvenc_preset, duration * 2, audio_kbps=192) + hdr_args
             cmd = post_steps.build_boomerang_command(FFMPEG_EXE, output_path, bool(info.get("has_audio")), codec_args, temp)
             if _run_post_step(cmd, "boomerang", temp, output_path):
                 print(f"  🔁 boomerang: {name}")
@@ -999,6 +1064,58 @@ def resolve_smart_crop_offset(video_path):
     except Exception as e:
         print(f"  ⚠️ ניתוח smart-crop נכשל (ממשיך עם קרופ במרכז): {e}")
         return None
+
+
+FOLLOW_PREVIEW_MAX_SECONDS = 600.0
+
+
+def resolve_privacy(video_path, start, duration, probe_info, regions, speed=1.0, removed_seconds=0.0):
+    """קטע הגרף של טשטוש הפרטיות ("" כשלא ביקשו). PrivacyError = אסור לייצא את הקליפ."""
+    if not BLUR_FACES and not regions:
+        return ""
+    from utils.media import privacy_blur
+    folder = tempfile.mkdtemp(prefix="ve_privacy_")
+    atexit.register(shutil.rmtree, folder, True)
+    window = None
+    if PREVIEW_FRAME_SECONDS is not None:          # תצוגה מקדימה לא מחכה לזיהוי בכל הסרטון, רק סביב הפריים שלה
+        begin = min(PREVIEW_FRAME_SECONDS * speed, max(0.0, duration - 1.0))
+        window = (max(0.0, start + begin - 1.5), min(duration, PREVIEW_CLIP_SECONDS * speed + removed_seconds + 3.0))
+    chain, faces = privacy_blur.prepare(
+        video_path, start, duration, probe_info.get("width") or 0, probe_info.get("height") or 0, FFMPEG_EXE, folder,
+        faces=BLUR_FACES, regions=regions, style=args.blur_style, high_bit_depth=is_high_bit_depth(probe_info.get("pix_fmt")), face_window=window)
+    name = os.path.basename(video_path)
+    if BLUR_FACES:
+        print(f"[INFO] {name}: טשטוש פרטיות - {faces} רצפים של פנים, {len(regions)} אזורים. הזיהוי יכול לפספס, כדאי לבדוק את הפלט.")
+    else:
+        print(f"[INFO] {name}: טשטוש פרטיות - {len(regions)} אזורים.")
+    sys.stdout.flush()
+    return chain
+
+
+def _privacy_key(overrides=None):
+    """מה מוסתר בקליפ, לחתימת הדילוג החכם: פלט ישן בלי הטשטוש לא נחשב "כבר קיים"."""
+    regions = (overrides or {}).get("blur_regions", BLUR_REGIONS)
+    return {"privacy": [BLUR_FACES, args.blur_style, regions]} if BLUR_FACES or regions else {}
+
+
+def resolve_follow_crop(video_path, start, duration, probe_info, edited_path=None):
+    """מסלול החיתוך של הקטע בזמן המקור (utils/media/follow_crop.py), או None. מסלול שהמשתמש תיקן לקליפ הזה גובר על הניתוח."""
+    from utils.media import follow_crop
+    if edited_path:
+        return follow_crop.clean_path(edited_path) or None
+    if not SMART_CROP_FOLLOW:
+        return None
+    # תצוגה מקדימה של הקלטה ארוכה לא מחכה לניתוח של כולה: עד שהמסלול נשמר ברינדור היא מציגה את ההיסט הקבוע
+    keys = follow_crop.track(video_path, start, duration, FFMPEG_EXE, probe_info.get("width") or 0, probe_info.get("height") or 0,
+                             mode="face" if SMART_CROP_FACE else "motion",
+                             cached_only=PREVIEW_FRAME_SECONDS is not None and duration > FOLLOW_PREVIEW_MAX_SECONDS)
+    name = os.path.basename(video_path)
+    if keys:
+        print(f"[INFO] {name}: החיתוך עוקב אחרי {'הפנים' if SMART_CROP_FACE else 'הפעולה'} ({len(keys)} נקודות).")
+    else:
+        print(f"[INFO] {name}: לא נמצא אחרי מה לעקוב - החיתוך נשאר במקום אחד.")
+    sys.stdout.flush()
+    return keys
 
 
 def detect_silence_trim_bounds(video_path, duration):
@@ -1128,7 +1245,7 @@ def maybe_notify_per_file(filename, success, detail=""):
         print(f"  ⚠️ שליחת התראה פר-קובץ נכשלה (לא עוצר את הפייפליין): {e}")
 
 
-def _compute_current_signature(video_path):
+def _compute_current_signature(video_path, overrides=None):
     """חתימת "smart re-encode skip" (item) - כוללת *רק* את זהות קובץ המקור
     עצמו (mtime+size מהדיסק), לא אף הגדרה של הריצה הנוכחית (watermark/קידוד/
     חיתוך/וכו'). שינוי הגדרות בין ריצה לריצה כבר לא גורם רינדור-מחדש של קובץ
@@ -1151,7 +1268,7 @@ def _compute_current_signature(video_path):
         source_fingerprint = f"{stat.st_mtime_ns}:{stat.st_size}"
     except OSError:
         return None
-    return compute_render_signature(source_fingerprint, {})
+    return compute_render_signature(source_fingerprint, _privacy_key(overrides))
 
 
 # יעדים זהים (הרצה מקצה לקצה, 16.10): Shorts, TikTok ו-Reels הם ריצות נפרדות עם אותן הגדרות בדיוק - רק תת-תיקיית הפלט
@@ -1248,7 +1365,7 @@ def _reuse_identical_target_render(output_path, output_dir, variant, key):
     return None
 
 
-def _check_smart_skip_signature(sig_path, filename, video_path, no_sig_message):
+def _check_smart_skip_signature(sig_path, filename, video_path, no_sig_message, overrides=None):
     """item: smart re-encode skip - הלוגיקה המשותפת של "יש sig_path מתאים
     לבדוק, מה עושים" (process_video קורא לזה משני מקומות - מסלול רגיל דרך
     output_path, ומסלול --number-videos דרך זהות יציבה, ראו שם). no_sig_message
@@ -1260,7 +1377,7 @@ def _check_smart_skip_signature(sig_path, filename, video_path, no_sig_message):
         print(no_sig_message)
         sys.stdout.flush()
         return False
-    current_signature = _compute_current_signature(video_path)
+    current_signature = _compute_current_signature(video_path, overrides)
     stored_signature = None
     if current_signature is not None:
         try:
@@ -1275,7 +1392,7 @@ def _check_smart_skip_signature(sig_path, filename, video_path, no_sig_message):
     if current_signature is None:
         print(f"[INFO] {filename}: לא הצלחתי לקרוא את קובץ המקור כדי לחשב חתימה - מריץ רינדור מלא (לא לוקח סיכון של דילוג שגוי).")
     else:
-        print(f"[INFO] {filename}: קובץ המקור השתנה מאז הרינדור האחרון (mtime/גודל שונים מהחתימה השמורה) - לא מדלג, מריץ רינדור מלא.")
+        print(f"[INFO] {filename}: קובץ המקור או טשטוש הפרטיות השתנו מאז הרינדור האחרון (שונים מהחתימה השמורה) - לא מדלג, מריץ רינדור מלא.")
     sys.stdout.flush()
     return False
 
@@ -1419,8 +1536,8 @@ def persist_final_counter_value():
 # בגלובלים המשותפים. המעבר נבדק מול "פקודות זהב" (tests/studio/test_video_editor_golden.py): פקודות ffmpeg זהות
 # בייט-בבייט ל-48 צירופי דגלים, מה שמבטיח סרטונים זהים - בלי לרנדר.
 RENDER_CONFIG_NAMES = (
-    "AUDIO_FX_FILTERS", "AUDIO_TRACK", "MIC_TRACK", "MIC_GAIN", "MIC_DENOISE", "DUCK_GAME", "AUTO_LEVELS", "BLUR_BACKGROUND", "CAPTIONS", "CAPTION_COLOR",
-    "CAPTION_FONT", "CAPTION_FONT_SIZE", "CAPTION_MAX_CHARS", "CAPTION_POSITION", "CHROMAKEY", "CHROMAKEY_BG_COLOR", "CHROMAKEY_BLEND",
+    "AUDIO_FX_FILTERS", "AUDIO_TRACK", "MIC_TRACK", "MIC_GAIN", "MIC_DENOISE", "DUCK_GAME", "AUTO_LEVELS", "BLUR_BACKGROUND", "BLUR_REGIONS", "CAPTIONS", "CAPTION_COLOR",
+    "CAPTION_FONT", "CAPTION_FONT_SIZE", "CAPTION_HIGHLIGHT_COLOR", "CAPTION_MAX_CHARS", "CAPTION_POSITION", "CAPTION_STYLE", "CHROMAKEY", "CHROMAKEY_BG_COLOR", "CHROMAKEY_BLEND",
     "CHROMAKEY_COLOR", "CHROMAKEY_SIMILARITY", "CODEC", "CODEC_QUALITY", "ENCODER_BACKEND", "CONTAINER", "DEINTERLACE", "DENOISE",
     "DENOISE_FILTER_OVERRIDE", "EFFECTIVE_OUTPUT_TEMPLATE", "EFFORT", "EQ_FILTER", "FADE_IN_SECONDS",
     "FADE_OUT_SECONDS", "FFMPEG_EXE", "FIT", "FORCE", "FRAME_BORDER", "FRAME_RADIUS", "GPU_HYBRID", "HWACCEL_DECODE", "KEEP_AUDIO",
@@ -1523,6 +1640,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         if not cfg.FORCE and _check_smart_skip_signature(
             sig_path, filename, video_path,
             no_sig_message=f"[INFO] {filename}: אין חתימה שמורה מריצה קודמת (item: מספור סרטונים) - מריץ רינדור מלא.",
+            overrides=overrides,
         ):
             _bump(results, "skipped")
             _manifest_record(filename, "skipped", reason="כבר קיים פלט מריצה קודמת (--force כדי לרנדר מחדש)")
@@ -1573,6 +1691,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
     elif _check_smart_skip_signature(
         sig_path, filename, video_path,
         no_sig_message=f"[INFO] {filename}: יש פלט קודם אבל בלי קובץ .sig.json שלו (item: smart re-encode skip) - אי אפשר להשוות, מריץ רינדור מלא.",
+        overrides=overrides,
     ):
         _bump(results, "skipped")
         _manifest_record(filename, "skipped", reason="כבר קיים פלט מריצה קודמת (--force כדי לרנדר מחדש)", output=output_path)
@@ -1591,7 +1710,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
     if reused_from:
         print(f"[APPROVED] נוצר: {os.path.basename(output_path)} - מקושר מ-{os.path.basename(os.path.dirname(reused_from))}/ (אותן הגדרות בדיוק, בלי רינדור נוסף)")
         _bump(results, "files_created")
-        current_signature = _compute_current_signature(video_path)
+        current_signature = _compute_current_signature(video_path, overrides)
         if current_signature is not None:
             try:
                 os.makedirs(os.path.dirname(sig_path), exist_ok=True)
@@ -1634,24 +1753,32 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
     # (bit-depth/מטא-דאטת HDR אמיתיים), לא על גרסה שכבר ירדה ל-nv12 8-bit
     # דרך hwdownload.
     use_hwaccel_decode_for_file = cfg.HWACCEL_DECODE
+    # 28.12.2026: יותר מ-8 ביט (HDR או SDR) - הפענוח וההקטנה על הכרטיס ב-p010, ושאר השרשרת במעבד. קודם גם הפענוח חזר למעבד
+    high_bit = is_hdr or is_high_bit_depth(probe_info.get("pix_fmt"))
+    high_bit_gpu = bool(high_bit and not preview_mode and (use_hwaccel_for_file or use_hwaccel_decode_for_file) and gpu_decodes_high_bit_depth(video_path))
     if is_hdr:
-        if use_hwaccel_decode_for_file:
-            use_hwaccel_decode_for_file = False
-            print(f"[INFO] {filename}: מקור HDR מזוהה - מתעלם מ---hwaccel-decode לקובץ הזה (נתיב ה-CUDA תומך רק ב-8-bit, היה משבש שימור HDR/tone-mapping).")
+        use_hwaccel_decode_for_file = high_bit_gpu
         if cfg.CODEC in ("hevc", "av1"):
             hdr_passthrough = True
             if use_hwaccel_for_file:
                 use_hwaccel_for_file = False
-                print(f"[INFO] {filename}: מקור HDR מזוהה - מתעלם מ---hwaccel לקובץ הזה כדי לשמר HDR מלא (נתיב ה-CUDA הקיים תומך רק ב-8-bit).")
             print(f"[INFO] {filename}: מקור HDR מזוהה ({probe_info.get('color_transfer')}) - שומר HDR מלא בפלט (10-bit + מטא-דאטת צבע).")
         else:
             tonemap_to_sdr = True
+            use_hwaccel_for_file = False
             print(f"[INFO] {filename}: מקור HDR מזוהה אבל --codec {cfg.CODEC} לא תומך בשימור HDR (דורש hevc/av1) - ממיר ל-SDR עם tone-mapping נכון במקום תמונה שטופה.")
         sys.stdout.flush()
-    elif is_high_bit_depth(probe_info.get("pix_fmt")) and (use_hwaccel_for_file or use_hwaccel_decode_for_file):
+        if high_bit_gpu:
+            print(f"[INFO] {filename}: הפענוח ב-10 ביט רץ על הכרטיס.")
+        sys.stdout.flush()
+    elif high_bit and high_bit_gpu:
+        use_hwaccel_for_file, use_hwaccel_decode_for_file = False, True
+        print(f"[INFO] {filename}: מקור {probe_info.get('pix_fmt')} (יותר מ-8 ביט) - מפענח ב-10 ביט על הכרטיס, והסינון במעבד.")
+        sys.stdout.flush()
+    elif high_bit and (use_hwaccel_for_file or use_hwaccel_decode_for_file):
         # 10/12 ביט גם בלי HDR - אותה סיבה: נתיב ה-CUDA 8 ביט בלבד, ו-hwdownload ל-nv12 נכשל מיד (הקובץ לא רונדר בכלל)
         use_hwaccel_for_file = use_hwaccel_decode_for_file = False
-        print(f"[INFO] {filename}: מקור {probe_info.get('pix_fmt')} (יותר מ-8 ביט) - מפענח ב-CPU (נתיב ה-CUDA תומך רק ב-8-bit).")
+        print(f"[INFO] {filename}: מקור {probe_info.get('pix_fmt')} (יותר מ-8 ביט) - מפענח ב-CPU (הכרטיס לא מפענח את הקובץ הזה).")
         sys.stdout.flush()
     if preview_mode:
         # תצוגה מקדימה: תמיד CPU (פריים PNG, לא קידוד NVENC), ותמיד SDR - היא
@@ -1743,7 +1870,27 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         sys.stdout.flush()
 
     crop_variant = (cfg.FIT == "crop") or (cfg.FIT == "auto" and variant["orientation"] in ("vertical", "square"))
-    smart_crop_offset = resolve_smart_crop_offset(video_path) if crop_variant else None
+    try:
+        privacy_filter = resolve_privacy(video_path, trim_start_seconds, duration, probe_info, overrides.get("blur_regions", cfg.BLUR_REGIONS),
+                                         speed=speed_factor or 1.0, removed_seconds=removed_silence_seconds)
+    except PrivacyError as e:
+        print(f"[ERROR] {filename}: {e}. הקליפ לא יוצא, כדי שלא ייצא בלי הטשטוש.")
+        sys.stdout.flush()
+        if preview_mode:
+            raise SystemExit(1) from e
+        _bump(results, "errors")
+        _file_failed(filename, f"טשטוש הפרטיות נכשל: {e}")
+        return
+    follow_filter = ""
+    if crop_variant and not cfg.BLUR_BACKGROUND and cfg.ROTATE in (0, 180):
+        from utils.media import follow_crop
+        crop_keys = resolve_follow_crop(video_path, trim_start_seconds, duration, probe_info, overrides.get("crop_path"))
+        if crop_keys:
+            follow_filter = follow_crop.crop_filter(follow_crop.shift(crop_keys, trim_start_seconds, duration), output_width, output_height)
+    elif overrides.get("crop_path"):
+        print(f"[INFO] {filename}: מסלול החיתוך של הקליפ מתעלם - הפלט הזה לא נחתך, או מסובב ב-90 מעלות.")
+        sys.stdout.flush()
+    smart_crop_offset = resolve_smart_crop_offset(video_path) if crop_variant and not follow_filter else None
     if smart_crop_offset is not None:
         print(f"[INFO] {filename}: smart-crop - היסט קרופ {smart_crop_offset:+.2f} (מ-1.0 שמאלה עד 1.0 ימינה).")
         sys.stdout.flush()
@@ -1761,10 +1908,11 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         bool(cfg.ORIENTATION_FILTERS) or cfg.DEINTERLACE or bool(cfg.EQ_FILTER) or bool(cfg.TEXT_FILE_PATH)
         or cfg.FADE_IN_SECONDS > 0 or cfg.FADE_OUT_SECONDS > 0 or bool(cfg.LAYERS) or cfg.PROGRESS_BAR is not None
         or cfg.FRAME_BORDER is not None or bool(cfg.VIGNETTE_FILTER) or cfg.KEN_BURNS > 0 or cfg.WATERMARK_MOVE_SECONDS > 0
+        or bool(follow_filter) or bool(privacy_filter)
     )
     if (custom_geometry or cpu_only_filters) and use_hwaccel_for_file:
         use_hwaccel_for_file = False
-        use_hwaccel_decode_for_file = (cfg.HWACCEL_DECODE or cfg.HWACCEL_REQUESTED) and not is_hdr  # HDR: נתיב ה-CUDA 8-bit בלבד
+        use_hwaccel_decode_for_file = cfg.HWACCEL_DECODE or cfg.HWACCEL_REQUESTED  # לכאן מגיע רק מקור 8 ביט (הנתיב המלא כבוי לשאר)
         reason = "יחס-רוחב/fit מותאם" if custom_geometry else "פילטרי CPU (סיבוב/צבע/טקסט/שכבות/fade)"
         print(f"[INFO] {filename}: {reason} - הסינון רץ ב-CPU (פענוח נשאר מואץ).")
         sys.stdout.flush()
@@ -1869,19 +2017,24 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
     preview_subtitle_filter = None
     preview_srt_path = None
     if preview_mode and cfg.CAPTIONS:
-        from utils.media.captions import build_caption_force_style, escape_subtitles_path, wrap_caption_text, write_sample_srt
-        srt_fd, preview_srt_path = tempfile.mkstemp(suffix=".srt", prefix="ve_preview_caption_")
+        from utils.media.captions import WORD_STYLES, build_caption_force_style, escape_subtitles_path, wrap_caption_text, write_sample_srt, write_styled_ass
+        by_word = cfg.CAPTION_STYLE in WORD_STYLES
+        srt_fd, preview_srt_path = tempfile.mkstemp(suffix=".ass" if by_word else ".srt", prefix="ve_preview_caption_")
         os.close(srt_fd)
-        write_sample_srt(preview_srt_path, wrap_caption_text("כתובית לדוגמה\nSample caption", cfg.CAPTION_MAX_CHARS), output_seconds + 5)
-        style = build_caption_force_style(cfg.CAPTION_FONT, cfg.CAPTION_FONT_SIZE, cfg.CAPTION_COLOR, cfg.CAPTION_POSITION)
+        if by_word:                       # כתובית-לדוגמה חוזרת כל 3 שניות, כדי שבכל פריים של התצוגה תהיה מילה פעילה
+            write_styled_ass([{"start": t, "end": t + 3, "text": "כתובית לדוגמה\nSample caption"} for t in range(0, min(3600, int(output_seconds) + 5), 3)],
+                             preview_srt_path, cfg.CAPTION_STYLE, cfg.CAPTION_COLOR, cfg.CAPTION_HIGHLIGHT_COLOR, (), cfg.CAPTION_MAX_CHARS)
+        else:
+            write_sample_srt(preview_srt_path, wrap_caption_text("כתובית לדוגמה\nSample caption", cfg.CAPTION_MAX_CHARS), output_seconds + 5)
+        style = build_caption_force_style(cfg.CAPTION_FONT, cfg.CAPTION_FONT_SIZE, cfg.CAPTION_COLOR, cfg.CAPTION_POSITION, cfg.CAPTION_STYLE)
         preview_subtitle_filter = f"subtitles='{escape_subtitles_path(preview_srt_path)}':force_style='{style}'"
 
     gpu_prefix, orientation_on_gpu, deinterlace_on_gpu = [], False, False
     if use_hwaccel_decode_for_file and cfg.GPU_HYBRID and not preview_mode:
         gpu_prefix, orientation_on_gpu, deinterlace_on_gpu = build_hybrid_gpu_prefix(
             cfg.ORIENTATION_FILTERS, cfg.DEINTERLACE, source_width, source_height, output_width, output_height,
-            allow_prescale=bool(scale_chain) and not (removal_region or stabilize_transform_path or cfg.CHROMAKEY or cfg.BLUR_BACKGROUND),
-            available_filters=available_cuda_filters(),
+            allow_prescale=bool(scale_chain) and not (removal_region or stabilize_transform_path or cfg.CHROMAKEY or cfg.BLUR_BACKGROUND or privacy_filter),
+            available_filters=available_cuda_filters(), source_coordinates=bool(removal_region or privacy_filter or follow_filter),
         )
         if gpu_prefix:
             print(f"[INFO] {filename}: GPU היברידי - {', '.join(f.split('=')[0] for f in gpu_prefix)} על ה-GPU לפני הסינון ב-CPU.")
@@ -1902,6 +2055,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         fade_in_seconds=cfg.FADE_IN_SECONDS, fade_out_seconds=cfg.FADE_OUT_SECONDS, output_duration_seconds=output_seconds,
         text_file_path=cfg.TEXT_FILE_PATH, text_position=cfg.TEXT_POSITION, text_font=cfg.TEXT_FONT, text_font_size=cfg.TEXT_FONT_SIZE, text_color=cfg.TEXT_COLOR,
         replace_audio_input_index=replace_audio_input_index, hwaccel_decode_only=use_hwaccel_decode_for_file,
+        hwdownload_format=HIGH_BIT_DOWNLOAD if high_bit_gpu else "nv12", overlay_cuda_pad=bool(use_hwaccel_for_file and watermark_geometry) and overlay_cuda_needs_pad(),
         subtitle_filter=preview_subtitle_filter,
         deinterlace=cfg.DEINTERLACE and not deinterlace_on_gpu, orientation_filters=[] if orientation_on_gpu else cfg.ORIENTATION_FILTERS,
         gpu_prefix=gpu_prefix,
@@ -1913,7 +2067,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         progress_bar=cfg.PROGRESS_BAR, frame_border=cfg.FRAME_BORDER, frame_radius=cfg.FRAME_RADIUS,
         vignette_filter=cfg.VIGNETTE_FILTER, ken_burns_filter=ken_burns_filter,
         watermark_cycle_positions=watermark_cycle_positions, watermark_cycle_seconds=cfg.WATERMARK_MOVE_SECONDS,
-        pip_audio_input_index=pip_audio_input_index, pip_duck=cfg.PIP_DUCK,
+        pip_audio_input_index=pip_audio_input_index, pip_duck=cfg.PIP_DUCK, follow_crop=follow_filter, privacy=privacy_filter,
     )
 
     total_frames = max(1, int(output_seconds * output_fps_value))
@@ -2115,7 +2269,7 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
         _remember_render_key(output_path, render_key)
         if numbering_active:
             _mark_number_used_successfully(reserved_number)
-        current_signature = _compute_current_signature(video_path)
+        current_signature = _compute_current_signature(video_path, overrides)
         if current_signature is not None:
             try:
                 os.makedirs(os.path.dirname(sig_path), exist_ok=True)
@@ -2124,7 +2278,8 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
             except OSError:
                 pass  # לא קריטי - רק מונע דילוג חכם בריצה הבאה, לא משפיע על הפלט הזה
         maybe_generate_thumbnail(output_path, tonemap_hdr=hdr_passthrough)
-        maybe_burn_captions(output_path, hdr_output_args=hdr_output_args, nvenc_preset=file_nvenc_preset, source_path=video_path)
+        maybe_burn_captions(output_path, hdr_output_args=hdr_output_args, nvenc_preset=file_nvenc_preset, source_path=video_path, duration=output_seconds,
+                            retime=lambda segments: to_output_time(segments, trim_start_seconds, duration, silence_removal_intervals, speed_factor or 1.0))
         maybe_post_process(output_path, output_width, output_height, output_fps_str, file_nvenc_preset, hdr_output_args)
         # item: ייצוא דוח קידוד - נמדד כאן (לא לפני), אחרי שריפת הכתוביות -
         # זו re-encode שנייה שמחליפה את output_path במקום, אז גודל-הקובץ
@@ -2133,6 +2288,9 @@ def process_video(video_path, results, output_dir, overrides=None, variant=None,
             output_size_mb = round(os.path.getsize(output_path) / (1024 ** 2), 2)
         except OSError:
             output_size_mb = None
+        if cfg.TARGET_SIZE_MB is not None and output_size_mb is not None and output_size_mb > cfg.TARGET_SIZE_MB * 1.05:
+            print(f"[WARN] {filename}: הפלט יצא {output_size_mb:.1f}MB, מעל היעד {cfg.TARGET_SIZE_MB:.1f}MB - הסרטון ארוך מדי לגודל הזה. אפשר לקצר אותו או להקטין רזולוציה.")
+            sys.stdout.flush()
         _record_file(results, {
             "source_filename": filename, "output_filename": os.path.basename(output_path),
             "codec": cfg.CODEC, "container": cfg.CONTAINER, "resolution": f"{output_width}x{output_height}",
@@ -2236,6 +2394,9 @@ def run_concat_mode():
     רלוונטיים כאן (ראו --concat-files's help), רק scale למידות-פלט משותפות
     (VERTICAL קובע), קידוד (CODEC/CONTAINER), ואם KEEP_AUDIO - כל עוד לכל
     הקטעים באמת יש אודיו (אחרת נופל בחזרה בלי אודיו במקום להיכשל)."""
+    if BLUR_FACES or BLUR_REGIONS:
+        print("[ERROR] טשטוש פרטיות לא פועל במצב איחוד קטעים. מייצאים קודם את הקטעים עם הטשטוש, ואז מאחדים את התוצרים.")
+        raise SystemExit(1)
     started_at_iso = time.strftime("%Y-%m-%dT%H:%M:%S")
     resolved_paths = []
     for name_or_path in CONCAT_FILES:

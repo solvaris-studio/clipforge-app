@@ -13,7 +13,8 @@ from typing import Any, Dict, List, Mapping
 
 # pandas/matplotlib-תלויי מנוע ה-dataviz נטענים רק בפעולה עצמה: ייבוא ברמת המודול הוסיף ~0.2 שנ' להפעלת השרת (pandas)
 import yaml
-from utils.shared import data_paths
+from utils.shared import data_paths, ui_catalog
+from utils.shared.atomic_write import replace_file
 
 EPISODES_DIRNAME = data_paths.DATAVIZ_EPISODES
 CSV_NAME = "data.csv"
@@ -204,7 +205,7 @@ def set_hidden(data_dir: str, name: str, hidden: bool) -> List[str]:
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump({"hidden": sorted(names)}, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
     return sorted(names)
 
 
@@ -259,7 +260,7 @@ def set_tags(data_dir: str, name: str, tags: Any, folder: Any) -> Dict[str, Any]
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump({"episodes": all_tags}, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
     return {"tags": clean, "folder": folder_name}
 
 
@@ -382,7 +383,7 @@ def clean_form(raw: Mapping[str, Any]) -> Dict[str, Any]:
             "theme": text("theme") or "light", "time_column": text("time_column"), "value_column": text("value_column"),
             "group_column": text("group_column"), "period": text("period") or "day", "template": text("template"),
             "kind": text("kind") or "amount", "filename": str(raw.get("filename") or "")[:200],
-            "lang": "en" if raw.get("lang") == "en" else "he"}   # 30.10.2026: שפת הממשק שבה נוצר הפרק
+            "lang": ui_catalog.base(raw.get("lang"))}   # 30.10.2026: שפת הממשק שבה נוצר הפרק
     # 27.10.2026: גם תבנית שמורה ("tpl:<שם>", dataviz/web/plus.py) - לא רק פרק קיים
     if form["template"] and not (NAME_RE.match(form["template"]) or re.fullmatch(r"tpl:[\w\-]{1,60}", form["template"])):
         raise EpisodeError("תבנית לא תקינה.")
@@ -716,7 +717,7 @@ def _write_overrides(data_dir: str, name: str, folder: str, overrides: Dict[str,
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(overrides, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
     _remember(data_dir, name, folder, overrides, previous)
     return overrides
 

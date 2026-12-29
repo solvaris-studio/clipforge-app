@@ -28,9 +28,10 @@ GEO = {"type": "FeatureCollection", "features": [
 # (שם, הגדרות נוספות, איזה פריים: מספר בין 0 ל-1 לאורך התכנית)
 SCENARIOS: List[Dict[str, Any]] = [
     {"name": chart, "config": {"chart": chart}, "at": 0.6}
-    for chart in ("bar_race", "line_race", "stacked_area_race", "scatter_race", "bump_race", "heatmap_race", "pie_race", "small_multiples")
+    for chart in ("bar_race", "line_race", "stacked_area_race", "scatter_race", "bump_race", "heatmap_race", "pie_race", "small_multiples", "treemap_race")
 ] + [
     {"name": "map_race", "config": {"chart": "map_race", "map": {"geojson": "regions.geojson", "legend": True, "labels": "top"}}, "at": 0.6},
+    {"name": "bubble_map_race", "config": {"chart": "bubble_map_race", "map": {"geojson": "regions.geojson", "legend": True, "labels": "top"}}, "at": 0.6},
     {"name": "bar_numbers", "config": {"numbers": {"style": "compact", "decimals": 1, "prefix": "$"}, "ranking": {"top_n": 3, "log_scale": True},
                                        "labels": {"rank_arrows": True, "gains": True, "gains_min": 0.0}}, "at": 0.85},
     {"name": "bar_dark_style", "config": {"theme": "dark", "style": {"bar_height": 0.5, "grid": False, "title_size": 26}}, "at": 0.6},
@@ -59,7 +60,7 @@ def render_scenario(scenario: Dict[str, Any], tmp: str) -> np.ndarray:
         sources[1]["axis"] = "right"
         config["sources"] = sources
     folder = write_episode(tmp, overrides=config, name=scenario["name"])
-    if config.get("chart") == "map_race":
+    if config.get("chart") in ("map_race", "bubble_map_race"):
         with open(os.path.join(folder, "regions.geojson"), "w", encoding="utf-8") as f:
             json.dump(GEO, f)
     episode = load_episode(folder)

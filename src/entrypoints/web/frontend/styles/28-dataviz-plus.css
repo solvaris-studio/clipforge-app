@@ -30,6 +30,8 @@
       .dvz-before-tag { left: 6px; }   /* ltr: the old image side */
       .dvz-after-tag { right: 6px; }   /* ltr */
 
+      .dvz-more-menu button { justify-content: flex-start; }
+      .dvz-more-menu [aria-pressed="true"]::after { content: " ✓"; }
       /* מצב במאי, טווח לרינדור ובלוקי הסיפור */
       .dvz-director { position: fixed; z-index: 50; display: flex; flex-direction: column; min-inline-size: 200px; }
       .dvz-director-form { margin-block: var(--sp-1); }

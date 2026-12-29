@@ -2,7 +2,7 @@
 #
 # גישה סינכרונית (sqlite3 רגיל, לא aiosqlite) לטבלת pending_approvals -
 # cogs/approval_cog.py כבר מנהל את הטבלה הזו אסינכרונית (self.bot.db,
-# aiosqlite) מתוך תהליך הבוט; web_app.py/gui_manager.pyw רצים כתהליכים
+# aiosqlite) מתוך תהליך הבוט; web_app.py רץ כתהליך
 # נפרדים לגמרי (אין חיבור aiosqlite חי לשתף), אז זו גישה עצמאית לאותו קובץ
 # DB - אותו דפוס בדיוק כמו web_app.py's _ensure_bot_tables() ל-rss_feeds/
 # steam_games (שכפול מכוון של סכימת הטבלה, לא ייבוא cogs.approval_cog - זה
@@ -17,9 +17,8 @@ import datetime
 import json
 import os
 import shutil
-import sqlite3
 
-from utils.shared import db
+from utils.shared import db, db_schema
 from utils.shared.workspace_dir import WORKSPACE_DIR
 from utils.shared import data_paths
 from utils.shared.data_dir import DATA_DIR
@@ -45,33 +44,26 @@ def use_workspace_dir(path):
     FRIEND_TAGS_CACHE_DIR = os.path.join(path, ".friend_tags_cache")
 
 
+def default_rocket_dir():
+    """תיקיית הקלט של Shorts כשלא נבחרה תיקייה - אותה ברירת מחדל כמו rocket_shorts_publisher.py. עד 2.0.1 הממשק והאישורים
+    השתמשו בתיקיית ההתקנה: קליפ שאושר עבר לשם, והסקריפט לא חיפש אותו שם."""
+    return os.path.join(os.path.dirname(CLIPS_REVIEW_DIR), "imports")
+
+
 def get_rocket_input_dir():
     settings_path = data_paths.path(data_paths.ROCKET_SETTINGS, DATA_DIR)   # DATA_DIR של המודול - טסטים מחליפים אותו
     if os.path.exists(settings_path):
         try:
             with open(settings_path, "r", encoding="utf-8") as f:
-                return json.load(f).get("input_dir", BASE_DIR)
+                return json.load(f).get("input_dir") or default_rocket_dir()
         except Exception:
             pass
-    return BASE_DIR
+    return default_rocket_dir()
 
 
 def _ensure_table():
     with db.connect(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS pending_approvals (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                video_path TEXT UNIQUE,
-                status TEXT DEFAULT 'pending',
-                channel_id INTEGER,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-        # אותה מיגרציה בדיוק כמו cogs/approval_cog.py's _ensure_table - ראו שם.
-        try:
-            conn.execute("ALTER TABLE pending_approvals ADD COLUMN resolved_at TEXT")
-        except sqlite3.OperationalError:
-            pass
+        db_schema.ensure(conn)
 
 
 def get_pending_approvals():

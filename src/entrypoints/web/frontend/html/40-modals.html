@@ -54,6 +54,7 @@
       </div>
     </div>
   </div>
+  <!-- lazy-html:transcript -->
   <div class="modal-bg" id="veTranscriptModalBg">
     <div class="modal ve-transcript-modal">
       <h3 class="u-margin-0-0-10px">📝 עורך תמלול (לפני שריפה)</h3>
@@ -64,11 +65,20 @@
         <span id="veTranscriptStatus" class="ve-field-msg" aria-live="polite"></span>
       </div>
       <div id="veTranscriptEditor" class="ve-transcript-editor" hidden>
+        <video id="veTranscriptVideo" controls playsinline preload="metadata" aria-label="הקליפ" hidden></video>
         <div id="veTranscriptRows"></div>
         <div class="ve-row u-wrap">
           <button type="button" onclick="addVeTranscriptRow()">➕ שורה</button>
           <button type="button" class="btn-run" onclick="saveVeEditedTranscript()">💾 שמור תמלול ערוך</button>
           <button type="button" onclick="deleteVeEditedTranscript()">🗑️ מחק תמלול ערוך</button>
+        </div>
+        <div class="ve-row u-wrap">
+          <input type="text" id="veTranscriptFind" placeholder="מצא" aria-label="טקסט לחיפוש" class="u-width-110px">
+          <input type="text" id="veTranscriptReplace" placeholder="החלף ב-" aria-label="הטקסט החדש" class="u-width-110px">
+          <button type="button" onclick="replaceVeTranscript()">🔁 החלף הכל</button>
+          <input type="number" id="veTranscriptShift" value="0.5" step="0.1" aria-label="שניות להזזה, מינוס = מוקדם יותר" class="u-width-60px">
+          <button type="button" onclick="shiftVeTranscript()">⏱️ הזז את כל הזמנים</button>
+          <button type="button" onclick="suggestVeCaptionWords(this)" title="שולח את טקסט הכתוביות ל-Gemini (צריך מפתח) ומוסיף מילים לשדה ההדגשה">✨ הצע מילים להדגשה</button>
         </div>
         <span class="ve-field-msg">תמלול ערוך נשרף במקום התמלול האוטומטי בריצה הבאה על הקובץ הזה.</span>
       </div>
@@ -78,7 +88,96 @@
       </div>
     </div>
   </div>
-  <div class="modal-bg" id="modalBg">
+  <!-- /lazy-html:transcript -->
+  <!-- lazy-html:crop_path -->
+  <div class="modal-bg" id="cropPathModalBg">
+    <div class="modal crop-path-modal" aria-labelledby="cropPathTitle">
+      <h3 id="cropPathTitle">🎥 המסלול של החיתוך</h3>
+      <div class="hint"><span id="cropPathName" dir="ltr"></span></div>
+      <div id="cropPathStatus" class="hint" role="status"></div>
+      <div class="crop-path-stage" dir="ltr">
+        <video id="cropPathVideo" muted playsinline preload="auto" aria-label="הקליפ"></video>
+        <div id="cropPathFrame" class="crop-path-frame" role="slider" tabindex="0" aria-label="המסגרת שתישאר" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden></div>
+      </div>
+      <div id="cropPathBody" hidden>
+        <div class="crop-path-track" dir="ltr">
+          <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline id="cropPathLine" points=""></polyline></svg>
+          <input type="range" id="cropPathSeek" min="0" max="0" step="0.01" value="0" aria-label="זמן בקליפ">
+        </div>
+        <div class="ve-row u-wrap">
+          <button type="button" id="cropPathPlay">▶️ נגן / עצור</button>
+          <span id="cropPathTime" class="ve-field-msg" dir="ltr"></span>
+          <button type="button" id="cropPathSplit" title="מכאן והלאה המסגרת תוכל לעמוד במקום אחר">✂️ פצל כאן</button>
+          <button type="button" id="cropPathReset" title="מוחק את התיקונים של הקליפ">↩ חזרה לאוטומטי</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" id="cropPathClose">ביטול</button>
+        <button type="button" class="btn-run" id="cropPathSave">💾 שמור לקליפ</button>
+      </div>
+    </div>
+  </div>
+  <!-- /lazy-html:crop_path -->
+  <!-- lazy-html:first_run -->
+  <div class="modal-bg" id="firstRunBg">
+    <div class="modal first-run" aria-labelledby="firstRunTitle">
+      <h3 id="firstRunTitle">👋 ברוך הבא ל-ClipForge</h3>
+      <div class="hint" id="firstRunCount" role="status"></div>
+      <progress id="firstRunBar" max="3" value="1" aria-label="התקדמות ההגדרה"></progress>
+      <section data-step="language">
+        <h4>באיזו שפה נעבוד?</h4>
+        <p class="hint">אפשר לשנות בכל רגע מתפריט ערכת הנושא והשפה למעלה.</p>
+        <div id="firstRunLanguages" class="first-run-grid"></div>
+      </section>
+      <section data-step="folder" hidden>
+        <h4>איפה הסרטונים שלך?</h4>
+        <p class="hint">בחר תיקייה אחת. הקבצים המקוריים לא משתנים, ושום דבר לא עולה לאינטרנט.</p>
+        <div id="firstRunFolders" class="first-run-list"></div>
+      </section>
+      <section data-step="targets" hidden>
+        <h4>לאן הסרטונים מיועדים?</h4>
+        <p class="hint">אפשר לבחור כמה. כל יעד יוצא בגודל שמתאים לו.</p>
+        <div id="firstRunTargets" class="first-run-grid"></div>
+      </section>
+      <div class="actions">
+        <button type="button" id="firstRunBack" onclick="_firstRun.step ? firstRunMove(-1) : closeFirstRun()">לא עכשיו</button>
+        <button type="button" id="firstRunNext" class="btn-primary" onclick="firstRunMove(1)">המשך</button>
+      </div>
+    </div>
+  </div>
+  <!-- /lazy-html:first_run -->
+  <!-- lazy-html:privacy -->
+  <div class="modal-bg" id="privacyModalBg">
+    <div class="modal crop-path-modal" aria-labelledby="privacyTitle">
+      <h3 id="privacyTitle">🕵️ טשטוש פרטיות</h3>
+      <div class="hint"><span id="privacyName" dir="ltr"></span></div>
+      <div id="privacyStatus" class="hint" role="status"></div>
+      <div class="crop-path-stage" dir="ltr">
+        <video id="privacyVideo" muted playsinline preload="auto" aria-label="הקליפ"></video>
+        <div id="privacyBoxes" class="privacy-boxes"></div>
+      </div>
+      <div class="crop-path-track" dir="ltr"><input type="range" id="privacySeek" min="0" max="0" step="0.01" value="0" aria-label="זמן בקליפ"></div>
+      <div class="ve-row u-wrap">
+        <button type="button" id="privacyPlay">▶️ נגן / עצור</button>
+        <span id="privacyTime" class="ve-field-msg" dir="ltr"></span>
+        <input type="text" id="privacyWords" placeholder="שם משתמש, שם אמיתי..." aria-label="מילים להסתרה, מופרדות בפסיק">
+        <button type="button" id="privacyFind" title="מחפש את המילים על המסך (צריך Tesseract) ומוסיף אזור לכל מקום שנמצא">🔎 מצא על המסך</button>
+      </div>
+      <div id="privacyList"></div>
+      <div class="ve-row u-wrap">
+        <select id="privacySets" aria-label="ערכות אזורים שמורות"></select>
+        <button type="button" id="privacySetSave" title="שומר את האזורים האלה בשם, למשל לכל משחק">💾 שמור כערכה</button>
+        <button type="button" id="privacySetDelete" disabled>🗑️ מחק ערכה</button>
+      </div>
+      <div class="hint" id="privacyScope"></div>
+      <div class="actions">
+        <button type="button" id="privacyClose">ביטול</button>
+        <button type="button" class="btn-run" id="privacySave">✅ בדקתי, שמור</button>
+      </div>
+    </div>
+  </div>
+  <!-- /lazy-html:privacy -->
+  <div class="modal-bg modal-top" id="modalBg">
     <div class="modal">
       <div class="path" id="modalPath"></div>
       <div class="drives" id="modalDrives"></div>
@@ -100,8 +199,10 @@
       <h3 class="u-margin-14px-0-6px">📈 היסטוריית חומרה (24 שעות אחרונות)</h3>
       <div class="chart-legend" id="hwHistoryLegend"></div>
       <canvas id="hwHistoryCanvas" width="500" height="100" class="u-w-full u-max-width-500px u-bg u-rounded"></canvas>
-      <h3 class="u-margin-14px-0-6px">🎮 שעות משחק</h3>
-      <div id="gamePlaytimeList" class="hint u-block"></div>
+      <div id="gamePlaytime" hidden>
+        <h3 class="u-margin-14px-0-6px">🎮 שעות משחק</h3>
+        <div id="gamePlaytimeList" class="hint u-block"></div>
+      </div>
       <h3 class="u-margin-14px-0-6px">📅 קליפים שנלכדו (30 ימים אחרונים)</h3>
       <canvas id="clipsHistoryCanvas" width="500" height="80" class="u-w-full u-max-width-500px u-bg u-rounded"></canvas>
       <div class="actions">
@@ -119,7 +220,10 @@
       <button onclick="checkCredentialValidity()" class="u-margin-top-6px">🔑 בדוק תוקף Credentials</button>
       <div id="credentialValidityResult"></div>
       <div class="hint u-block u-margin-top-10px">🔄 גיל המפתחות (מתי כל credential הוחלף לאחרונה) - בלי קריאת רשת:</div>
+      <div id="credentialPlainNotice" class="hint u-block u-margin-top-8px" hidden></div>
       <div id="credentialRotationList"></div>
+      <button onclick="openProblemReport()" class="u-margin-top-10px" title="טקסט אחד עם גרסאות, תוצאות האבחון וסוף הלוגים, בלי סודות ונתיבים אישיים">📋 צור דוח תקלה</button>
+      <div id="problemReportBox" class="u-margin-top-6px" hidden></div>
       <div class="actions">
         <span></span>
         <button onclick="closeDiagnostics()">סגור</button>
@@ -129,7 +233,7 @@
 
   <div class="modal-bg" id="paletteModalBg">
     <div class="modal">
-      <input id="paletteInput" placeholder="🔍 חפש סקריפט... (Ctrl+K)" oninput="_renderPaletteList(this.value)" onkeydown="if (event.key === 'Escape') closeCommandPalette()" class="u-w-full u-padding-8px u-margin-bottom-10px u-bg-surface u-border u-rounded u-text">
+      <input id="paletteInput" placeholder="חפש סקריפט... (Ctrl+K)" oninput="_renderPaletteList(this.value)" onkeydown="if (event.key === 'Escape') closeCommandPalette()" class="u-w-full u-padding-8px u-margin-bottom-10px u-bg-surface u-border u-rounded u-text">
       <div class="list" id="paletteList"></div>
       <div class="actions">
         <span></span>
@@ -381,7 +485,7 @@
   <div class="modal-bg" id="dvzHelpBg" onclick="if (event.target === this) dvzCloseHelp()">
     <div class="modal u-width-min-92vw-460px dvz-help-modal" role="dialog" aria-labelledby="dvzHelpTitle">
       <h3 class="u-margin-0-0-10px" id="dvzHelpTitle">📖 מדריך המנוע</h3>
-      <input type="search" id="dvzHelpSearch" placeholder="🔍 חיפוש בהסברים..." aria-label="חיפוש במדריך" oninput="dvzRenderHelp()">
+      <input type="search" id="dvzHelpSearch" placeholder="חיפוש בהסברים..." aria-label="חיפוש במדריך" oninput="dvzRenderHelp()">
       <nav id="dvzHelpToc" class="dvz-help-toc" aria-label="פרקי המדריך"></nav>
       <div id="dvzHelpBody" class="dvz-help-body"></div>
       <div class="actions u-margin-top-12px">
@@ -437,7 +541,7 @@
   <!-- גל 34: מה חדש -->
   <div class="modal-bg" id="veWhatsNewModalBg" onclick="if (event.target === this) closeVeWhatsNew()">
     <div class="modal u-width-min-92vw-460px">
-      <h3 class="u-margin-0-0-10px">🆕 מה חדש בעורך</h3>
+      <h3 class="u-margin-0-0-10px">🆕 מה חדש</h3>
       <div id="veWhatsNewList" class="ve-whats-new"></div>
       <div class="actions u-margin-top-12px">
         <span></span>
@@ -507,9 +611,11 @@
         <div>
           <input type="file" id="settingsImportFile" accept="application/json,.json" class="u-w-full">
           <button class="u-w-full u-margin-top-6px" onclick="importSettings()">⬆️ ייבא מקובץ</button>
-          <div class="hint">מגבה את ההגדרות הקיימות ל-config.json.bak קודם. השינוי נכנס לתוקף רק אחרי הפעלה מחדש של ה-GUI/הבוט.</div>
+          <div class="hint">מגבה את ההגדרות הקיימות ל-config.json.bak קודם. השינוי נכנס לתוקף רק אחרי הפעלה מחדש של הבוט.</div>
         </div>
       </div>
+      <h3 class="u-margin-16px-0-10px">🗄️ גיבוי יומי ושחזור</h3>
+      <div id="dailyBackup"></div>
       <h3 class="u-margin-16px-0-10px">🔐 גיבוי מוצפן (config + DB + מצב תזמון)</h3>
       <div class="settings-actions">
         <div>

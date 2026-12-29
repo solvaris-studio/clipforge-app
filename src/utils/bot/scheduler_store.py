@@ -10,11 +10,23 @@ import uuid
 
 from utils.shared.atomic_write import atomic_write_json
 from utils.shared import data_paths
+from utils.shared.data_dir import PROJECT_ROOT
 
 STORE_PATH = data_paths.path(data_paths.SCHEDULED_TASKS)
 
 VALID_SCHEDULE_TYPES = ("daily", "weekly", "interval_hours")
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def _in_this_install(script_path):
+    """29.12.2026 (2.5): המשימה שומרת נתיב מלא לסקריפט. מי שמעדכן פורס את הגרסה החדשה לתיקייה אחרת, והמשימה המשיכה להריץ
+    את הסקריפט של הגרסה הישנה - ונכשלה כשהתיקייה הישנה נמחקה. סקריפט שקיים כאן מוחזר מכאן; כל השאר נשאר כמו שהוא."""
+    parts = str(script_path).replace("\\", "/").split("/")
+    if not os.path.isabs(str(script_path)) or "my_scripts" not in parts:
+        return script_path
+    tail = parts[len(parts) - 1 - parts[::-1].index("my_scripts"):]
+    here = os.path.join(PROJECT_ROOT, *tail)
+    return here if ".." not in tail and os.path.isfile(here) else script_path
 
 
 def load_tasks():
@@ -23,7 +35,12 @@ def load_tasks():
     try:
         with open(STORE_PATH, "r", encoding="utf-8") as f:
             tasks = json.load(f)
-        return tasks if isinstance(tasks, list) else []
+        if not isinstance(tasks, list):
+            return []
+        for task in tasks:
+            if isinstance(task, dict) and task.get("script_path"):
+                task["script_path"] = _in_this_install(task["script_path"])
+        return tasks
     except Exception as e:
         print(f"[scheduler_store] שגיאה בטעינת {STORE_PATH}: {e}")
         return []

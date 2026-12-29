@@ -19,7 +19,9 @@ import numpy as np
 import pandas as pd
 
 from dataviz.web import episodes as de
+from dataviz.web.data_diff import episode_changes
 from dataviz.web import preview as dp
+from utils.media.waveform import WaveformError, read_waveform
 
 PREVIEW_ROWS = 20
 MAX_POINTS = 400
@@ -54,7 +56,8 @@ def _base_source_count(folder: str) -> int:
 def sources_overview(folder: str, overrides: Mapping[str, Any]) -> List[Dict[str, Any]]:
     """כל מקור נתונים: סוג, מיפוי העמודות (זמן / ערך / ישות), העמודות בקובץ ו-20 השורות הראשונות."""
     from dataviz.config import load_config
-    from dataviz.sources import read_raw, read_table, resolved_sources, source_type
+    from dataviz.sources import _apply_filter, read_raw, read_table, resolved_sources, source_type
+    from dataviz.web.ranges import categories
     config = load_config(os.path.join(folder, "config.yaml"), dict(overrides))
     base_count = _base_source_count(folder) if overrides.get("sources") else None
     base_weights = [(s.get("spread") or {}).get("weights") for s in load_config(os.path.join(folder, "config.yaml"), {})["sources"]] if overrides.get("sources") else []
@@ -62,6 +65,7 @@ def sources_overview(folder: str, overrides: Mapping[str, Any]) -> List[Dict[str
     for index, spec in enumerate(resolved_sources(config)):
         raw = read_raw(spec, config["base_dir"])
         valid = read_table(spec, config["base_dir"])
+        kept = len(_apply_filter(raw, spec.get("filter")))   # 28.12.2026: שורה שסוננה בכוונה היא לא "נזרקה"
         time_spec = spec.get("time") or {}
         if isinstance(time_spec, str):
             time_spec = {"column": time_spec}
@@ -78,7 +82,9 @@ def sources_overview(folder: str, overrides: Mapping[str, Any]) -> List[Dict[str
             "axis": str(spec.get("axis") or "left"),     # 20.10.2026
             "fill": str(spec.get("fill") or "none"),     # 20.10.2026
             "columns": [str(c) for c in raw.columns], "rows": [[_plain(v) for v in row] for row in raw.head(PREVIEW_ROWS).itertuples(index=False)],
-            "total_rows": int(len(raw)), "valid_rows": int(len(valid)), "dropped_rows": int(len(raw) - len(valid)),
+            "total_rows": int(len(raw)), "valid_rows": int(len(valid)), "dropped_rows": int(kept - len(valid)),
+            "filtered_rows": int(len(raw) - kept),
+            "categories": categories(raw, spec, [str(time_spec.get("column", "")), str(value.get("column") if isinstance(value, Mapping) else value)]),
             "removable": base_count is not None and index >= base_count,   # 18.10.2026: נוסף מהדפדפן
             "weights": os.path.basename(_weights_path(spec)),   # 18.10.2026: קובץ המשקלות של המקור (אם יש)
             "weights_removable": bool(overrides.get("sources")) and bool(_weights_path(spec)) and _weights_path(spec) != _weights_path(
@@ -339,7 +345,7 @@ def update_data(data_dir: str, name: str, source_index: int, csv_text: str, conf
             before, after = _totals(folder, overrides), _totals(folder, after_overrides)
         except (ConfigError, KeyError, ValueError) as e:
             raise de.EpisodeError("הנתונים החדשים לא מתאימים למיפוי של המקור: " + str(e)[:200]) from None
-        comparison = compare_data(before, after)
+        comparison = {**compare_data(before, after), "changes": episode_changes(folder, overrides, after_overrides)}   # 28.12.2026
         if not confirm:
             return {"saved": False, **comparison}
         path = _reserve_csv(target_dir, stem)
@@ -376,7 +382,7 @@ def add_source(data_dir: str, name: str, filename: str, csv_text: str, mapping: 
             before, after = _totals(folder, overrides), _totals(folder, after_overrides)
         except (ConfigError, KeyError, ValueError) as e:
             raise de.EpisodeError("הקובץ לא נטען עם המיפוי שנבחר: " + str(e)[:200]) from None
-        comparison = compare_data(before, after)
+        comparison = {**compare_data(before, after), "changes": episode_changes(folder, overrides, after_overrides)}   # 28.12.2026
         if not confirm:
             return {"saved": False, **comparison}
         path = _reserve_csv(target_dir, stem)
@@ -558,7 +564,7 @@ def music_info(folder: str, overrides: Mapping[str, Any]) -> Dict[str, Any]:
 
 
 def waveform(folder: str, filename: str) -> Dict[str, Any]:
-    """שיאי עוצמה (0-1) של קובץ מוזיקה מתיקיית הפרק. WAV נקרא ישירות (בלי ffmpeg); שאר הסוגים דרך pydub."""
+    """שיאי עוצמה (0-1) של קובץ מוזיקה מתיקיית הפרק. WAV נקרא ישירות (בלי ffmpeg); שאר הסוגים דרך ffmpeg."""
     if filename not in music_files(folder):
         raise de.EpisodeError("קובץ המוזיקה לא נמצא בתיקיית הפרק.", status=404)
     path = os.path.join(folder, filename)
@@ -579,12 +585,11 @@ def waveform(folder: str, filename: str) -> Dict[str, Any]:
         duration = len(samples) / rate if rate else 0.0
     else:
         try:
-            from pydub import AudioSegment
-            audio = AudioSegment.from_file(path).set_channels(1)
-        except Exception as e:
+            audio = read_waveform(path)
+        except WaveformError as e:
             raise de.EpisodeError(f"לא הצלחתי לפענח את הקובץ: {str(e)[:150]}") from None
-        samples = np.abs(np.array(audio.get_array_of_samples(), dtype=float))
-        duration = len(audio) / 1000.0
+        samples = np.array(audio["peaks"], dtype=float)
+        duration = audio["duration"]
     if not len(samples):
         return {"peaks": [], "duration": 0.0}
     chunks = np.array_split(samples, min(WAVE_POINTS, len(samples)))

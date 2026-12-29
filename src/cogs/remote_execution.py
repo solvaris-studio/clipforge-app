@@ -5,11 +5,11 @@ import asyncio
 import glob
 import os
 import re
-import sqlite3
 import subprocess
 import sys
 
 EMBED_FIELD_TAIL = 990   # 1,024 פחות המסגרת של בלוק הקוד
+from utils.shared import db_schema
 from utils.shared.render_lock import CALLER_HOLDS_LOCK_ENV_VAR, HEARTBEAT_SECONDS as RENDER_LOCK_HEARTBEAT_SECONDS
 from utils.shared.render_lock import acquire as acquire_render_lock, release as release_render_lock, touch as touch_render_lock
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
@@ -77,21 +77,7 @@ class RemoteExecution(commands.Cog):
         """לוג ביקורת - מי הריץ מה ומתי. חשוב במיוחד ל-run_script שמריץ קוד על המחשב המארח,
         אם הרשאות אי פעם יורחבו מעבר לבעלים בלבד."""
         try:
-            await self.bot.db.execute("""
-                CREATE TABLE IF NOT EXISTS audit_log (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id INTEGER, username TEXT, command TEXT, details TEXT,
-                    timestamp TEXT DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-            # source: "discord" (ברירת מחדל) לעומת "web" - web_app.py כותב
-            # לאותה טבלה בדיוק דרך utils/bot/audit_log.py (תהליך נפרד, בלי גישה
-            # ל-bot.db הא-סינכרוני הזה) ומריץ את אותה מיגרציה בדיוק; שתי
-            # ה-CREATE/ALTER אידמפוטנטיות, לא משנה מי רץ ראשון.
-            try:
-                await self.bot.db.execute("ALTER TABLE audit_log ADD COLUMN source TEXT DEFAULT 'discord'")
-            except sqlite3.OperationalError:
-                pass
+            await db_schema.ensure_async(self.bot.db)
             await self.bot.db.execute(
                 "INSERT INTO audit_log (user_id, username, command, details) VALUES (?, ?, ?, ?)",
                 (interaction.user.id, str(interaction.user), command, details)
@@ -104,7 +90,7 @@ class RemoteExecution(commands.Cog):
         """מציע שמות קבצים אמיתיים מתוך my_scripts/ תוך כדי הקלדה - בלי זה
         צריך לזכור/להעתיק את שם הקובץ המדויק (כולל .py) בעל פה. דיסקורד
         מגביל ל-25 הצעות מקסימום לכל בקשה."""
-        matches = glob.glob(os.path.join(self.scripts_dir, "**", "*.py"), recursive=True)
+        matches = glob.glob(os.path.join(glob.escape(self.scripts_dir), "**", "*.py"), recursive=True)
         basenames = sorted({os.path.basename(m) for m in matches})
         filtered = [name for name in basenames if current.lower() in name.lower()]
         return [app_commands.Choice(name=name, value=name) for name in filtered[:25]]
@@ -124,7 +110,7 @@ class RemoteExecution(commands.Cog):
             await interaction.response.send_message("❌ שם סקריפט לא חוקי.", ephemeral=True)
             return
 
-        matches = glob.glob(os.path.join(self.scripts_dir, "**", safe_name), recursive=True)
+        matches = glob.glob(os.path.join(glob.escape(self.scripts_dir), "**", safe_name), recursive=True)
         script_path = os.path.abspath(matches[0]) if matches else ""
         if not script_path or not script_path.startswith(self.scripts_dir + os.sep):
             await interaction.response.send_message(f"❌ הסקריפט `{safe_name}` לא נמצא בתיקיית my_scripts.", ephemeral=True)
@@ -198,7 +184,7 @@ class RemoteExecution(commands.Cog):
             await process.wait()
         except BaseException:
             if process.returncode is None:   # קריאת הפלט נכשלה / בוטלה - לא משאירים רינדור רץ בלי מנעול
-                kill_process_tree(process.pid)
+                await asyncio.to_thread(kill_process_tree, process.pid)   # עד 15 שניות - לא עוצר את הבוט
                 try:
                     await asyncio.wait_for(process.wait(), timeout=15)
                 except (asyncio.TimeoutError, ProcessLookupError):
@@ -224,7 +210,8 @@ class RemoteExecution(commands.Cog):
             except discord.HTTPException:
                 await status_msg.edit(content=f"💥 הסקריפט `{safe_name}` נכשל עם קוד יציאה `{process.returncode}`.")
         else:
-            await status_msg.edit(content=f"✅ הסקריפט `{safe_name}` הסתיים בהצלחה!\n```\n{tail}\n```")
+            shown = tail.replace("`", "'")   # ``` בתוך הפלט סוגר את הבלוק באמצע
+            await status_msg.edit(content=f"✅ הסקריפט `{safe_name}` הסתיים בהצלחה!\n```\n{shown}\n```")
 
     @app_commands.command(name="docker_status", description="בדיקת סטטוס קונטיינרים פעילים")
     async def docker_status(self, interaction: discord.Interaction):

@@ -29,7 +29,7 @@ const DVZ_STORY_LISTS = [
     blank: (mid) => ({date: mid, entities: ((dvzEd.data.entities || [])[0] || {}).name || ""})},
   {key: "script", title: "🎙 תסריט קריינות", hint: "משפט שהקריינות מקריאה כשהסרטון מגיע לתאריך (צריך קריינות פעילה - לשונית 🎙). \"✨ טיוטה מהנתונים\" כותבת טיוטה מהרגעים החזקים.",
     required: ["date", "text"], columns: [["date", "date", "תאריך"], ["text", "text", "משפט"]],
-    blank: (mid) => ({date: mid, text: "מה קורה כאן"}), extra: _dvzScriptDraftButton},
+    blank: (mid) => ({date: mid, text: "מה קורה כאן"}), extra: (items, commit) => _dvzScriptDraftButton(items, commit)},
   {key: "speed", title: "⏩ קטעי מהירות", hint: "2 = פי שניים מהר יותר, 0.5 = לאט פי שניים. מעל כלל הצעד המקסימלי.",
     required: ["start", "end", "speed"], columns: [["start", "date", "מ-"], ["end", "date", "עד"], ["speed", "number", "מהירות"]],
     blank: (mid) => ({start: mid, end: mid, speed: 2})},
@@ -184,7 +184,7 @@ function _dvzInitAnnotations() {
   btn.title = "לחיצה על הגרף מוסיפה הערה עם חץ בנקודה; גרירה של הערה קיימת מזיזה אותה";
   btn.setAttribute("aria-pressed", "false");
   btn.onclick = () => dvzToggleAnnotate();
-  anchor.after(btn);
+  document.getElementById("dvzMarkers").parentElement.after(btn);   // אחרי סרגל הזמן: ההפעלה צמודה אליו מלפניו
   const form = _dvzEdEl("div", "tc-row dvz-annotate-form");
   form.id = "dvzAnnotateForm";
   form.hidden = true;
@@ -390,30 +390,4 @@ async function dvzStoryWizardApply() {
   } catch (e) {
     msg.textContent = "שגיאה: " + e.message;
   }
-}
-
-// --- 20.10.2026: טיוטת תסריט קריינות מהנתונים - הרגעים החזקים ומשפט לכל אחד (Gemini לפי כללי המכסה; בלעדיו - טיוטה מקומית) ---
-function _dvzScriptDraftButton(items, commit) {
-  const button = _dvzEdEl("button", "btn-sm", "✨ טיוטה מהנתונים");
-  button.type = "button";
-  button.id = "dvzScriptDraftBtn";
-  button.title = "שיאים, החלפות מקום ראשון, הימים עם התוספת הגדולה והסוף - משפט לכל אחד, לעריכה";
-  button.onclick = async () => {
-    if (items.length && !await veConfirm("להחליף את התסריט הנוכחי בטיוטה חדשה?", {okLabel: "✨ החלף"})) return;
-    const status = document.getElementById("dvzEditorStatus");
-    status.textContent = "⏳";
-    try {
-      const resp = await fetch("/api/dataviz/narration_draft", {method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({episode: dvzState.selected, draft: dvzEd.draft})});
-      const data = await _dvzJson(resp);
-      if (!resp.ok) throw new Error(data.error || "הטיוטה נכשלה");
-      items.splice(0, items.length, ...data.lines.map(line => ({date: line.date, text: line.text})));
-      commit();
-      _dvzRenderEditor();
-      status.textContent = (data.source === "gemini" ? "✨ טיוטה מ-Gemini" : "📝 טיוטה מקומית") + (data.warning ? " - " + data.warning : "") + " - עורכים ושומרים.";
-    } catch (e) {
-      status.textContent = "שגיאה: " + e.message;
-    }
-  };
-  return button;
 }

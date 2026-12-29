@@ -235,6 +235,7 @@
     .toast[data-tone="warn"] { border-inline-start-color: var(--color-warning); }
     .toast.leaving { opacity: 0; translate: 0 8px; transition: opacity var(--dur-3) var(--ease-out), translate var(--dur-3) var(--ease-out); }
     .toast-msg { flex: 1; white-space: pre-wrap; }
+    .toast-action { flex: 0 0 auto; padding: 4px 12px; font-weight: var(--fw-semibold); }
     .toast-close { padding: 2px 6px; background: transparent; border-color: transparent; color: var(--color-text-2); }
 
     /* --- אנימציות בסיס --- */

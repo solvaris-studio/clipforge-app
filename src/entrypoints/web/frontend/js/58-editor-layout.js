@@ -56,11 +56,13 @@ const VE_COMPOSITES = {
       : {veDualOutput: false, veAspect: v, veVertical: _vePortrait(v)},
   },
   fill: {
-    legacy: ["veSmartCrop", "veSmartCropFace", "veBlurBackground", "veFit"],
-    read: () => _veIsChecked("veBlurBackground") ? "blur" : _veIsChecked("veSmartCrop") ? (_veIsChecked("veSmartCropFace") ? "face" : "smart")
+    legacy: ["veSmartCrop", "veSmartCropFace", "veSmartCropFollow", "veBlurBackground", "veFit"],
+    read: () => _veIsChecked("veBlurBackground") ? "blur"
+      : _veIsChecked("veSmartCrop") ? (_veIsChecked("veSmartCropFollow") ? (_veIsChecked("veSmartCropFace") ? "follow_face" : "follow") : _veIsChecked("veSmartCropFace") ? "face" : "smart")
       : _veValue("veFit") === "pad" ? "pad" : _veValue("veFit") === "crop" ? "center" : "auto",
     write: (v) => ({
-      veBlurBackground: v === "blur", veSmartCrop: v === "smart" || v === "face", veSmartCropFace: v === "face",
+      veBlurBackground: v === "blur", veSmartCrop: ["smart", "face", "follow", "follow_face"].includes(v), veSmartCropFace: v === "face" || v === "follow_face",
+      veSmartCropFollow: v.startsWith("follow"),
       veFit: v === "pad" ? "pad" : v === "center" ? "crop" : "auto",
     }),
   },
@@ -143,7 +145,7 @@ function _veRenderComposite(name) {
     const control = _veEl(VE_COMPOSITE_CONTROL[name]);
     if (control) control.value = value;
   }
-  if (name === "fill") _veEl("vePadColorRow").hidden = value !== "pad";
+  if (name === "fill") { _veEl("vePadColorRow").hidden = value !== "pad"; _veEl("veCropPathRow").hidden = !value.startsWith("follow"); }
   if (name === "silence") _veEl("veSilenceTuneRow").hidden = value === "off";
   if (name === "speed") { _veEl("veSpeedSliderWrap").hidden = value !== "speed"; _veEl("veTargetSecondsWrap").hidden = value !== "timelapse"; }
   if (name === "audio") { _veEl("veReplaceAudioRow").hidden = value !== "file"; _veEl("veAudioTrackWrap").hidden = value !== "original"; }
@@ -202,7 +204,8 @@ const VE_RUN_MODE_LABELS = {normal: "▶ הרץ", force: "🔁 רנדר מחדש
 function _veSyncRunMode() {
   const mode = _veIsChecked("veValidateOnly") ? "validate" : _veIsChecked("vePreviewOnly") ? "contact" : _veIsChecked("veForce") ? "force" : "normal";
   for (const radio of document.querySelectorAll('input[name="veRunMode"]')) radio.checked = radio.value === mode;
-  _veEl("veStickyRunBtn").textContent = VE_RUN_MODE_LABELS[mode];
+  const picked = _veQueueState.filter((file) => file.selected).length;
+  _veEl("veStickyRunBtn").textContent = mode !== "normal" || !picked || _veIsChecked("veConcatMode") ? VE_RUN_MODE_LABELS[mode] : picked === 1 ? "▶ הרץ קליפ אחד" : `▶ הרץ ${picked} קליפים`;
 }
 for (const radio of document.querySelectorAll('input[name="veRunMode"]')) {
   radio.addEventListener("change", () => {
@@ -321,6 +324,7 @@ const VE_LAYER_CARDS = {
   progress: {active: () => _veIsChecked("veProgressBar"), focus: "veProgressBarColor", fields: ["veProgressBar", "veProgressBarColor", "veProgressBarPosition", "veProgressBarHeight"], onAdd: {veProgressBar: true}},
   frame: {active: () => (parseInt(_veValue("veFrameThickness"), 10) || 0) > 0, focus: "veFrameThickness", fields: ["veFrameThickness", "veFrameColor", "veFrameRadius"], onAdd: {veFrameThickness: "8"}},
   removal: {active: () => _veHasText("veRemoveWatermarkRegion") || _veHasText("veRemoveWatermarkPosition"), focus: "veRemovalCorner", fields: ["veRemoveWatermarkRegion", "veRemoveWatermarkPosition", "veRemoveWatermarkWidthFraction", "veRemoveWatermarkHeightFraction"]},
+  privacy: {active: () => _veIsChecked("veBlurFaces") || _veHasText("veBlurRegions"), focus: "vePrivacyOpen", fields: ["veBlurFaces", "veBlurRegions", "veBlurStyle"]},
 };
 const _veCardsOpened = new Set();
 
@@ -329,6 +333,8 @@ function _veSyncLayerCards() {
     const el = document.querySelector(`.ve-layer-card[data-card="${kind}"]`);
     if (el) el.hidden = !(card.active() || _veCardsOpened.has(kind));
   }
+  const hidden = _veParseRangesText(_veValue("veBlurRegions")).length;
+  _veEl("veBlurRegionsText").textContent = hidden ? `${hidden} אזורים מוסתרים` : "";
 }
 
 function addVeLayerCard(kind) {
@@ -428,15 +434,12 @@ function openVeProfileManager() {
   if (name && typeof _loadAndShowProfileMeta === "function") _loadAndShowProfileMeta(name);
 }
 function closeVeProfileManager() { _veEl("veProfileModalBg").classList.remove("show"); }
-function openVeTranscriptDialog() {
-  _veSyncTranscriptFiles();
-  if (!_veEl("veTranscriptFile").options.length) _vePopulatePreviewFiles();
-  _veEl("veTranscriptModalBg").classList.add("show");
+async function openVeTranscriptDialog() {
+  try { await uiLoadLazy("transcript"); showVeTranscript(); } catch (e) { uiToast(e.message, "warn"); }
 }
-function closeVeTranscriptDialog() { _veEl("veTranscriptModalBg").classList.remove("show"); }
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  for (const id of ["veProfileModalBg", "veTranscriptModalBg"]) {
+  for (const id of ["veProfileModalBg"]) {
     const bg = _veEl(id);
     if (bg.classList.contains("show") && !_veEl("veConfirmModalBg").classList.contains("show")) bg.classList.remove("show");
   }
@@ -468,12 +471,14 @@ const VE_COMPOSITE_LABELS_EN = {format: "Format:", fill: "Fill the frame:", reso
 const _veApplyLanguageBeforeWave10 = _veApplyLanguage;
 _veApplyLanguage = function (english) {
   _veApplyLanguageBeforeWave10(english);
+  const terms = english && _veEnglishData.lang === "en" ? VE_COMPOSITE_LABELS_EN : {};   // בשפה אחרת המילון של הדף מתרגם את התווית
   for (const row of document.querySelectorAll("#veCategories .ve-composite-row")) {
     const label = row.querySelector(":scope > label");
     if (!label) continue;
-    if (label.dataset.veHeText === undefined) label.dataset.veHeText = label.textContent;
-    label.textContent = english && VE_COMPOSITE_LABELS_EN[row.dataset.composite] ? VE_COMPOSITE_LABELS_EN[row.dataset.composite] : label.dataset.veHeText;
-    label.dir = english ? "ltr" : "";
+    // הפונקציה הקודמת כבר כתבה כאן מונח של שדה אחד מהשורה - המקור העברי שמור אצלה
+    if (label.dataset.veHeText === undefined) label.dataset.veHeText = label.dataset.veHe ? JSON.parse(label.dataset.veHe).texts.join("") : label.textContent;
+    label.textContent = terms[row.dataset.composite] || label.dataset.veHeText;
+    label.dir = english ? UI_LANGUAGES.find((l) => l.code === _veEnglishData.lang).dir : "";
   }
   const categories = (_veEnglishData && _veEnglishData.categories) || {};
   for (const details of document.querySelectorAll("#videoEditorOptions details.ve-side-panel, #veRunsDrawer")) {

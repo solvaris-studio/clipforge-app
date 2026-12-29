@@ -119,7 +119,7 @@ def find_videos(input_dir):
     import glob
     files = []
     for ext in VIDEO_EXTENSIONS:
-        files.extend(glob.glob(os.path.join(input_dir, f"*{ext}")))
+        files.extend(glob.glob(os.path.join(glob.escape(input_dir), f"*{ext}")))
     return sorted(files)
 
 

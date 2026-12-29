@@ -20,6 +20,10 @@ except ImportError:
 # קטע קריטי תקין (open+json.load/dump קטן) אף פעם לא אמור לקחת יותר מזה -
 # מנעול ישן יותר נחשב תקוע (תהליך שהחזיק אותו קרס בלי לשחרר) ומדולג.
 _STALE_SECONDS = 10.0
+# 28.12.2026: בין יצירת הקובץ לכתיבת ה-PID הוא ריק. ממתין שקרא אותו אז מחק מנעול חי, ושני תהליכים כתבו יחד.
+_EMPTY_GRACE_SECONDS = 1.0
+# Windows: יצירת קובץ שעוד באמצע מחיקה נכשלת ב-PermissionError. זה עובר תוך רגע; אם לא - אין הרשאה לתיקייה, וזו שגיאה.
+_DENIED_GRACE_SECONDS = 1.0
 
 
 def _is_pid_alive(pid):
@@ -53,12 +57,20 @@ def file_lock(lock_path, timeout=5.0, poll_interval=0.05):
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(str(os.getpid()))
             break
+        except PermissionError:
+            if time.time() - start >= min(timeout, _DENIED_GRACE_SECONDS):
+                raise
+            time.sleep(poll_interval)
         except FileExistsError:
             try:
                 age = time.time() - os.path.getmtime(lock_path)
             except OSError:
                 age = None
-            is_stale = (age is not None and age > _STALE_SECONDS) or not _is_pid_alive(_read_holder_pid(lock_path))
+            holder = _read_holder_pid(lock_path)
+            if holder is None:                  # ריק, לא קריא, או שכבר נמחק
+                is_stale = age is not None and age > _EMPTY_GRACE_SECONDS
+            else:
+                is_stale = (age is not None and age > _STALE_SECONDS) or not _is_pid_alive(holder)
             if is_stale:
                 try:
                     os.remove(lock_path)
@@ -71,7 +83,8 @@ def file_lock(lock_path, timeout=5.0, poll_interval=0.05):
     try:
         yield
     finally:
-        _remove_with_retry(lock_path)
+        if _read_holder_pid(lock_path) in (None, os.getpid()):   # מנעול שהתיישן ונתפס ע"י תהליך אחר - שלו
+            _remove_with_retry(lock_path)
 
 
 def _remove_with_retry(lock_path, attempts=50, delay=0.02):

@@ -1,39 +1,19 @@
 # tests/infra/test_diagnostics.py
 #
-# רגרסיה: _check_disk_space() (וכמה בדיקות אחרות) מחזיר שם-בדיקה עברי טהור
-# ("שטח פנוי בכונן הפרויקט") שמוצג ביחד עם אייקון ✅/❌ ב-gui_manager.pyw
-# (open_diagnostics_dialog) - לא לבד. אם t() היה הופך את השם כבר כאן (כמו
-# שהיה), הרכבתו מחדש עם אייקון+fix_hebrew_word_order בגוי מנפח הופכת אותו
-# פעמיים (=מבטלת) במקום פעם אחת - בדיוק כמו הבאג שתוקן ב-get_script_metadata().
+# בדיקות האבחון (utils/shared/diagnostics.py).
 import os
 import sys
 
 
 import utils.shared.diagnostics as diagnostics_module
 from tests.media_support import needs_ffmpeg
-from utils.shared.i18n import fix_hebrew_word_order
 from utils.shared.state import state
 
 
-def test_pure_hebrew_check_name_is_not_pre_reversed(monkeypatch):
+def test_a_check_name_is_the_plain_text(monkeypatch):
     # סבב ייצוב: רק השם - קודם הטסט הריץ את כל הבדיקות האמיתיות (41 שניות) בשביל לבדוק שם אחד
     monkeypatch.setattr(state, "language", "he")
-    assert diagnostics_module._check_disk_space()[0] == "שטח פנוי בכונן הפרויקט"  # לא הפוך
-
-
-def test_combining_check_name_with_icon_displays_correctly(monkeypatch):
-    # מדמה בדיוק את gui_manager.pyw's open_diagnostics_dialog: icon + name,
-    # ואז fix_hebrew_word_order *פעם אחת* על המחרוזת המורכבת.
-    monkeypatch.setattr(state, "language", "he")
-    name = "שטח פנוי בכונן הפרויקט"
-    icon = "✅"
-
-    stored_for_tk = fix_hebrew_word_order(f"{icon} {name}")
-    # מדמה את הבאג של Tk (הופך שוב את סדר המילים בזמן רינדור) כדי לוודא
-    # שהתוצאה הסופית-על-המסך נכונה
-    displayed_on_screen = " ".join(reversed(stored_for_tk.split(" ")))
-
-    assert displayed_on_screen == f"{icon} {name}"
+    assert diagnostics_module._check_disk_space()[0] == "שטח פנוי בכונן הפרויקט"
 
 
 def test_check_workspace_ok_when_writable(tmp_path, monkeypatch):

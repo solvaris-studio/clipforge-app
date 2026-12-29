@@ -1,6 +1,6 @@
 # tests/infra/test_tests_layout.py
 #
-# 19.10.2026: tests/ (289 קבצים שטוחים) עברה לתיקיות לפי אזור - dataviz/, studio/, bot/, web/, gui/, infra/. בשורש
+# 19.10.2026: tests/ (289 קבצים שטוחים) עברה לתיקיות לפי אזור - dataviz/, studio/, bot/, web/, infra/. בשורש
 # tests/ נשארים רק conftest.py, __init__.py ומודולי העזר (web_app_support, media_support, dataviz_helpers...). sys.path
 # מוגדר פעם אחת (pythonpath ב-pyproject.toml + conftest), ונתיבים בריפו דרך tests.PROJECT_ROOT / tests.TESTS_DIR.
 import os
@@ -8,7 +8,7 @@ import re
 
 from tests import PROJECT_ROOT, TESTS_DIR
 
-AREAS = {"dataviz", "studio", "bot", "web", "gui", "infra", "capture"}
+AREAS = {"dataviz", "studio", "bot", "web", "infra", "capture"}
 
 
 def _areas():

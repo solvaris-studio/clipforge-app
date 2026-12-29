@@ -1,8 +1,35 @@
+// 28.12.2026 (2.5): ריחוף או מיקוד על כרטיס - שלושה רגעים מהקליפ בלולאה (נוצר בפעם הראשונה, ואז מהמטמון)
+function _motionOnHover(card, img) {
+  const still = img.src;
+  let wanted = false;
+  const on = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    wanted = true;
+    const next = new Image();
+    next.onload = () => { if (wanted) img.src = next.src; };
+    next.src = still + "&motion=1";
+  };
+  const off = () => { wanted = false; if (img.src !== still) img.src = still; };
+  card.addEventListener("pointerenter", on);
+  card.addEventListener("pointerleave", off);
+  card.addEventListener("focusin", on);
+  card.addEventListener("focusout", off);
+}
+
 async function loadGallery() {
-  const res = await fetch("/api/clips");
-  const clips = await res.json();
+  // מעבר מהיר בין מסכים: רק הטעינה האחרונה מציירת. התגיות מגיעות עם הרשימה - לא שתי בקשות לכל קליפ
+  const request = uiLatest("gallery");
+  let clips;
+  try {
+    const [res] = await Promise.all([fetch("/api/clips?details=1", {signal: request.signal}), _populateGalleryTagFilterOptions()]);
+    if (!res.ok) throw new Error(String(res.status));
+    clips = await res.json();
+  } catch (e) {
+    if (!uiIsAbort(e) && request.current()) uiToast("טעינת הגלריה נכשלה", "bad");
+    return;
+  }
+  if (!request.current()) return;
   _clipTagsByPath = {};
-  await _populateGalleryTagFilterOptions();
   const list = document.getElementById("galleryList");
   list.innerHTML = "";
   if (!clips.length) {
@@ -18,8 +45,8 @@ async function loadGallery() {
       // loading="lazy" - גלריה עם עשרות קליפים לא אמורה לבקש עשרות thumbnails
       // בבת אחת; הדפדפן טוען רק את מה שבפועל בתוך/קרוב לאזור הנראה.
       const img = document.createElement("img");
-      img.src = "/api/clips/thumbnail?path=" + encodeURIComponent(clip.path);
       img.loading = "lazy";
+      img.src = "/api/clips/thumbnail?path=" + encodeURIComponent(clip.path);
       img.alt = clip.name;
       // קליפ ש-ffmpeg נכשל לחלץ ממנו פריים (קובץ פגום וכו') - לא משאיר <img> שבור,
       // רק מסתיר אותה; השם עדיין מוצג ואפשר עדיין לבחור את הכרטיס.
@@ -35,10 +62,12 @@ async function loadGallery() {
       card.appendChild(name);
       card.appendChild(tagsBox);
       card.appendChild(friendTagsBox);
+      _motionOnHover(card, img);
       card.onclick = () => selectClip(clip, card);
       grid.appendChild(card);
-      loadClipTags(clip, tagsBox);
-      loadClipFriendTags(clip, friendTagsBox);
+      _clipTagsByPath[clip.path] = clip.tags || [];
+      _renderClipTags(tagsBox, clip, clip.tags);
+      _renderFriendTags(friendTagsBox, clip.friends);
     }
     list.appendChild(grid);
   }
@@ -54,7 +83,7 @@ async function _populateGalleryTagFilterOptions() {
   const previousValue = select.value;
   const res = await fetch("/api/clips/all_tags");
   const data = await res.json();
-  select.innerHTML = '<option value="">🏷️ כל התגיות</option>';
+  select.innerHTML = '<option value="">כל התגיות</option>';
   for (const tag of data.tags) {
     const opt = document.createElement("option");
     opt.value = tag;
@@ -64,27 +93,13 @@ async function _populateGalleryTagFilterOptions() {
   if (data.tags.includes(previousValue)) select.value = previousValue;
 }
 
-async function loadClipTags(clip, tagsBox) {
-  // רק קורא מטמון קיים (זול) - קריאת AI אמיתית קורית רק בלחיצה מפורשת על
-  // כפתור "🏷️ תייג" (item: content-based auto-tagging), לא אוטומטית כאן.
-  const res = await fetch("/api/clips/tags?path=" + encodeURIComponent(clip.path));
-  const data = await res.json();
-  _clipTagsByPath[clip.path] = data.tags || [];
-  _renderClipTags(tagsBox, clip, data.tags);
-  filterGallery();
-}
-
-async function loadClipFriendTags(clip, friendTagsBox) {
-  // item: friend detection via Discord voice channel presence - נכתב על-ידי
-  // cogs/approval_cog.py (תהליך הבוט) בזמן סריקה; כאן רק קורא את המטמון,
-  // בלי שום פעולה יזומה מהמשתמש (בניגוד לתיוג-AI, שדורש לחיצה מפורשת).
-  const res = await fetch("/api/clips/friend_tags?path=" + encodeURIComponent(clip.path));
-  const data = await res.json();
+// item: friend detection via Discord voice channel presence - נכתב על-ידי cogs/approval_cog.py (תהליך הבוט) בזמן סריקה
+function _renderFriendTags(friendTagsBox, friends) {
   friendTagsBox.innerHTML = "";
-  if (!data.friends || !data.friends.length) return;
+  if (!friends || !friends.length) return;
   const label = document.createElement("span");
   label.className = "gallery-friend-badge";
-  label.textContent = "👥 " + data.friends.join(", ");
+  label.textContent = "👥 " + friends.join(", ");
   friendTagsBox.appendChild(label);
 }
 
@@ -145,6 +160,7 @@ async function generateClipTags(clip, tagsBox, btn) {
       btn.disabled = false;
       btn.textContent = "🏷️ תייג";
     } else {
+      _clipTagsByPath[clip.path] = data.tags || [];
       _renderClipTags(tagsBox, clip, data.tags);
     }
   } catch (e) {
@@ -158,6 +174,7 @@ function selectClip(clip, cardEl) {
   document.getElementById("galleryStatus").textContent = "נבחר: " + clip.name;
   document.getElementById("galleryTiktokBtn").disabled = false;
   document.getElementById("galleryYoutubeBtn").disabled = false;
+  document.getElementById("galleryPublishBtn").disabled = false;
   const preview = document.getElementById("galleryPreview");
   preview.src = "/api/clips/stream?path=" + encodeURIComponent(clip.path);
   preview.hidden = false;
@@ -175,6 +192,11 @@ async function refreshYoutubeButtonState() {
   } catch (e) {
     // רמז מידע-בלבד - כשל רשת פשוט לא מציג אותו, בלי alert.
   }
+}
+
+function publishSelectedClip() {
+  switchTab("outputs");
+  uiLoadLazy("outputs").then(() => openPublishForm(_selectedClipPath)).catch((e) => uiToast(e.message, "warn"));
 }
 
 async function exportToTiktok() {
@@ -256,10 +278,12 @@ async function loadApprovals() {
       card.id = "approvalCard" + clip.id;
 
       const img = document.createElement("img");
-      img.src = "/api/clips/thumbnail?path=" + encodeURIComponent(clip.path);
       img.loading = "lazy";
+      img.src = "/api/clips/thumbnail?path=" + encodeURIComponent(clip.path);
       img.alt = clip.name;
       img.onerror = () => { img.style.display = "none"; };
+
+      _motionOnHover(card, img);
 
       const info = document.createElement("div");
       info.className = "approval-card-info";
@@ -377,8 +401,8 @@ async function toggleThumbnailCandidates(videoId, box) {
       const wrap = document.createElement("div");
       wrap.className = "yt-thumb-candidate";
       const img = document.createElement("img");
-      img.src = `/api/youtube_analytics/${videoId}/thumbnail_candidates/${c.index}/image`;
       img.loading = "lazy";
+      img.src = `/api/youtube_analytics/${videoId}/thumbnail_candidates/${c.index}/image`;
       const btn = document.createElement("button");
       btn.textContent = "✅ הגדר כתמונה ראשית";
       btn.onclick = () => setVideoThumbnail(videoId, c.index, btn);

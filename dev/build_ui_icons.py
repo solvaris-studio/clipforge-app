@@ -62,9 +62,11 @@ EMOJI_ICONS = {
     "🎥": ("video", None), "📼": ("cassette-tape", None), "📐": ("ratio", None), "📏": ("ruler", None), "🧩": ("puzzle", None),
     "🔤": ("type", None), "🛟": ("life-buoy", None), "📍": ("map-pin", None), "📌": ("pin", None), "🩺": ("stethoscope", None),
     "🤖": ("bot", None), "🧰": ("wrench", None), "🧲": ("magnet", None), "🌫": ("cloud-fog", None), "☁": ("cloud", None),
-    "🌘": ("aperture", None), "📦": ("package", None), "🔐": ("lock-keyhole", None), "🔒": ("lock", None), "🔑": ("key-round", None),
+    "🌘": ("aperture", None), "📦": ("package", None), "🔐": ("lock-keyhole", None), "🔒": ("lock", None), "🔓": ("lock-open", None), "🏁": ("flag", None), "🗺": ("map", None),
+    "🌿": ("leaf", None), "🌈": ("rainbow", None), "📻": ("radio", None), "🔑": ("key-round", None),
     "♻": ("recycle", None), "🆕": ("badge-plus", None), "🙂": ("smile", None), "👍": ("thumbs-up", None), "✨": ("sparkles", None),
     "🔢": ("list-ordered", None), "🚨": ("siren", "bad"), "💥": ("bomb", "hot"),
+    "🏠": ("house", None), "🧭": ("compass", None),
     "🏆": ("trophy", "star"), "📡": ("satellite-dish", None), "🛠": ("hammer", None), "🕵": ("scan-eye", None),
     "🎁": ("gift", None), "📸": ("camera", None), "☑": ("square-check", None), "☐": ("square", None),
     # נקודות צבע (צבעי פרופיל, סטטוסים) - נקודה מלאה בצבע המקורי

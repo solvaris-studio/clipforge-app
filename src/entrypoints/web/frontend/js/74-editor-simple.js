@@ -28,7 +28,7 @@ function _veRenderSaveState() {
     box.title = info.error || "";
   } else if (info.state === "saved") {
     text.textContent = "✓ נשמר";
-    const at = info.at && !isNaN(info.at) ? " - " + info.at.toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"}) : "";
+    const at = info.at && !isNaN(info.at) ? " - " + info.at.toLocaleTimeString(uiLocale(), {hour: "2-digit", minute: "2-digit"}) : "";
     box.title = "הפרויקט (תיקייה, הגדרות, יעדים, עריכות קליפים ותור) נשמר אוטומטית" + at;
   } else {
     text.textContent = "";

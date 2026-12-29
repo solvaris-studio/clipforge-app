@@ -195,8 +195,8 @@ def test_the_fake_data_really_reaches_the_screens(editor_server, edge_browser):
         page.evaluate("() => goHome()")
         page.wait_for_function(SCREENS["home"]["ready"], timeout=15000)
         names = page.eval_on_selector_all("#homeProjects .home-project-name", "els => els.map(e => e.textContent)")
-        assert names == ["📁 Rocket League", "📁 Valorant", "📁 Old"]
-        assert page.inner_text("#hwCpuText") == "23%"
+        assert names == ["Rocket League", "Valorant", "Old"]
+        assert page.text_content("#hwCpuText") == "23%"
         assert page.evaluate("() => state.scripts.filter(s => s.is_favorite).map(s => s.id.split('/').pop())") == FAVORITE_SCRIPTS
         assert page.evaluate("() => state.recentScriptNames") == FAKE["/api/scripts/recent"]["names"]
     finally:

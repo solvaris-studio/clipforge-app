@@ -32,14 +32,13 @@ The server prints a link with an access token; open it in your browser. Your set
 ```bash
 uv run ruff check .
 uv run mypy --platform win32
-uv run pytest tests/ -m "not browser and not tk" -n auto --dist loadgroup
+uv run pytest tests/ -m "not browser" -n auto --dist loadgroup
 ```
 
-Tests that drive a real browser (Playwright + Microsoft Edge) and the Tk tests run separately:
+Tests that drive a real browser (Playwright + Microsoft Edge) run separately:
 
 ```bash
 uv run pytest tests/ -m browser -n 2 --dist loadgroup
-uv run pytest tests/ -m tk -n auto --dist loadgroup
 ```
 
 A few rules worth knowing (the test suite checks the first two):

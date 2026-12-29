@@ -11,7 +11,7 @@
 #   4. תחת "Credentials" צור OAuth client ID מסוג "Desktop app".
 #   5. הורד את קובץ ה-JSON ושמור אותו בשורש הפרויקט בשם client_secret.json.
 # בפעם הראשונה שמעלים סרטון ייפתח דפדפן לאישור הרשאה; לאחר מכן הטוקן נשמר
-# ל-youtube_token.json ולא תצטרך לאשר שוב.
+# ל-youtube_token.json (מוצפן למשתמש הזה ב-Windows, ראו utils/shared/protected_file.py) ולא תצטרך לאשר שוב.
 #
 # אם youtube_token.json כבר קיים מלפני הוספת אנליטיקס (item: YouTube Analytics
 # feedback loop) - בפעם הראשונה שמרעננים סטטיסטיקות (לא מעלים) ייפתח דפדפן
@@ -22,6 +22,7 @@
 import json
 import os
 
+from utils.shared import protected_file
 from utils.shared.retry import call_with_retry
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -76,7 +77,10 @@ def _get_credentials(need_captions=False):
 
     creds = None
     if os.path.exists(TOKEN_FILE):
-        creds = Credentials.from_authorized_user_file(TOKEN_FILE, SCOPES)
+        try:
+            creds = Credentials.from_authorized_user_info(json.loads(protected_file.read_text(TOKEN_FILE)), SCOPES)
+        except (OSError, ValueError) as e:   # הועתק ממחשב אחר, או פגום: מתחברים מחדש
+            print(f"⚠️ החיבור השמור ליוטיוב לא נפתח ({e}) - צריך לאשר אותו מחדש.")
 
     wanted = SCOPES + [CAPTIONS_SCOPE] if need_captions else SCOPES
     has_all_scopes = bool(creds) and set(wanted) <= set(creds.scopes or [])
@@ -87,8 +91,7 @@ def _get_credentials(need_captions=False):
         else:
             flow = InstalledAppFlow.from_client_secrets_file(CLIENT_SECRETS_FILE, SCOPES + [CAPTIONS_SCOPE])
             creds = flow.run_local_server(port=0)
-        with open(TOKEN_FILE, "w", encoding="utf-8") as f:
-            f.write(creds.to_json())
+        protected_file.write_text(TOKEN_FILE, creds.to_json())
         from utils.shared import install_files
         install_files.sync_default()   # 17.11.2026: עותק ב-data/ - הטוקן שורד את העדכון הבא של חבילה מותקנת
 
@@ -98,8 +101,7 @@ def _get_credentials(need_captions=False):
 def can_upload_captions():
     """True כשהטוקן השמור כולל את הרשאת הכתוביות (בלי לפתוח חלון הסכמה)."""
     try:
-        with open(TOKEN_FILE, encoding="utf-8") as f:
-            return CAPTIONS_SCOPE in (json.load(f).get("scopes") or [])
+        return CAPTIONS_SCOPE in (json.loads(protected_file.read_text(TOKEN_FILE)).get("scopes") or [])
     except (OSError, ValueError, AttributeError):
         return False
 

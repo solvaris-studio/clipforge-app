@@ -355,9 +355,14 @@ async function deleteVeExportTemplate() {
   const name = _veEl("veExportTemplate").value;
   if (!name || !(await veConfirm(`למחוק את תבנית היצוא "${name}"?`, {danger: true, okLabel: "🗑️ מחק"}))) return;
   const templates = _veLoadPref("veExportTemplates", {});
+  const removed = templates[name];
   delete templates[name];
   _veSavePref("veExportTemplates", templates);
   _veRenderExportTemplates("");
+  uiUndoToast(`🗑️ התבנית "${name}" נמחקה`, () => {
+    _veSavePref("veExportTemplates", {..._veLoadPref("veExportTemplates", {}), [name]: removed});
+    _veRenderExportTemplates(name);
+  });
 }
 
 // --- יחידות עקביות, וגרירה על היחידה משנה את המספר ---

@@ -76,11 +76,13 @@ def _strip_schema(settings):
 async def api_video_editor_profiles_save(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     name = str(payload.get("name", "")).strip()
     if not name:
         return JSONResponse({"error": "שם סגנון חסר."}, status_code=400)
     settings = payload.get("settings") or {}
+    if not isinstance(settings, dict):
+        return JSONResponse({"error": "ההגדרות שנשלחו לא תקינות"}, status_code=400)
     # 24.10.2026: kind=template - "שמור את הפרויקט כתבנית" (בלי הקבצים של התיקייה, ומסומן בקובץ המטא)
     saved = save_video_editor_template(name, settings) if payload.get("kind") == "template" else save_video_editor_profile(name, settings)
     return {"name": name, "settings": saved}
@@ -100,7 +102,7 @@ def api_video_editor_profiles_delete(name: str, request: Request):
 async def api_video_editor_profiles_rename(name: str, request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     new_name = str(payload.get("new_name", "")).strip()
     try:
         renamed = rename_video_editor_profile(name, new_name)
@@ -115,7 +117,7 @@ async def api_video_editor_profiles_duplicate(name: str, request: Request):
     """item: שכפול פרופיל / "שמור בשם..." - יוצר עותק חדש בלי לגעת במקור."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     new_name = str(payload.get("new_name", "")).strip()
     try:
         duplicated = duplicate_video_editor_profile(name, new_name)
@@ -151,7 +153,7 @@ async def api_video_editor_profiles_import(request: Request):
     דריסת פרופיל קיים באותו שם (ה-JS שואל לפני שליחה חוזרת עם overwrite)."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     name = str(payload.get("name", "")).strip()
     settings = payload.get("settings") or {}
     overwrite = bool(payload.get("overwrite"))
@@ -181,7 +183,7 @@ async def api_video_editor_profiles_revert(name: str, request: Request):
     סופר מהסוף, -1=האחרונה שנשמרה בהיסטוריה)."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         index = int(payload.get("index"))
     except (TypeError, ValueError):
@@ -204,7 +206,7 @@ def api_video_editor_profiles_meta_all():
 async def api_video_editor_profiles_annotate(name: str, request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     tags = payload.get("tags")
     if isinstance(tags, str):
         tags = [t for t in tags.replace("،", ",").split(",")]
@@ -219,7 +221,7 @@ async def api_video_editor_profiles_annotate(name: str, request: Request):
 async def api_video_editor_profile_default(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         set_default_video_editor_profile(payload.get("name") or None)
     except ValueError as e:
@@ -233,7 +235,7 @@ async def api_video_editor_profiles_set_field(name: str, request: Request):
     """item 65: "מזג שדה" מתצוגת ההשוואה - מעתיק ערך של שדה בודד לפרופיל."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         settings = set_video_editor_profile_field(name, str(payload.get("field", "")), payload.get("value"))
     except ValueError as e:
@@ -252,7 +254,7 @@ def api_video_editor_profiles_export_all():
 async def api_video_editor_profiles_import_all(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         result = import_all_video_editor_profiles(payload.get("data"), strategy=str(payload.get("strategy") or "skip"))
     except ValueError as e:
@@ -267,7 +269,7 @@ async def api_video_editor_profiles_set_parent(name: str, request: Request):
     """item 68: ירושה - קובע/מבטל את פרופיל-ההורה."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         return set_video_editor_profile_parent(name, payload.get("parent") or None)
     except ValueError as e:
@@ -324,7 +326,7 @@ def api_video_editor_profile_backups_list():
 async def api_video_editor_profile_backups_restore(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         result = restore_video_editor_profile_backup(str(payload.get("id", "")), mode=str(payload.get("mode") or "merge_missing"))
     except ValueError as e:
@@ -345,7 +347,7 @@ async def api_video_editor_profile_trash_restore(entry_id: str, request: Request
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = {}
     try:

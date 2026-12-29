@@ -55,10 +55,7 @@ def _check_python_interpreter():
     exe = get_python_executable()
     ok = bool(exe)
     detail = exe if ok else t("לא נמצא Python גלובלי - הרצת סקריפטים תיכשל (רלוונטי בעיקר לגרסה הארוזה/exe)")
-    # _fix_word_order=False על ה"שם" (לא על detail) - השם הזה מוצג תמיד ביחד
-    # עם אייקון ✅/❌ (ב-gui_manager.pyw), לא לבד. אם היה מתוקן כאן וגם על
-    # המחרוזת המשולבת שם, זה הופך פעמיים ולא מתקן שום דבר.
-    return (t("פרשן Python להרצת סקריפטים", _fix_word_order=False), ok, detail)
+    return (t("פרשן Python להרצת סקריפטים"), ok, detail)
 
 
 def _check_database():
@@ -66,13 +63,13 @@ def _check_database():
         os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
         with db.connect(DB_PATH) as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS _diagnostics_check (id INTEGER PRIMARY KEY)")
-        return (t("מסד נתונים (clipforge_data.db)", _fix_word_order=False), True, DB_PATH)
+        return (t("מסד נתונים (clipforge_data.db)"), True, DB_PATH)
     except Exception as e:
-        return (t("מסד נתונים (clipforge_data.db)", _fix_word_order=False), False, str(e))
+        return (t("מסד נתונים (clipforge_data.db)"), False, str(e))
 
 
 def _check_scripts_syntax():
-    scripts = sorted(glob.glob(os.path.join(SCRIPTS_DIR, "**", "*.py"), recursive=True))
+    scripts = sorted(glob.glob(os.path.join(glob.escape(SCRIPTS_DIR), "**", "*.py"), recursive=True))
     broken = []
     with tempfile.TemporaryDirectory() as tmp_cache:
         for path in scripts:
@@ -83,7 +80,7 @@ def _check_scripts_syntax():
                 broken.append(f"{os.path.relpath(path, BASE_DIR)}: {e.msg}")
     ok = not broken
     detail = t("{n} סקריפטים נבדקו", n=len(scripts)) if ok else "; ".join(broken)
-    return (t("תקינות תחבירית של my_scripts ({n} קבצים)", n=len(scripts), _fix_word_order=False), ok, detail)
+    return (t("תקינות תחבירית של my_scripts ({n} קבצים)", n=len(scripts)), ok, detail)
 
 
 def _check_disk_space():
@@ -91,9 +88,9 @@ def _check_disk_space():
         _, _, free = shutil.disk_usage(BASE_DIR)
         free_gb = free / (1024**3)
         ok = free_gb > 2
-        return (t("שטח פנוי בכונן הפרויקט", _fix_word_order=False), ok, t("{gb} GB פנויים", gb=f"{free_gb:.1f}"))
+        return (t("שטח פנוי בכונן הפרויקט"), ok, t("{gb} GB פנויים", gb=f"{free_gb:.1f}"))
     except Exception as e:
-        return (t("שטח פנוי בכונן הפרויקט", _fix_word_order=False), False, str(e))
+        return (t("שטח פנוי בכונן הפרויקט"), False, str(e))
 
 
 def _check_workspace():
@@ -106,9 +103,9 @@ def _check_workspace():
         with open(probe_path, "w", encoding="utf-8") as f:
             f.write("ok")
         os.remove(probe_path)
-        return (t("תיקיית workspace/ (קליפים/תוצרים)", _fix_word_order=False), True, WORKSPACE_DIR)
+        return (t("תיקיית workspace/ (קליפים/תוצרים)"), True, WORKSPACE_DIR)
     except Exception as e:
-        return (t("תיקיית workspace/ (קליפים/תוצרים)", _fix_word_order=False), False, str(e))
+        return (t("תיקיית workspace/ (קליפים/תוצרים)"), False, str(e))
 
 
 def _check_render_lock():
@@ -116,7 +113,7 @@ def _check_render_lock():
     מצב תקין לגמרי (רינדור אמיתי רץ כרגע), רק "תקוע" (is_stale) נחשב כשל -
     ראו ui/dashboard.py/status_cog.py/web_app.py לאותו מידע בדיוק במקומות אחרים."""
     status = get_render_lock_status()
-    name = t("מנעול רינדור חוצה-תהליכים", _fix_word_order=False)
+    name = t("מנעול רינדור חוצה-תהליכים")
     if status is None:
         return (name, True, t("פנוי"))
     if status["is_stale"]:
@@ -131,7 +128,7 @@ def _check_orphaned_ffmpeg_processes():
     כבר לא שומר עליו). לא בהכרח תקלה - יכול להיות רינדור לגיטימי ממשיך
     לעבוד - אבל בדיוק המצב הזה גרם לבלבול אמיתי פעם, אז שווה להראות במפורש
     במקום להשאיר אותו שקוף."""
-    name = t("תהליכי ffmpeg/ffprobe יתומים", _fix_word_order=False)
+    name = t("תהליכי ffmpeg/ffprobe יתומים")
     if psutil is None:
         return (name, True, t("psutil לא מותקן - הבדיקה מדולגת"))
     orphaned = []
@@ -164,7 +161,7 @@ def _check_credentials_configured():
     check_validity() - מופעל רק על-פי-בקשה מפורשת, לא כאן). "לא מוגדר" הוא
     מצב לגיטימי (למשל אין צורך ב-GEMINI_API_KEY אם לא משתמשים בזיהוי AI
     בכלל) ולא נחשב כשל - ok=True תמיד, זו תצוגה בלבד."""
-    name = t("Credentials מוגדרים (Gemini/Twitch/Discord)", _fix_word_order=False)
+    name = t("Credentials מוגדרים (Gemini/Twitch/Discord)")
     configured = check_credentials_configured()
     parts = []
     for key, is_set in configured.items():
@@ -176,7 +173,7 @@ def _check_credentials_configured():
 def _check_gemini_key():
     """מפתח Gemini חסר אינו שגיאה קטלנית (הכל ממשיך לעבוד עם נפילה לתבנית/שיפוט מקומי), אבל זה
     בדיוק מה שגורם ל"למה אין כותרות AI?" - לכן כאן זה מוצג בבירור כאזהרה, לא רק כ-➖ בשורת ה-credentials."""
-    name = t("מפתח Gemini API", _fix_word_order=False)
+    name = t("מפתח Gemini API")
     if check_credentials_configured().get("GEMINI_API_KEY"):
         return (name, True, t("מוגדר"))
     return (name, False, t("חסר - זיהוי AI של קליפים, כותרות ו-SEO יעבדו רק בתבנית/שיפוט מקומי. הגדר GEMINI_API_KEY ב-.env או ב-Credential Manager"))
@@ -187,12 +184,12 @@ def _check_data_json_files():
     עם מילון/רשימה ברמה העליונה. קובץ פגום הוא הסיבה הנפוצה ל"ההגדרות שלי נעלמו" אחרי כיבוי באמצע כתיבה.
     23.10.2026: גם קובצי ההגדרות המוכרים (data_paths.CHECKED_JSON) איפה שהם - כשיעברו לתיקיות לפי נושא, הבדיקה לא
     תהפוך ל"0 קבצים, תקין"."""
-    name = t("קובצי הנתונים ב-data/ (JSON)", _fix_word_order=False)
+    name = t("קובצי הנתונים ב-data/ (JSON)")
     if not os.path.isdir(DATA_DIR):
         return (name, True, t("תיקיית data/ עוד לא נוצרה - תיווצר בהרצה הראשונה"))
     broken, checked = [], 0
     known = [data_paths.path(json_name, DATA_DIR) for json_name in data_paths.CHECKED_JSON]
-    paths = {os.path.normcase(p): p for p in glob.glob(os.path.join(DATA_DIR, "*.json")) + [p for p in known if os.path.isfile(p)]}
+    paths = {os.path.normcase(p): p for p in glob.glob(os.path.join(glob.escape(DATA_DIR), "*.json")) + [p for p in known if os.path.isfile(p)]}
     for path in sorted(paths.values()):
         checked += 1
         try:
@@ -245,7 +242,7 @@ def _check_wake_timers():
     """הערת המחשב למשימות מתוזמנות (utils/bot/wake_timer.py): מצב ההגדרה, המועד הרשום, ו-'Allow wake timers' בתוכנית
     החשמל של Windows (powercfg /query - קריאה בלבד). כבוי = תקין. powercfg /waketimers דורש הרשאות מנהל - מוזכר רק כשזמין."""
     from utils.bot import wake_timer
-    name = t("הערת המחשב למשימות מתוזמנות", _fix_word_order=False)
+    name = t("הערת המחשב למשימות מתוזמנות")
     state = wake_timer.load_state()
     if not state["enabled"]:
         return (name, True, t("כבוי (מופעל במסך המשימות המתוזמנות)"))

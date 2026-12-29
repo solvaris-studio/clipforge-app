@@ -24,8 +24,8 @@ ClipForge is a video studio for gameplay clips and data videos that runs on the 
 ## Type
 
 - Python application for Windows 10/11 (Python 3.11 or newer, version pinned in `.python-version`), managed with `uv` (`pyproject.toml`, `uv.lock`, no build backend).
-- Four independent processes that talk only through files on disk: the browser studio (`src/entrypoints/web_app.py`, FastAPI + a browser UI), the desktop control center (`src/entrypoints/gui_manager.pyw`, customtkinter), the Discord bot (`src/entrypoints/main.py`) and a read-only status page (`src/entrypoints/web_dashboard.py`).
-- Layout: `src/` (cogs, dataviz engine, entrypoints, templates, ui, utils), `my_scripts/` (automation scripts run as subprocesses), `tests/`, `dev/` (build, export and docs tools), `docs/` (user docs and `docs/development.md`), `assets/`.
+- Three independent processes that talk only through files on disk: the browser studio (`src/entrypoints/web_app.py`, FastAPI + a browser UI), the Discord bot (`src/entrypoints/main.py`) and a read-only status page (`src/entrypoints/web_dashboard.py`).
+- Layout: `src/` (cogs, dataviz engine, entrypoints, templates, utils), `my_scripts/` (automation scripts run as subprocesses), `tests/`, `dev/` (build, export and docs tools), `docs/` (user docs and `docs/development.md`), `assets/`.
 - Needs FFmpeg on `PATH` or in `ffmpeg/bin/` (the code uses `libx264`, `vidstab`, `zscale`, `drawtext`, so a "full" or "essentials" GPL build). An NVIDIA GPU is optional (NVENC).
 - `docs/development.md` describes the architecture, the scripts and the release flow in detail. Read the section you need before changing that area.
 
@@ -43,9 +43,8 @@ The server prints a link with an access token; open it in the browser. Settings 
 ```bash
 uv run ruff check .
 uv run mypy --platform win32
-uv run pytest tests/ -m "not browser and not tk" -n auto --dist loadgroup
+uv run pytest tests/ -m "not browser" -n auto --dist loadgroup
 uv run pytest tests/ -m browser -n 2 --dist loadgroup
-uv run pytest tests/ -m tk -n auto --dist loadgroup
 ```
 
 The browser tests need Playwright and Microsoft Edge. CI fails if coverage drops below the floor in `pyproject.toml`. Say which of these you ran and which you could not.

@@ -22,16 +22,16 @@ def _saved(tmp_path):
 def test_a_new_install_gets_neutral_values_written_once(tmp_path):
     assert install_profile.read(str(tmp_path / "config.json"))["steam_country"] == "us"
     settings = _ensure(tmp_path)
-    assert (settings["rss_keywords"], settings["steam_country"], settings["steam_language"], settings["docker_container"]) == (
-        [], "us", "english", "")
+    assert (settings["rss_keywords"], settings["steam_country"], settings["steam_language"]) == (
+        [], "us", "english")
     assert _saved(tmp_path) == {**NEW, "language": "en"}
 
 
 def test_an_existing_install_keeps_hebrew_and_gets_the_same_neutral_defaults(tmp_path):
     (tmp_path / "config.json").write_text(json.dumps({"theme": "Pink"}), encoding="utf-8")
     settings = _ensure(tmp_path)
-    assert (settings["language"], settings["steam_country"], settings["docker_container"], settings["rss_keywords"]) == (
-        "he", "us", "", [])
+    assert (settings["language"], settings["steam_country"], settings["rss_keywords"]) == (
+        "he", "us", [])
     assert _saved(tmp_path) == {**NEW, "theme": "Pink", "language": "he"}
     before = (tmp_path / "config.json").read_bytes()
     _ensure(tmp_path)
@@ -41,30 +41,13 @@ def test_an_existing_install_keeps_hebrew_and_gets_the_same_neutral_defaults(tmp
 def test_an_english_install_without_the_keys_is_a_new_one_and_own_values_are_kept(tmp_path):
     (tmp_path / "config.json").write_text(json.dumps({"language": "en", "steam_country": "de"}), encoding="utf-8")
     settings = _ensure(tmp_path)
-    assert (settings["steam_country"], settings["steam_language"], settings["docker_container"]) == ("de", "english", "")
+    assert (settings["steam_country"], settings["steam_language"]) == ("de", "english")
 
 
 def test_a_broken_config_is_not_overwritten(tmp_path):
     (tmp_path / "config.json").write_text("{not json", encoding="utf-8")
-    assert _ensure(tmp_path)["docker_container"] == ""
+    assert _ensure(tmp_path)["steam_country"] == "us"
     assert (tmp_path / "config.json").read_text(encoding="utf-8") == "{not json"
-
-
-def test_the_desktop_keeps_the_keys_it_does_not_own_when_it_saves(tmp_path, monkeypatch):
-    from utils.shared import state as state_module
-    config = tmp_path / "config.json"
-    config.write_text(json.dumps({"language": "he", "rss_keywords": ["mine"], "steam_country": "fr"}), encoding="utf-8")
-    monkeypatch.setattr(state_module, "CONFIG_FILE", str(config))
-    monkeypatch.setattr(state_module, "CONFIG_LOCK_FILE", str(config) + ".lock")
-    app_state = state_module.state
-    for _key, (attr, _type, _default) in state_module.CONFIG_SCHEMA.items():   # load_config משנה את ה-singleton - מחזירים אחרי
-        monkeypatch.setattr(app_state, attr, getattr(app_state, attr))
-    monkeypatch.setattr(app_state, "ui_settings", dict(app_state.ui_settings))
-    app_state.load_config()
-    assert app_state.docker_container == ""   # קובץ בלי המפתח - בלי Docker
-    app_state.save_config()
-    saved = json.loads(config.read_text(encoding="utf-8"))
-    assert (saved["rss_keywords"], saved["steam_country"], saved["docker_container"]) == (["mine"], "fr", "")
 
 
 def test_the_daily_jobs_run_on_local_time():

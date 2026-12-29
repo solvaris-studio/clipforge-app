@@ -180,21 +180,6 @@ async function openDatavizSettings() {
   }
 }
 
-// --- עיצוב (ערכת נושא/צבע מותאם/שפת ה-GUI השולחני) ---
-let _themesCache = {};
-let _selectedThemeName = "Green";
-
-function _applyAccentLive() {
-  // בונוס - עמוד הדפדפן עצמו (בניגוד ל-GUI השולחני) לא צריך הפעלה מחדש כדי
-  // להחיל צבע חדש, זה רק משתנה CSS. לא חובה לתכונה הזו, אבל חינם כמעט.
-  const colors = _themesCache[_selectedThemeName];
-  // גל 15: --brand הוא המקור - --color-accent וכל הגוונים הנגזרים (רך/קו/טבעת) מחושבים ממנו
-  if (colors) {
-    document.documentElement.style.setProperty("--brand", colors.accent);
-    document.documentElement.style.setProperty("--brand-strong", `color-mix(in srgb, ${colors.accent} 72%, white)`);
-  }
-}
-
 // item: מספור סרטונים - עריכה בפועל של "מספר התחלתי" (לא רק שדה שנטען מחדש
 // עם אותו ערך) היא "שינוי ידני" מפורש - מאפסת את המונה בפועל על הדיסק
 // *עכשיו*, זהה בעיקרון ל-ui/settings_tab.py's _on_number_start_changed
@@ -224,7 +209,7 @@ function populateSchedulerScriptDropdown() {
   for (const s of state.scripts) {
     const opt = document.createElement("option");
     opt.value = s.id;
-    opt.textContent = s.name;
+    opt.textContent = s.name.replace(/^[^\p{L}]+/u, "");
     select.appendChild(opt);
   }
 }
@@ -285,7 +270,7 @@ async function saveWakeTimer() {
 
 async function refreshSchedulerTaskList() {
   loadWakeTimer();
-  const res = await fetch("/api/scheduler/tasks");
+  const res = await fetch(uiLangUrl("/api/scheduler/tasks"));
   const tasks = await res.json();
   const container = document.getElementById("schedulerList");
   container.innerHTML = "";
@@ -369,7 +354,7 @@ async function loadRocketSettings() {
   for (const name of presetsData.presets) {
     const opt = document.createElement("option");
     opt.value = name;
-    opt.textContent = name;
+    opt.textContent = name.replace(/^[^\p{L}]+/u, "");
     presetSelect.appendChild(opt);
   }
   if (settings.preset) presetSelect.value = settings.preset;
@@ -469,8 +454,7 @@ async function playSoundboardSound(sound) {
 // --- גלריית קליפים + אשף יצוא ל-TikTok/YouTube (זהה ל-ui/stats_tab.py) ---
 let _selectedClipPath = null;
 let _youtubeStatusPoll = null;
-// תגיות שכבר נטענו לכל קליפ (path -> tags[]), למסנן "סנן לפי תגית" - נמלא
-// אסינכרונית תוך כדי loadClipTags, אז filterGallery() נקרא שוב בכל פעם שתגית
-// חדשה מגיעה (item: clip gallery search/filter by tag).
+// תגיות שכבר נטענו לכל קליפ (path -> tags[]), למסנן "סנן לפי תגית" - מגיע
+// עם רשימת הקליפים ב-loadGallery (item: clip gallery search/filter by tag).
 let _clipTagsByPath = {};
 

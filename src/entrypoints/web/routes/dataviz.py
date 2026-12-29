@@ -23,13 +23,15 @@ from dataviz.web import batch as dataviz_batch
 from dataviz.web import notify as dataviz_notify
 from dataviz.web import story_templates as dataviz_story_templates
 from dataviz.web import factcheck as dataviz_factcheck
+from dataviz.web import ranges as dataviz_ranges
 from dataviz.web import trash as dataviz_trash
 from dataviz.web import data as dataviz_data, episodes as dataviz_episodes, handoff as dataviz_handoff, kits as dataviz_kits, preview as dataviz_preview, publish as dataviz_publish
 
 from entrypoints import web_app as W
 from utils.shared import export_dir
 from utils.shared import workspace_dir as layout
-from utils.shared import data_paths
+from utils.shared import data_paths, ui_catalog
+from utils.shared.atomic_write import replace_file
 
 router = APIRouter()
 
@@ -168,7 +170,7 @@ async def api_dataviz_send(orientation: str, name: str, request: Request):
     if not path:
         return JSONResponse({"error": "החבילה לא נמצאה."}, status_code=404)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = {}
     payload = payload if isinstance(payload, dict) else {}
@@ -179,10 +181,9 @@ async def api_dataviz_send(orientation: str, name: str, request: Request):
     if payload.get("publish_at"):
         from datetime import datetime, timezone
         try:
-            when = datetime.fromisoformat(str(payload["publish_at"]))
-        except ValueError:
+            when = datetime.fromisoformat(str(payload["publish_at"])).astimezone(timezone.utc)
+        except (ValueError, OSError, OverflowError):   # OSError / OverflowError: שנה מחוץ לתחום, ב-Windows
             return JSONResponse({"error": "זמן הפרסום לא תקין."}, status_code=400)
-        when = when.astimezone(timezone.utc) if when.tzinfo else when.astimezone().astimezone(timezone.utc)
         if when <= datetime.now(timezone.utc):
             return JSONResponse({"error": "זמן הפרסום צריך להיות בעתיד."}, status_code=400)
         if target != "youtube":
@@ -272,7 +273,7 @@ async def api_dataviz_package_metadata(orientation: str, name: str, request: Req
     if not path:
         return JSONResponse({"error": "החבילה לא נמצאה."}, status_code=404)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -293,7 +294,7 @@ async def api_dataviz_decide(orientation: str, name: str, request: Request):
     if not path:
         return JSONResponse({"error": "החבילה לא נמצאה."}, status_code=404)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = {}
     decision = payload.get("decision") if isinstance(payload, dict) else None
@@ -399,7 +400,7 @@ def _maker_episodes_running() -> set:
 @router.post("/api/dataviz/narration_draft")
 @W.limiter.limit("10/minute")
 async def api_dataviz_narration_draft(request: Request):
-    """20.10.2026: טיוטת תסריט קריינות מהנתונים (Gemini לפי כללי המכסה; בלעדיו - טיוטה מקומית). לא כותב כלום -
+    """20.10.2026: טיוטת תסריט קריינות מהנתונים. scope: רגעים בולטים / כל אירוע / שניהם; gemini: ניסוח ב-Gemini (רק כשביקשו). לא כותב כלום -
     הדפדפן שם את השורות בטיוטה של story.script."""
     payload, error = await _json_body(request)
     if error:
@@ -410,10 +411,11 @@ async def api_dataviz_narration_draft(request: Request):
         return JSONResponse({"error": "הפרק לא נמצא."}, status_code=404)
     overrides = dataviz_episodes.load_overrides_for_path(folder)
     draft = payload.get("draft") if isinstance(payload.get("draft"), dict) else {}
+    scope = payload.get("scope") if payload.get("scope") in dataviz_narration_draft.SCOPES else "moments"
     try:
         if draft:
             overrides = dataviz_episodes.draft_overrides(overrides, draft)
-        return await run_in_threadpool(dataviz_narration_draft.draft, folder, overrides)
+        return await run_in_threadpool(dataviz_narration_draft.draft, folder, overrides, scope=scope, gemini=payload.get("gemini") is True)
     except dataviz_episodes.EpisodeError as e:
         return JSONResponse({"error": str(e)}, status_code=e.status)
     except ConfigError as e:
@@ -620,7 +622,7 @@ async def api_dataviz_story_template(request: Request, action: str):
 @router.get("/api/dataviz/catalog")
 def api_dataviz_catalog(q: str = "", lang: str = "he"):
     """20.10.2026: קטלוג מקורות הנתונים (למ"ס, הבנק העולמי, OECD) - רשימה קבועה עם חיפוש. בלי הורדה."""
-    return {"items": dataviz_catalog.list_catalog(q, "en" if lang == "en" else "he")}   # 30.10.2026: בשפת הממשק
+    return {"items": dataviz_catalog.list_catalog(q, ui_catalog.base(lang))}   # 30.10.2026: בשפת הממשק
 
 
 @router.post("/api/dataviz/catalog/fetch")
@@ -631,7 +633,7 @@ async def api_dataviz_catalog_fetch(request: Request):
     payload, error = await _json_body(request)
     if error:
         return error
-    lang = "en" if payload.get("lang") == "en" else "he"   # 30.10.2026: הלמ"ס בשפת הממשק
+    lang = ui_catalog.base(payload.get("lang"))   # 30.10.2026: הלמ"ס בשפת הממשק
     try:
         if payload.get("target") == "source":
             result = dataviz_catalog.to_source(_dataviz_dir(), payload.get("id"), payload.get("episode"), lang=lang)
@@ -707,7 +709,7 @@ async def api_dataviz_run(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -805,9 +807,11 @@ def api_dataviz_outputs(episode: str = ""):
             except OSError:
                 continue
             if entry.is_file(follow_symlinks=False) and name.endswith(".mp4"):
-                package = os.path.isfile(os.path.join(folder, os.path.splitext(name)[0] + dataviz_publish.SIDECAR_SUFFIX))
+                stem = os.path.join(folder, os.path.splitext(name)[0])
+                package = os.path.isfile(stem + dataviz_publish.SIDECAR_SUFFIX)
                 rows.append({"kind": "video", "orientation": orientation, "name": name, "mode": _video_mode(name),
-                             "size": stat.st_size, "mtime": stat.st_mtime, "has_package": package, "folder": folder})
+                             "size": stat.st_size, "mtime": stat.st_mtime, "has_package": package, "folder": folder,
+                             "thumb": os.path.isfile(stem + "_thumb.jpg")})
             elif entry.is_dir(follow_symlinks=False) and name.endswith(("_stills", "_share")):
                 share = name.endswith("_share")   # גל 42: תמונה ו-GIF לשיתוף
                 pngs = sorted(f for f in os.listdir(entry.path) if f.lower().endswith((".png", ".gif") if share else ".png"))
@@ -818,7 +822,7 @@ def api_dataviz_outputs(episode: str = ""):
 
 
 def _serve(path, download):
-    kind = "image/png" if path.lower().endswith(".png") else "image/gif" if path.lower().endswith(".gif") else "video/mp4"
+    kind = {".png": "image/png", ".gif": "image/gif", ".jpg": "image/jpeg"}.get(os.path.splitext(path)[1].lower(), "video/mp4")
     if download:
         return FileResponse(path, media_type=kind, filename=os.path.basename(path))
     return FileResponse(path, media_type=kind)
@@ -886,13 +890,13 @@ def api_dataviz_help(lang: str = "he"):
     """גל 42: מדריך המנוע - תרשימים, מצבים, יעדים, תוספות, כל ההגדרות ושורת הפקודה (dataviz/help.py).
     lang=en (גל 47) - באנגלית."""
     from dataviz.help import help_sections
-    return {"sections": help_sections("en" if lang == "en" else "he")}
+    return {"sections": help_sections(ui_catalog.normalize(lang))}
 
 
 @router.get("/api/dataviz/media/{orientation}/{name}")
 def api_dataviz_media(orientation: str, name: str, download: int = 0):
-    """סרטון תוצר (תומך בטווחי בייטים לנגן, וב-download=1 להורדה)."""
-    path = _safe_file(orientation, name) if name.endswith(".mp4") else None
+    """סרטון תוצר (תומך בטווחי בייטים לנגן, וב-download=1 להורדה), או התמונה הממוזערת שלו."""
+    path = _safe_file(orientation, name) if name.endswith((".mp4", "_thumb.jpg")) else None
     if not path:
         return JSONResponse({"error": "הקובץ לא נמצא."}, status_code=404)
     return _serve(path, download)
@@ -915,7 +919,7 @@ async def api_dataviz_create_episode(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -942,7 +946,7 @@ async def api_dataviz_import_folder(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -1050,7 +1054,7 @@ async def api_dataviz_source_mapping(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict) or not isinstance(payload.get("mapping"), dict):
@@ -1064,6 +1068,26 @@ async def api_dataviz_source_mapping(request: Request):
     return result
 
 
+@router.post("/api/dataviz/episodes/source_filter")
+@W.limiter.limit("30/minute")
+async def api_dataviz_source_filter(request: Request):
+    """28.12.2026: סינון שורות של מקור לפי קטגוריה - {episode, source, column, values}. נכתב ל-override בלבד."""
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    payload, error = await _json_body(request)
+    if error:
+        return error
+    name = str(payload.get("episode", ""))
+    try:
+        result = await run_in_threadpool(dataviz_ranges.set_filter, _dataviz_dir(), name, payload.get("source"), payload.get("column"), payload.get("values"))
+    except dataviz_episodes.EpisodeError as e:
+        return JSONResponse({"error": str(e)}, status_code=e.status)
+    except (KeyError, ValueError, OSError) as e:
+        return JSONResponse({"error": str(e)[:300]}, status_code=400)
+    W.audit_log.record_action("web", "dataviz_source_filter", details=name, username=request.client.host if request.client else None)
+    return result
+
+
 @router.post("/api/dataviz/episodes/hide")
 @W.limiter.limit("30/minute")
 async def api_dataviz_hide_episode(request: Request):
@@ -1071,7 +1095,7 @@ async def api_dataviz_hide_episode(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict) or not isinstance(payload.get("hidden"), bool):
@@ -1114,7 +1138,7 @@ async def api_dataviz_save_episode_settings(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict) or not (payload.get("settings") is None or isinstance(payload.get("settings"), dict)):
@@ -1307,7 +1331,7 @@ def api_dataviz_episode_editor(episode: str = "", lang: str = "he"):
         return JSONResponse({"error": "הפרק לא נמצא."}, status_code=404)
     try:
         overview = dataviz_preview.episode_overview(folder, overrides)
-        return dataviz_episodes.editor_data(_dataviz_dir(), episode, overview["entities"], overview["date_range"], "en" if lang == "en" else "he")
+        return dataviz_episodes.editor_data(_dataviz_dir(), episode, overview["entities"], overview["date_range"], ui_catalog.normalize(lang))
     except dataviz_episodes.EpisodeError as e:
         return JSONResponse({"error": str(e)}, status_code=e.status)
     except (ConfigError, ValueError, KeyError, OSError) as e:   # 23.10.2026: גם KeyError / OSError מנתונים שלא נבנים - 400
@@ -1330,7 +1354,7 @@ async def api_dataviz_episode_override(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict) or not isinstance(payload.get("set") or {}, dict) or not isinstance(payload.get("unset") or [], list):
@@ -1355,6 +1379,7 @@ _DATA_PARTS = {
     "music": lambda folder, ov, source: dataviz_data.music_info(folder, ov),
     "clean": lambda folder, ov, source: dataviz_data.cleaning_report(folder, ov),   # גל 52
     "table": lambda folder, ov, source: dataviz_data.source_table(folder, ov, source),   # 20.10.2026: עריכה בטבלה
+    "ranges": lambda folder, ov, source: dataviz_ranges.presets(folder, ov),   # 28.12.2026: טווחי זמן מוכנים
     "facts": lambda folder, ov, source: dataviz_factcheck.fact_check(folder, ov),   # 20.10.2026: בדיקת עובדות
 }
 
@@ -1395,7 +1420,7 @@ async def api_dataviz_convert_table(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -1414,7 +1439,7 @@ async def api_dataviz_update_data(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -1442,7 +1467,7 @@ async def api_dataviz_add_source(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -1527,7 +1552,7 @@ async def _json_body(request: Request):
     if not W._is_same_origin(request):
         return None, JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -1637,7 +1662,7 @@ async def api_dataviz_output_to_studio(request: Request):
     if error:
         return error
     orientation, name = str(payload.get("orientation", "")), str(payload.get("name", ""))
-    source = _safe_file(orientation, name) if name.endswith(".mp4") else None
+    source = _safe_file(orientation, name) if name.endswith((".mp4", "_thumb.jpg")) else None
     if not source:
         return JSONResponse({"error": "הסרטון לא נמצא."}, status_code=404)
     try:
@@ -1654,7 +1679,7 @@ async def api_dataviz_csv_columns(request: Request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     """כותרות העמודות של CSV שנבחר בדפדפן (לא נכתב דבר) - למילוי רשימות הבחירה בטופס."""
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     text = payload.get("csv_text") if isinstance(payload, dict) else None
@@ -1672,7 +1697,7 @@ async def api_dataviz_smart_guess(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     files = payload.get("files") if isinstance(payload, dict) else None
@@ -1851,7 +1876,7 @@ def _write_queue_file(path, data):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
 
 
 # ---------- גל 45: ספריית מפות והקלטות קריינות ----------

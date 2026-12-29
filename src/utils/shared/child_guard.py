@@ -71,3 +71,25 @@ def tie_to_this_process(process: Any) -> bool:
         return bool(kernel32.AssignProcessToJobObject(job, int(handle)))
     except Exception:
         return False
+
+
+# תהליך שמפעיל תהליכים משלו: ילד שנוצר לפני השיוך לא יורש אותו ונשאר לרוץ (python.exe של ה-venv מפעיל את ה-Python האמיתי תוך
+# אלפיות שנייה). לכן מפעילים אותו מושהה - creationflags=... | SUSPENDED - משייכים, ורק אז משחררים.
+SUSPENDED = 0x4 if sys.platform == "win32" else 0
+
+
+def tie_and_resume(process: Any) -> bool:
+    """לתהליך שהופעל עם SUSPENDED. OSError (והתהליך נסגר) כשאי אפשר לשחרר אותו - אחרת הוא היה נשאר תקוע."""
+    tied = tie_to_this_process(process)
+    handle = getattr(process, "_handle", None)
+    if sys.platform != "win32" or handle is None:
+        return tied
+    import ctypes
+    ntdll = ctypes.WinDLL("ntdll")
+    ntdll.NtResumeProcess.argtypes = [ctypes.c_void_p]
+    ntdll.NtResumeProcess.restype = ctypes.c_long
+    status = ntdll.NtResumeProcess(int(handle))
+    if status < 0:
+        process.kill()
+        raise OSError(f"NtResumeProcess failed: {status & 0xFFFFFFFF:#x}")
+    return tied

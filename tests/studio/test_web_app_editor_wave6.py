@@ -223,8 +223,6 @@ def test_browser_default_profile_loads_on_open(editor_server, edge_browser):
     vep.save_profile("Startup", {"codec": "av1", "vertical": True})
     vep.save_profile("Other", {"codec": "h264"})
     vep.set_default_profile("Startup")
-    from tests.conftest import _collect_tk_garbage_on_main_thread
-    _collect_tk_garbage_on_main_thread()
     context = edge_browser.new_context(viewport={"width": 1400, "height": 900})
     try:
         fresh = context.new_page()

@@ -7,6 +7,9 @@ Object.assign(VE_GENERIC_FIELDS, {
   silence_min_duration: {id: "veSilenceMinDuration", kind: "float", label: "אורך שקט מינימלי"},
   remove_watermark_region: {id: "veRemoveWatermarkRegion", kind: "str", label: "אזור מחיקה מותאם"},
   include_subfolders: {id: "veIncludeSubfolders", kind: "bool", label: "כולל תתי-תיקיות"},
+  blur_faces: {id: "veBlurFaces", kind: "bool", label: "טשטוש פנים"},
+  blur_regions: {id: "veBlurRegions", kind: "str", label: "אזורי טשטוש"},
+  blur_style: {id: "veBlurStyle", kind: "str", label: "סגנון ההסתרה"},
 });
 for (const key of ["silence_threshold_db", "silence_min_duration", "remove_watermark_region", "include_subfolders"]) {
   VE_FAVORITABLE_FIELDS[key] = {id: VE_GENERIC_FIELDS[key].id, label: VE_GENERIC_FIELDS[key].label};

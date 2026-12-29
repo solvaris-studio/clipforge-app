@@ -58,3 +58,23 @@ def test_the_layout_is_kept_for_the_next_load(editor_page, screen):
     page.evaluate("() => { closeVeEditor(); switchTab('dataviz'); }")
     page.wait_for_function("() => document.querySelector('.dvz-studio') && document.querySelector('.dvz-studio').dataset.layout === 'view'")
     assert page.get_attribute("#dvzLayoutViewBtn", "aria-pressed") == "true"
+
+
+def test_the_three_parts_keep_the_episode_list_and_the_bar_reads_left_to_right(editor_page, screen):
+    # 2.5: עריכה / תוצרים / פרסום במקום עמוד ארוך אחד. קודם: התוצרים והפרסום מתחת לעורך, מחוץ למסך
+    page = editor_page
+    _open(page)
+    shown = lambda: page.evaluate("() => [...document.querySelectorAll('#dvzStudio > .dvz-pane')].filter(e => e.offsetWidth).map(e => e.className.match(/dvz-(\\w+)-pane/)[1])")  # noqa: E731
+    assert shown() == ["episodes", "preview", "settings"]
+    page.evaluate("() => { document.getElementById('dvzEditor').open = true; }")      # העורך הפתוח מקפל את הרשימה - רק בעריכה
+    assert shown() == ["preview", "settings"]
+    page.click("#dvzViews [data-view=outputs]")
+    assert shown() == ["episodes", "outputs"] and not page.is_visible(".dvz-layout-toggle")
+    page.click("#dvzViews [data-view=publish]")
+    assert shown() == ["episodes", "publish"] and page.is_visible("#dvzPublishEmpty")
+    page.evaluate("() => dvzEditField('title')")                                      # קיצור לשדה מחזיר לעריכה
+    assert shown() == ["preview", "settings"]
+    assert page.evaluate("() => [document.documentElement.dir, getComputedStyle(document.getElementById('dvzPreviewPos')).direction]") == ["rtl", "ltr"]
+    page.evaluate("() => { document.activeElement.blur(); document.getElementById('dvzPreviewPos').value = '500'; }")
+    page.keyboard.press("ArrowRight")
+    assert page.evaluate("() => document.getElementById('dvzPreviewPos').value") == "510"   # ימינה = קדימה, כמו הסרגל עצמו

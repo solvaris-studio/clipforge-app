@@ -33,6 +33,15 @@ class FakeManager:
         self.calls.append("record/stop")
         return self.status()
 
+    def precheck(self):
+        return [{"id": "disk", "state": "ok", "text": "מקום פנוי: 90 GB", "fix": ""}]
+
+    def mark_moment(self):
+        if "record/start" not in self.calls:
+            raise CaptureError("אפשר לסמן רגע רק בזמן הקלטה")
+        self.calls.append("record/mark")
+        return self.status()
+
     def start_replay(self):
         raise CaptureError("ה-replay כבר פועל")
 
@@ -125,3 +134,61 @@ def test_a_saved_replay_goes_to_the_auto_chain(monkeypatch):
 def test_the_manifest_reports_the_version_for_the_launcher():
     data = client.get("/manifest.json").json()
     assert data["short_name"] == "ClipForge" and data["version"] == web_app.APP_VERSION
+
+
+def test_a_disconnected_drive_is_explained_and_odd_bodies_are_not_a_500(manager, monkeypatch):
+    def unplugged():
+        raise FileNotFoundError(2, "The system cannot find the path specified", "X:/clips")
+    monkeypatch.setattr(manager, "start_record", unplugged)
+    resp = client.post("/api/recording/record/start")
+    assert resp.status_code == 500 and "X:/clips" in resp.json()["error"] and "cannot find" in resp.json()["error"]
+    for bad in ([5], "abc", 100000, -1, {"a": 1}):
+        assert client.post("/api/recording/replay/save", json={"seconds": bad}).status_code == 400
+    assert client.post("/api/recording/replay/save").status_code == 200              # בלי גוף: האורך שבהגדרות
+    assert client.post("/api/recording/replay/save", json=[1, 2]).status_code == 200
+    assert client.post("/api/recording/obs/password", content=b"not json").status_code == 400
+
+
+def test_a_moment_is_marked_only_while_recording(manager):
+    assert client.post("/api/recording/record/mark").status_code == 400
+    client.post("/api/recording/record/start")
+    assert client.post("/api/recording/record/mark").status_code == 200 and manager.calls[-1] == "record/mark"
+    assert client.post("/api/recording/record/mark", headers={"Origin": "http://evil.example"}).status_code == 403
+
+
+def test_the_check_before_recording(manager):
+    assert client.post("/api/recording/check").json()["checks"][0]["id"] == "disk"
+    assert client.post("/api/recording/check", headers={"Origin": "http://evil.example"}).status_code == 403
+
+
+# --- 29.12.2026 (2.5): רשימת המסכים, תמונה של מסך ומד העוצמה ---
+
+def test_the_screen_picture_is_only_for_the_pc_itself(monkeypatch):
+    from entrypoints import web_app
+    from utils.capture import screens
+    monkeypatch.setattr(screens, "list_screens", lambda: [{"index": 0, "primary": True, "width": 1920, "height": 1080, "hz": 60}])
+    monkeypatch.setattr(screens, "picture", lambda _exe, index, _flags: b"jpeg" if index == 0 else None)
+    assert client.get("/api/recording/screens").json()["screens"][0]["width"] == 1920
+    monkeypatch.setattr(web_app, "_is_local_computer", lambda _request: True)
+    assert client.get("/api/recording/screens/0/picture").content == b"jpeg"
+    assert client.get("/api/recording/screens/1/picture").status_code == 404
+    monkeypatch.setattr(web_app, "_is_local_computer", lambda _request: False)          # טלפון מצומד
+    assert client.get("/api/recording/screens/0/picture").status_code == 403
+    assert client.post("/api/recording/mic_level", json={"mic": "Mic"}).status_code == 403
+
+
+def test_the_mic_level_is_streamed_and_checked(monkeypatch):
+    from entrypoints import web_app
+    from utils.capture import mic_level
+
+    async def two_levels(cmd, _flags):
+        assert "audio=Mic" in cmd
+        yield b"-40\n"
+        yield b"-12\n"
+
+    monkeypatch.setattr(web_app, "_is_local_computer", lambda _request: True)
+    monkeypatch.setattr(mic_level, "levels", two_levels)
+    assert client.post("/api/recording/mic_level", json={"mic": "Mic"}).text == "-40\n-12\n"
+    assert client.post("/api/recording/mic_level", json={"mic": ""}).status_code == 400
+    assert client.post("/api/recording/mic_level", json={"mic": "Mic:video=Cam"}).status_code == 400
+    assert client.post("/api/recording/mic_level", json={"mic": "Mic"}, headers={"Origin": "https://evil.example"}).status_code == 403

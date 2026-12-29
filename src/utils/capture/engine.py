@@ -22,8 +22,9 @@ import threading
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-from utils.capture import orphans, ring_buffer
+from utils.capture import marks, orphans, ring_buffer
 from utils.capture.command import CaptureSpec, build_command, remux_command, title_args
+from utils.media.ffprobe_cache import probe_video
 from utils.shared import child_guard
 
 ClipCallback = Callable[[str, str], None]
@@ -43,6 +44,16 @@ def kill_tree(pid: int) -> None:
             os.kill(pid, 9)
     except (OSError, subprocess.SubprocessError):
         pass
+
+
+# שורות סיום של ffmpeg שלא אומרות מה קרה
+_GENERIC_ERRORS = ("Conversion failed!", "Exiting normally", "Error opening input files", "Error opening output files")
+
+
+def failure_text(process: Any) -> str:
+    """למה ffmpeg מת, במילים שלו: שתי השורות האחרונות שאומרות משהו."""
+    lines = [line for line in process.tail if not line.startswith(_GENERIC_ERRORS)] or process.tail
+    return " | ".join(lines[-2:]) or f"קוד {process.returncode}"
 
 
 class FfmpegProcess:
@@ -107,6 +118,9 @@ def free_path(folder: str, name: str, ext: str) -> str:
     return candidate
 
 
+NOT_RECORDING_TEXT = "אפשר לסמן רגע רק בזמן הקלטה"
+
+
 class CaptureError(RuntimeError):
     obs_code: Optional[int] = None   # קוד הכישלון של obs-websocket, כשהשגיאה הגיעה מבקשה ל-OBS
 
@@ -145,6 +159,10 @@ class FfmpegEngine:
         self._lock = threading.Lock()
         self._record: Optional[FfmpegProcess] = None
         self._record_path = ""
+        self._record_started = 0.0
+        self._marks: List[float] = []            # time.monotonic() של כל סימון בהקלטה שרצה
+        self._finishing = 0                      # כמה הקלטות עוברות עכשיו ל-MP4
+        self._finisher: Optional[threading.Thread] = None
         self._replay: Optional[FfmpegProcess] = None
         self._replay_dir = ""
         self._replay_spec: Optional[CaptureSpec] = None
@@ -182,7 +200,10 @@ class FfmpegEngine:
     def _launch(self, spec: CaptureSpec, slot: str) -> FfmpegProcess:
         """מפעיל ffmpeg ומחכה שהוא באמת מקליט: לא נפל מיד, ושמע המשחק (אם יש) התחבר."""
         spec.clock_wall, spec.clock_mono = time.time(), time.monotonic()   # רגע ההתחלה המשותף לכל הקלטים (command.py)
-        process = self._factory(build_command(self.ffmpeg_exe, spec), creationflags=self.creationflags)
+        try:
+            process = self._factory(build_command(self.ffmpeg_exe, spec), creationflags=self.creationflags)
+        except FileNotFoundError:
+            raise CaptureError("FFmpeg לא נמצא, ובלעדיו אי אפשר להקליט. מתקינים אותו לפי מדריך ההתקנה ומפעילים מחדש את ClipForge") from None
         orphans.remember(self._pid_file, getattr(process, "pid", None))
         sender = self._with_loopback(spec, slot)
         connected = getattr(sender, "connected", None)
@@ -241,14 +262,17 @@ class FfmpegEngine:
 
     # --- הקלטה רגילה ---
     def start_record(self, spec: CaptureSpec, name: str) -> str:
+        self._collect_dead_recording()
         with self._lock:
             if self._record and self._record.running:
                 raise CaptureError("כבר מקליט")
             folder = self.record_dir()
             os.makedirs(folder, exist_ok=True)
             self._record_path = free_path(folder, name, ".mkv")
+            self._marks = []
             spec.mode, spec.output = "record", self._record_path
             self._record = self._start(spec, "record")
+            self._record_started = time.monotonic()
             self._record_spec = spec
             return self._record_path
 
@@ -257,24 +281,90 @@ class FfmpegEngine:
             if not self._record:
                 return None
             process, self._record = self._record, None      # המצב מתנקה לפני כל דבר שיכול להיכשל
-            mkv = self._record_path
+            mkv, spec, found, stopped = self._record_path, self._record_spec, self._marks, time.monotonic()
+            self._finishing += 1
             try:
                 process.stop()
+            except BaseException:
+                self._finishing -= 1
+                raise
             finally:
                 self._stop_loopback("record")
                 self._forget(process)
+        try:
+            return self._finish_recording(mkv, spec, [stopped - at for at in found])
+        finally:
+            self._finishing -= 1
+
+    def mark(self) -> int:
+        """מסמן את הרגע הזה בהקלטה; מחזיר כמה סימונים יש. נכתב מיד לדיסק - גם אם הכול נסגר באמצע הסימון נשאר."""
+        with self._lock:
+            if not (self._record and self._record.running):
+                raise CaptureError(NOT_RECORDING_TEXT)
+            self._marks.append(time.monotonic())
+            marks.write(self._record_path, [at - self._record_started for at in self._marks])
+            return len(self._marks)
+
+    def _settle_marks(self, final: str, before_end: List[float]) -> None:
+        """ffmpeg מתחיל לכתוב רגע אחרי שהופעל (פתיחת המסך או הכרטיס), ולכן הזמן המדויק נמדד מהסוף: האורך פחות מה שעבר מאז."""
+        duration = float((probe_video(final) or {}).get("duration") or 0)
+        try:
+            if duration > 0:
+                marks.write(final, [max(0.0, duration - seconds) for seconds in before_end])
+        except OSError:
+            pass                                 # ההערכה שנכתבה בזמן הסימון נשארת
+
+    def _collect_dead_recording(self) -> None:
+        """28.12.2026: ffmpeg שמת באמצע הקלטה (הכרטיס נותק, הדיסק התמלא). קודם ה-MKV נשאר בלי המרה ובלי מילה למשתמש, והקלטה
+        חדשה שכחה אותו. עכשיו: הסיבה מוצגת, ומה שהוקלט נשמר ברקע כמו כל הקלטה."""
+        if self._record is None or self._record.running or not self._lock.acquire(blocking=False):
+            return
+        try:
+            if self._record is None or self._record.running:
+                return
+            process, self._record = self._record, None
+            mkv, spec = self._record_path, self._record_spec
+            sender = self._loopbacks.pop("record", None)
+            self._finishing += 1
+        finally:
+            self._lock.release()
+        self.last_error = "ההקלטה נעצרה באמצע: " + failure_text(process)
+
+        def finish() -> None:
+            try:
+                if sender is not None:
+                    sender.stop()
+                self._forget(process)
+                self._finish_recording(mkv, spec)
+            except CaptureError as e:
+                self.last_error = f"{self.last_error or ''} ({e})".strip()
+            finally:
+                self._finishing -= 1
+
+        self._finisher = threading.Thread(target=finish, name="clipforge-recording-finish", daemon=True)
+        self._finisher.start()
+
+    def _finish_recording(self, mkv: str, spec: Optional[CaptureSpec], marked: Optional[List[float]] = None) -> str:
+        """ה-MKV שההקלטה כתבה -> MP4, והודעה ל-on_clip. המרה שלא הצליחה משאירה את ה-MKV."""
         if not os.path.isfile(mkv) or os.path.getsize(mkv) == 0:
             raise CaptureError("ההקלטה לא נשמרה (קובץ ריק)")
         mp4 = free_path(os.path.dirname(mkv), os.path.splitext(os.path.basename(mkv))[0], ".mp4")
         final = mkv
         try:
-            result = subprocess.run(remux_command(self.ffmpeg_exe, mkv, mp4, self._record_spec), capture_output=True, timeout=REMUX_TIMEOUT_SECONDS,
+            result = subprocess.run(remux_command(self.ffmpeg_exe, mkv, mp4, spec), capture_output=True, timeout=REMUX_TIMEOUT_SECONDS,
                                     creationflags=self.creationflags)
             if result.returncode == 0 and os.path.isfile(mp4) and os.path.getsize(mp4) > 0:
                 os.remove(mkv)
                 final = mp4
         except (OSError, subprocess.SubprocessError):
             self.notice = "ההמרה ל-MP4 לא הסתיימה, וההקלטה נשמרה כ-MKV"
+        if final == mkv and os.path.exists(mp4):
+            try:
+                os.remove(mp4)                   # חצי MP4 שההמרה הספיקה לכתוב
+            except OSError:
+                pass
+        if marked:                               # הקלטה שמתה לבד מגיעה בלי זה: לא יודעים מתי, ונשארת ההערכה מההתחלה
+            self._settle_marks(final, marked)
         self._notify(final, "recording")
         return final
 
@@ -363,15 +453,16 @@ class FfmpegEngine:
                 pass
 
     def status(self) -> Dict[str, Any]:
+        self._collect_dead_recording()
         recording = bool(self._record and self._record.running)
         replay = bool(self._replay and self._replay.running)
         segments = ring_buffer.list_segments(self._replay_dir) if replay else []
         spec = self._replay_spec
         buffered = max(0, len(segments) - 1) * (spec.segment_seconds if spec else ring_buffer.DEFAULT_SEGMENT_SECONDS)
-        errors = [p.tail[-1] for p in (self._record, self._replay) if p and not p.running and p.tail]
+        errors = ["ה-Replay נעצר: " + failure_text(p) for p in (self._replay,) if p and not p.running]
         return {"engine": self.name, "recording": recording, "recording_path": self._record_path if recording else "",
                 "replay": replay, "replay_buffered_seconds": buffered,
-                "error": self.last_error or (errors[0] if errors else None), "notice": self.notice}
+                "marks": len(self._marks) if recording else 0, "finishing": self._finishing > 0, "error": self.last_error or (errors[0] if errors else None), "notice": self.notice}
 
     def shutdown(self) -> None:
         if self._record:
@@ -379,6 +470,8 @@ class FfmpegEngine:
                 self.stop_record()
             except CaptureError:
                 pass
+        if self._finisher is not None:
+            self._finisher.join(timeout=REMUX_TIMEOUT_SECONDS)
         self.stop_replay()
 
 
@@ -397,6 +490,7 @@ class ObsEngine:
         self.last_error: Optional[str] = None
         self.notice: Optional[str] = None
         self._state = {"recording": False, "replay": False}
+        self._marks: List[float] = []
 
     def _run(self, coro, timeout: float = 15):
         return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout)
@@ -430,6 +524,10 @@ class ObsEngine:
             self.on_clip(data["savedReplayPath"], "obs")
         elif event_type == "RecordStateChanged":
             self._state["recording"] = bool(data.get("outputActive"))
+            if data.get("outputState") == "OBS_WEBSOCKET_OUTPUT_STARTED":
+                self._marks = []
+            elif data.get("outputState") == "OBS_WEBSOCKET_OUTPUT_STOPPED":
+                self._save_marks(data.get("outputPath"))
             if data.get("outputState") == "OBS_WEBSOCKET_OUTPUT_STOPPED" and data.get("outputPath") and self.on_clip:
                 self.on_clip(data["outputPath"], "recording")   # הקלטה מלאה: חומר גלם, לא נכנסת לשרשור של השורטס
         elif event_type == "ReplayBufferStateChanged":
@@ -478,7 +576,25 @@ class ObsEngine:
         path = self.call("StopRecord").get("outputPath") or None
         self._state["recording"] = False
         self._settle("GetRecordStatus", False)
+        self._save_marks(path)
         return path
+
+    def mark(self) -> int:
+        """כמו FfmpegEngine.mark; הזמן הוא זה ש-OBS עצמו סופר, כולל השהיות."""
+        status = self.call("GetRecordStatus")
+        if not status.get("outputActive"):
+            raise CaptureError(NOT_RECORDING_TEXT)
+        self._marks.append(float(status.get("outputDuration") or 0) / 1000.0)
+        return len(self._marks)
+
+    def _save_marks(self, path: Optional[str]) -> None:
+        """בסוף ההקלטה. גם האירוע של OBS וגם stop_record מגיעים לכאן - הראשון שיודע את הנתיב כותב."""
+        found, self._marks = (self._marks, []) if path else ([], self._marks)
+        if path and found:
+            try:
+                marks.write(path, found)
+            except OSError as e:
+                self.last_error = f"הרגעים שסומנו לא נשמרו: {e}"
 
     def _replay_call(self, request_type: str) -> Dict[str, Any]:
         """בקשה שנוגעת ב-Replay Buffer: כשהוא כבוי בהגדרות של OBS - הודעה שאומרת איפה מפעילים אותו, לא קוד שגיאה."""
@@ -502,6 +618,13 @@ class ObsEngine:
         self._replay_call("StopReplayBuffer")
         self._state["replay"] = False
         self._settle("GetReplayBufferStatus", False)
+
+    def record_directory(self) -> str:
+        """התיקייה ש-OBS מקליט אליה, או "" (גרסת WebSocket שלא מכירה את הבקשה)."""
+        try:
+            return str(self.call("GetRecordDirectory").get("recordDirectory") or "")
+        except CaptureError:
+            return ""
 
     def scenes(self) -> Dict[str, Any]:
         data = self.call("GetSceneList")
@@ -527,6 +650,7 @@ class ObsEngine:
             if self._ws is None:                 # אין חיבור: לא יודעים, ולכן לא "מקליט" - אחרת ההגדרות ננעלות על מצב ישן
                 self._state = {"recording": False, "replay": False}
         return {"engine": self.name, "recording": self._state["recording"], "recording_path": "",
+                "marks": len(self._marks) if self._state["recording"] else 0,
                 "replay": self._state["replay"], "replay_buffered_seconds": None, "error": error, "notice": notice}
 
     def shutdown(self) -> None:

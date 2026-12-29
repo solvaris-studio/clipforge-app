@@ -409,3 +409,37 @@ def test_a_lock_file_that_stays_denied_still_times_out(lock_path, waiters_path, 
     _lock_file_mid_deletion(monkeypatch, lock_path, times=None)
     with pytest.raises(TimeoutError):
         render_lock.acquire(lock_path=lock_path, waiters_path=waiters_path, poll_interval=0.01, timeout=0.3)
+
+
+def test_a_lock_file_still_being_written_is_not_stolen(lock_path, waiters_path):
+    # הקובץ ריק לרגע בין היצירה לכתיבה: קודם ממתין שקרא אותו אז מחק מנעול חי, ושני רינדורים רצו יחד
+    os.makedirs(os.path.dirname(lock_path), exist_ok=True)
+    open(lock_path, "w").close()
+    with pytest.raises(TimeoutError):
+        render_lock.acquire(lock_path=lock_path, waiters_path=waiters_path, poll_interval=0.02, timeout=0.2)
+    assert os.path.exists(lock_path)
+    old = time.time() - render_lock.UNREADABLE_GRACE_SECONDS - 5      # ריק כבר מזמן: המחזיק מת באמצע הכתיבה
+    os.utime(lock_path, (old, old))
+    render_lock.acquire(lock_path=lock_path, waiters_path=waiters_path, poll_interval=0.02, timeout=5)
+    render_lock.release(lock_path=lock_path)
+
+
+def test_a_heartbeat_never_brings_a_released_lock_back(lock_path, waiters_path, monkeypatch):
+    render_lock.acquire(lock_path=lock_path, waiters_path=waiters_path)
+    real, inside, released = render_lock._read_lock_data, threading.Event(), threading.Event()
+
+    def slow_read(path):
+        data = real(path)
+        if threading.current_thread().name == "beat":
+            inside.set()
+            released.wait(0.3)          # השחרור מגיע בדיוק בין הקריאה של הדופק לכתיבה שלו
+        return data
+
+    monkeypatch.setattr(render_lock, "_read_lock_data", slow_read)
+    beat = threading.Thread(target=render_lock.touch, kwargs={"lock_path": lock_path}, name="beat")
+    beat.start()
+    assert inside.wait(5)
+    render_lock.release(lock_path=lock_path)
+    released.set()
+    beat.join(5)
+    assert not os.path.exists(lock_path)

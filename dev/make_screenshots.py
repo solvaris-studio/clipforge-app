@@ -9,7 +9,7 @@
 #   uv run python dev/make_screenshots.py            # שתי השפות
 #   uv run python dev/make_screenshots.py --lang en  # רק אנגלית
 import argparse
-
+import json
 import os
 import shutil
 import subprocess
@@ -19,7 +19,7 @@ import threading
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCREENS = ("studio", "simple", "branding", "dataviz", "outputs", "notifications", "phone",
+SCREENS = ("home", "studio", "simple", "branding", "dataviz", "outputs", "notifications", "phone",
            "recording", "recording_console", "encoders", "packages", "shorts")   # 17.11.2026: המסכים של 2.0
 DESKTOP = {"width": 1440, "height": 900}
 PHONE = {"width": 390, "height": 844}
@@ -67,9 +67,11 @@ RECORDING_FAKE = """([he, console]) => {
                     available: {nvenc: ['hevc', 'av1'], amf: [], qsv: ['hevc'], cpu: ['hevc', 'av1']}, effective: {hevc: 'nvenc', av1: 'nvenc'}};
   window.fetch = async (url, options = {}) => {
     const u = String(url).split('?')[0];
+    if (u === '/api/video_editor/probe_batch') return realFetch(url, options);   // the Shorts screen asks about its files
     if ((options.method || 'GET') !== 'GET') return json({ok: true});
     if (u === '/api/recording/devices') return json(devices);
     if (u === '/api/recording/status') return json(status);
+    if (u === '/api/recording/screens') return json({screens: [{index: 0, primary: true, width: 3840, height: 2160, hz: 144}, {index: 1, primary: false, width: 1920, height: 1080, hz: 60}]});
     if (u === '/api/recording/import/sources') return json({sources});
     if (u === '/api/encoders') return json(encoders);
     if (u === '/api/recording/settings') {
@@ -79,6 +81,29 @@ RECORDING_FAKE = """([he, console]) => {
       data.loopback = true;
       return json(data);
     }
+    return realFetch(url, options);
+  };
+}"""
+
+# 29.12.2026 (2.5): מסך הבית - שני פרויקטים, שלוש ריצות וקליפ שמחכה לאישור
+HOME_FAKE = """([clip, approval]) => {
+  const realFetch = window.fetch;
+  const ago = (hours) => new Date(Date.now() - hours * 3600e3).toISOString();
+  const answers = {
+    '/api/editor_projects': {projects: [
+      {folder: 'D:/Clips/Rocket League', name: 'Rocket League', folder_exists: true, targets: ['shorts', 'tiktok'], updated_at: ago(1), first_file: clip},
+      {folder: 'D:/Clips/Valorant', name: 'Valorant', folder_exists: true, targets: ['shorts'], updated_at: ago(26), first_file: clip.replace('match_01', 'match_02')},
+      {folder: 'D:/Clips/Minecraft', name: 'Minecraft', folder_exists: true, targets: [], updated_at: ago(80), first_file: clip.replace('match_01', 'match_03')}]},
+    '/api/history': [
+      {script: 'video_editor.py', status: 'success', duration: 754, started_at: ago(1), result: {files_created: 12, errors: 0}, summary: ''},
+      {script: 'long_to_shorts.py', status: 'success', duration: 212, started_at: ago(5), result: {files_created: 5, errors: 0}, summary: ''},
+      {script: 'dataviz_maker.py', status: 'success', duration: 95, started_at: ago(26), result: {files_created: 1, errors: 0}, summary: ''}],
+    '/api/approvals': [{path: approval, filename: 'match_01.mp4'}],
+    '/api/dataviz/packages': [],
+    '/api/backup/daily': {enabled: true, last_ok: ago(9), last_error: null, same_drive: false}};
+  window.fetch = async (url, options = {}) => {
+    const u = String(url).split('?')[0];
+    if ((options.method || 'GET') === 'GET' && u in answers) return new Response(JSON.stringify(answers[u]), {status: 200, headers: {'Content-Type': 'application/json'}});
     return realFetch(url, options);
   };
 }"""
@@ -146,6 +171,27 @@ def _make_clip(ffmpeg, path, size="1280x720", seconds=8, seed=0):
                    check=True, timeout=120)
 
 
+RECORDING = "stream_2026-12-20.mp4"
+RECORDING_PEAKS = ((21, 1.0), (63, 0.82), (98, 0.5), (131, 0.66), (166, 0.42), (203, 0.74), (228, 0.35))   # second, loudness
+
+
+def _make_recording(ffmpeg, folder):
+    """A four-minute "stream" for the Shorts screen: six scenes, quiet noise, and seven loud moments."""
+    os.makedirs(folder)
+    parts = []
+    for i in range(6):
+        parts.append(os.path.join(folder, f"part{i}.mp4"))
+        _make_clip(ffmpeg, parts[-1], size="1280x720", seconds=40, seed=i)
+    loud = "+".join(f"{level}*exp(-abs(t-{at})*1.6)" for at, level in RECORDING_PEAKS)
+    inputs = [arg for part in parts for arg in ("-i", part)]
+    subprocess.run([ffmpeg, "-v", "error", "-y", *inputs, "-f", "lavfi", "-i", "anoisesrc=r=44100:c=pink:a=0.9:d=240:seed=7", "-filter_complex",
+                    "".join(f"[{i}:v]" for i in range(6)) + f"concat=n=6:v=1[v];[6:a]volume='0.03+0.02*sin(t*0.9)*sin(t*0.37)+{loud}':eval=frame[a]",
+                    "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
+                    os.path.join(folder, RECORDING)], check=True, timeout=180)
+    for part in parts:
+        os.remove(part)
+
+
 def _fruit_csv():
     rows = []
     for year in range(2018, 2026):
@@ -187,6 +233,8 @@ def seed(tmp, ffmpeg):
     os.makedirs(clips)
     for i in range(1, 4):
         _make_clip(ffmpeg, os.path.join(clips, f"match_{i:02d}.mp4"), seed=i)
+
+    _make_recording(ffmpeg, os.path.join(tmp, "videos", "Recordings"))
 
     workspace = os.environ["CLIPFORGE_WORKSPACE_DIR"]
     outputs = [("studio/vertical", "match_01_shorts.mp4", "1080x1920", 1), ("studio/vertical", "match_02_shorts.mp4", "1080x1920", 2),
@@ -299,7 +347,7 @@ def _ready(page, url):
 
 
 def shoot(browser, url, lang, demo, out_dir):
-    clips, approval, tmp = demo
+    clips, approval, tmp, pictures = demo
     os.makedirs(out_dir, exist_ok=True)
     seed_notifications(lang)
 
@@ -345,6 +393,7 @@ def shoot(browser, url, lang, demo, out_dir):
     page.wait_for_function("() => typeof dvzState !== 'undefined' && dvzState.selected === 'fruit_harvest'", timeout=30000)
     page.wait_for_function("() => (document.getElementById('dvzPreviewImg') || {}).src?.startsWith('blob:')", timeout=60000)
     page.wait_for_function("() => (document.getElementById('dvzSavedTo') || {}).textContent?.includes(':')", timeout=30000)   # נטען אחרי התצוגה
+    page.wait_for_function("() => [...document.querySelectorAll('#dvzStrip img')].length === 10 && [...document.querySelectorAll('#dvzStrip img')].every(i => i.src && i.complete && i.naturalWidth)", timeout=90000)
     page.wait_for_load_state("networkidle")
     shot(page, "dataviz")
 
@@ -356,13 +405,19 @@ def shoot(browser, url, lang, demo, out_dir):
 
     # 17.11.2026 (2.0): חבילת העלאה ושליחה לדיסקורד - תוצר נבחר, עם הפלטפורמות והכפתורים
     page.evaluate("() => document.querySelector('#outputsList .output-card').click()")
-    page.wait_for_function("() => !document.getElementById('outputsPackageBtn').disabled", timeout=30000)
+    page.wait_for_function("() => !!document.querySelector('#publishPlatforms .publish-row')", timeout=30000)
     page.set_viewport_size({"width": 1440, "height": 1320})   # גבוה יותר: הנגן וכפתורי הפרסום שמתחתיו נכנסים יחד
     # פריים מהסרטון בלי פקדי הנגן - בדפדפן headless הם נשארים עם סמל טעינה
     page.evaluate("() => document.querySelectorAll('video').forEach(v => { v.muted = true; v.controls = false; v.preload = 'auto'; v.currentTime = 1; })")
     page.wait_for_function("() => [...document.querySelectorAll('video')].some(v => v.readyState >= 2 && !v.seeking)", timeout=30000)
-    page.evaluate("() => document.getElementById('outputsPackageBtn').scrollIntoView({block: 'end'})")
-    page.wait_for_function("() => { const r = document.getElementById('outputsPackageBtn').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }", timeout=10000)
+    title, about = {"en": ("Overtime winner", "The last ten seconds of the final"), "he": ("גול הניצחון בהארכה", "עשר השניות האחרונות של הגמר")}[lang]
+    page.fill("#publishTitle", title)
+    page.fill("#publishDescription", about)
+    page.fill("#publishTags", "RocketLeague, goal")
+    page.evaluate("() => pickPublishThumbnail()")
+    page.wait_for_function("() => document.querySelector('#publishPlatforms [data-platform=tiktok]').textContent.match(/[1-9][0-9]*[/]4,000/)", timeout=10000)
+    page.evaluate("() => document.getElementById('publishPlatforms').scrollIntoView({block: 'end'})")
+    page.wait_for_function("() => document.getElementById('publishPlatforms').getBoundingClientRect().bottom <= innerHeight + 1", timeout=10000)
     page.wait_for_load_state("networkidle")
     shot(page, "packages")
     page.set_viewport_size(DESKTOP)
@@ -373,9 +428,23 @@ def shoot(browser, url, lang, demo, out_dir):
     shot(page, "notifications")
     context.close()
 
+    context = _context(browser, lang, DESKTOP)
+    context.add_init_script(f"({HOME_FAKE})({json.dumps([os.path.join(clips, 'match_01.mp4'), approval])})")
+    page = context.new_page()
+    _ready(page, url)
+    page.evaluate("() => closeVeEditor()")
+    page.wait_for_function("() => document.querySelectorAll('#homeProjects img').length === 3 && [...document.querySelectorAll('#homeProjects img')].every(i => i.complete && i.naturalWidth)", timeout=60000)
+    page.wait_for_function("() => document.querySelectorAll('#homeRuns > *').length === 3 && !document.getElementById('homeWaiting').hidden", timeout=30000)
+    page.wait_for_load_state("networkidle")
+    shot(page, "home")
+    context.close()
+
     # 17.11.2026 (2.0): מסך ההקלטה (מחשב עם replay פעיל, ואז קונסולה דרך כרטיס לכידה), המקודד, ואפשרויות "הקלטה ארוכה לשורטס"
     for name, console in (("recording", False), ("recording_console", True)):
         context = _context(browser, lang, {"width": 1440, "height": 1180})
+        context.route("**/api/recording/screens/*/picture", lambda route: route.fulfill(
+            path=pictures[int(route.request.url.split("/")[-2])], content_type="image/jpeg"))
+        context.route("**/api/video_editor/file_thumbnail?*replay_*", lambda route: route.fulfill(path=pictures[0], content_type="image/jpeg"))   # תמונת מסך מצוירת, לא המסך האמיתי
         page = context.new_page()
         _ready(page, url)
         page.evaluate("() => closeVeEditor()")
@@ -395,10 +464,12 @@ def shoot(browser, url, lang, demo, out_dir):
             page.evaluate("() => document.getElementById('gsEncoder').closest('.tc-section').scrollIntoView({block: 'center'})")
             page.wait_for_load_state("networkidle")
             shot(page, "encoders")
-            page.evaluate("() => { switchTab('scripts'); selectScript(state.scripts.find(s => s.id.endsWith('long_to_shorts.py')).id); }")
-            page.wait_for_function("() => !document.getElementById('longShortsOptions').hidden", timeout=30000)
-            page.evaluate("(f) => { document.getElementById('folderInput').value = f; onFolderTyped(); }", clips)
-            page.evaluate("() => document.getElementById('longShortsOptions').scrollIntoView({block: 'center'})")
+            page.evaluate("(folder) => { localStorage.setItem('shortsFolder', folder); switchTab('shorts'); }",
+                          os.path.join(os.path.dirname(clips), "Recordings"))
+            page.click("#shFiles .short-file", timeout=30000)
+            page.select_option("#shLength", "15")
+            page.wait_for_function("() => document.querySelectorAll('.short-card').length >= 5", timeout=30000)
+            page.wait_for_function("() => [...document.querySelectorAll('.short-card img')].every(i => i.complete && i.naturalWidth)", timeout=60000)
             page.wait_for_load_state("networkidle")
             shot(page, "shorts")
         context.close()
@@ -432,12 +503,15 @@ def main():
     server = None
     try:
         clips, approval = seed(tmp, _ffmpeg())
+        pictures = [os.path.join(tmp, f"screen{i}.jpg") for i in (1, 2)]
+        for i, picture in enumerate(pictures, 1):
+            subprocess.run([_ffmpeg(), "-v", "error", "-ss", "1", "-i", os.path.join(clips, f"match_{i:02d}.mp4"), "-frames:v", "1", "-vf", "scale=480:-2", picture], check=True)
         server, url = start_server()
         from playwright.sync_api import sync_playwright
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel="msedge", headless=True)
             for lang in (("en", "he") if args.lang == "both" else (args.lang,)):
-                shoot(browser, url, lang, (clips, approval, os.path.realpath(tmp)), args.out if lang == "en" else os.path.join(args.out, "he"))
+                shoot(browser, url, lang, (clips, approval, os.path.realpath(tmp), pictures), args.out if lang == "en" else os.path.join(args.out, "he"))
                 print(f"{lang}: {', '.join(SCREENS)} -> {args.out if lang == 'en' else os.path.join(args.out, 'he')}")
             browser.close()
     finally:

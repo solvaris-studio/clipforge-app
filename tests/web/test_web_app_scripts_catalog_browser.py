@@ -21,7 +21,7 @@ def catalog_page(editor_server, edge_browser):
     try:
         page.goto(f"{editor_server['base_url']}/?token={editor_server['web_app'].ACCESS_TOKEN}")
         page.wait_for_function("() => typeof state !== 'undefined' && state.scripts && state.scripts.length > 0", timeout=20000)
-        page.evaluate("() => { localStorage.removeItem('clipforgeFavScripts'); localStorage.removeItem('clipforgeArchivedScripts'); localStorage.removeItem('clipforgeCollapsedCategories'); state.showAllCategories = true; renderScripts(); }")
+        page.evaluate("() => { localStorage.removeItem('clipforgeFavScripts'); localStorage.removeItem('clipforgeArchivedScripts'); localStorage.removeItem('clipforgeCollapsedCategories'); state.showAllCategories = true; renderScripts(); openScripts(); }")
     except Exception:
         context.close()
         raise
@@ -39,6 +39,7 @@ def _shot(page, name):
 def _reload(page):
     page.reload()
     page.wait_for_function("() => typeof state !== 'undefined' && state.scripts && state.scripts.length > 0", timeout=20000)
+    page.evaluate("() => openScripts()")   # 2.5: הדף נפתח במסך הבית, והרשימה מאחורי "סקריפטים"
 
 
 def _first_visible(page):
@@ -72,7 +73,7 @@ def test_category_collapse_is_remembered_in_the_browser(catalog_page):
     assert page.locator("#scriptList .script-row").count() < rows_before
     _shot(page, "2_catalog_collapsed.png")
     _reload(page)
-    page.evaluate("() => { state.showAllCategories = true; renderScripts(); }")
+    page.evaluate("() => { state.showAllCategories = true; renderScripts(); openScripts(); }")
     assert page.locator(f'#scriptList .category-toggle[data-category="{key}"]').get_attribute("aria-expanded") == "false"
     page.locator(f'#scriptList .category-toggle[data-category="{key}"]').click()
     assert page.locator("#scriptList .script-row").count() == rows_before
@@ -106,7 +107,7 @@ def test_favorites_live_in_local_storage_only_and_survive_a_reload(catalog_page)
         const head = kids.findIndex(e => e.classList.contains('category-toggle') || e.classList.contains('collapse-toggle-btn'));
         return kids.slice(0, head).some(e => e.classList.contains('script-row') && e.textContent.includes(name)); }""", script["name"])
     _shot(page, "4_catalog_favorites.png")
-    page.evaluate("() => { state.showAllCategories = true; renderScripts(); }")
+    page.evaluate("() => { state.showAllCategories = true; renderScripts(); openScripts(); }")
     pressed = page.locator("#scriptList .script-row", has=page.locator(".script-btn", has_text=script["name"])).first.locator(".star-btn:not(.archive-btn)").get_attribute("aria-pressed")
     assert pressed == "true"
 

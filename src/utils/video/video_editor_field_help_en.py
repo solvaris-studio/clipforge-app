@@ -20,6 +20,7 @@ FIELD_HELP_EN: Dict[str, Tuple[str, str]] = {
     "vertical": ("Vertical format (9:16)", "Renders 1080x1920 for Shorts/TikTok/Reels instead of 1920x1080."),
     "smart_crop": ("Smart crop", "Moves the vertical crop window toward where the action is, instead of always cropping the center."),
     "smart_crop_face": ("Face-based crop", "Smart crop that follows detected faces instead of motion."),
+    "smart_crop_follow": ("Moving crop", "With smart crop: the crop moves along the video after the action or the face, instead of one position for the whole video."),
     "blur_background": ("Blurred background", "Fits the whole horizontal frame inside the vertical output over a blurred copy, instead of cropping."),
     "trim_start": ("Trim start", "Skip this many seconds (or mm:ss) at the start of every file."),
     "trim_duration": ("Trim length", "Keep only this many seconds after the trim start - empty keeps everything."),
@@ -133,7 +134,9 @@ FIELD_HELP_EN: Dict[str, Tuple[str, str]] = {
     "mic_gain": ("Mic volume", "How loud the mic is in the mix: 1 = as recorded."),
     "mic_denoise": ("Mic noise reduction", "Removes steady background noise (fan, AC) from the mic only."),
     "duck_game": ("Duck the game while talking", "Lowers the game automatically whenever the mic has speech."),
-    "caption_style": ("Caption style", "Classic, bold (TikTok), outline, box, or karaoke (word by word)."),
+    "caption_style": ("Caption style", "Classic, bold (TikTok), outline, box, karaoke (word by word), active (the spoken word is coloured), or words (short groups that pop in)."),
+    "caption_keywords": ("Highlighted words", "Words or phrases coloured wherever they appear in the captions, separated by commas. In the transcript editor you can highlight one word: *like this*."),
+    "caption_highlight_color": ("Highlight color", "The color of the highlighted words, and of the spoken word in the active style."),
     "captions_language": ("Speech language", "Language spoken in the video - empty auto-detects."),
     "captions_model": ("Transcription model", "Whisper model size - bigger is more accurate and slower."),
     "captions_export": ("Export subtitle file", "Also saves the captions as SRT/VTT next to the video."),
@@ -167,6 +170,9 @@ FIELD_HELP_EN: Dict[str, Tuple[str, str]] = {
     "export_audio": ("Audio-only export", "Also saves the output's soundtrack as MP3/M4A/WAV."),
     "targets": ("Targets", "Where the videos go (Shorts/TikTok/YouTube/Discord...) - each target sets format, quality and safe zones, with its own output folder."),
     "brand_kit": ("Brand kit", "Shared logo, caption style, colors and intro/outro - linked, so updating the kit updates every recipe using it."),
+    "blur_faces": ("Blur faces", "Finds faces and hides them through the whole video. It can miss some (profile, mask, small faces), so check with \"Mark and check\" before exporting."),
+    "blur_regions": ("Blur areas", "Rectangles hidden in the video, such as chat or player names. Each area can have a start and an end time."),
+    "blur_style": ("How to hide", "A strong blur that destroys the details, or a black box."),
     "remove_watermark_region": ("Custom removal area", "An exact rectangle (dragged on the frame) whose old logo is removed."),
 }
 

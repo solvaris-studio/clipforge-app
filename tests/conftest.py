@@ -122,14 +122,13 @@ def pytest_unconfigure(config):
     shutil.rmtree(_OWNED_TEST_DATA_DIR, ignore_errors=True)
 
 
-# קוד המקור הראשוני (cogs/ui/utils/entrypoints/scripts) יושב תחת src/, לא בשורש הפרויקט עצמו. pythonpath
+# קוד המקור הראשוני (cogs/utils/entrypoints) יושב תחת src/, לא בשורש הפרויקט עצמו. pythonpath
 # ב-pyproject.toml כבר מכניס את השורש ואת src/ ל-sys.path; כאן שוב, למקרה של pytest שמורץ עם קובץ הגדרות אחר.
 # קובץ טסט לא מוסיף נתיבים בעצמו - נתיבים לקבצים בריפו דרך tests.PROJECT_ROOT / tests.TESTS_DIR (tests/__init__.py).
 _SRC_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
 if _SRC_DIR not in sys.path:
     sys.path.insert(0, _SRC_DIR)
 
-import customtkinter as ctk
 import pytest
 from hypothesis import configuration as _hypothesis_configuration
 
@@ -164,23 +163,6 @@ def _xdist_group_for(path):
     return _group_cache[key]
 
 
-# Tk/GUI tests (tkinter / customtkinter / src/ui) are the slowest in the suite (60-140s per file). They get the `tk` marker
-# automatically so CI can run them as a separate parallel job (`-m tk`) and keep them out of the main unit job
-# (`-m "not browser and not tk"`). Locally, `-m "not browser"` still runs them all.
-_TK_IMPORT_RE = re.compile(r"^\s*(?:import|from)\s+(?:tkinter|customtkinter|ui(?:\.|\s))", re.MULTILINE)
-_tk_cache = {}
-
-
-def _uses_tk(path):
-    key = str(path)
-    if key not in _tk_cache:
-        try:
-            _tk_cache[key] = bool(_TK_IMPORT_RE.search(path.read_text(encoding="utf-8")))
-        except OSError:
-            _tk_cache[key] = False
-    return _tk_cache[key]
-
-
 # tryfirst: ה-hook של xdist עצמו (ב-worker) הופך את הסימון לסיומת "@קבוצה" ב-nodeid, ורץ
 # לפני hooks של conftest - בלי זה הסימון מגיע מאוחר מדי והקבוצות פשוט לא חלות.
 @pytest.hookimpl(tryfirst=True)
@@ -191,8 +173,6 @@ def pytest_collection_modifyitems(config, items):
         path = getattr(item, "path", None)
         if path is not None:
             item.add_marker(pytest.mark.xdist_group(_xdist_group_for(path)))
-            if _uses_tk(path):
-                item.add_marker(pytest.mark.tk)
 
 
 @pytest.fixture(autouse=True)
@@ -216,26 +196,6 @@ def network_proxy():
     yield proxy
     proxy.shutdown()
     proxy.server_close()
-
-
-@pytest.fixture(scope="session")
-def shared_tk_root():
-    root = ctk.CTk()
-    root.withdraw()
-    yield root
-    root.destroy()
-
-
-@pytest.fixture(autouse=True)
-def _collect_tk_cycles_after_gui_tests(request):
-    """אחרי טסט GUI (widget אמיתי על shared_tk_root): איסוף-זבל מיד, על ה-thread הראשי. אחרת
-    מעגלי-הפניות עם Font של CTk נאספים מאוחר יותר ב-thread של TestClient/uvicorn, ו-Font.__del__
-    נתקע שם על Tcl עד שה-thread הראשי משחרר אותו - ב-CI זה הקפיא בקשת /api/scripts ל-3-11 דקות
-    (אותה תופעה כמו _collect_tk_garbage_on_main_thread למטה, בטסטי הדפדפן)."""
-    yield
-    if "shared_tk_root" in request.fixturenames:
-        import gc
-        gc.collect()
 
 
 def remove_video_editor_output(output_path):
@@ -289,16 +249,6 @@ def _isolate_user_data_paths(tmp_path_factory, monkeypatch):
         monkeypatch.setattr(seo_module, "ai_enabled", lambda: False)
 
 
-def _collect_tk_garbage_on_main_thread():
-    """איסוף-זבל מלא *על ה-thread הראשי* לפני שהשרת/הדף רצים. טסטי ה-GUI השולחני
-    משאירים מעגלי-הפניות עם אובייקטי tkinter (Font של CTk וכו'); אם ה-GC האוטומטי
-    אוסף אותם דווקא על ה-thread של uvicorn, Font.__del__ קורא ל-Tcl מ-thread זר
-    ונתקע עד שה-thread הראשי "משחרר" את Tcl - השרת כולו קפא לדקות (נמצא ב-CI
-    דרך ה-dump של ה-threads למטה: uvicorn תקוע ב-tkinter/font.py __del__)."""
-    import gc
-    gc.collect()
-
-
 @pytest.fixture(scope="session")
 def editor_server(tmp_path_factory):
     import socket
@@ -329,7 +279,6 @@ def editor_server(tmp_path_factory):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    _collect_tk_garbage_on_main_thread()
     server = uvicorn.Server(uvicorn.Config(web_app.app, host="127.0.0.1", port=port, log_level="error"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -388,10 +337,16 @@ def _watch_page_load(page):
                     f"requests still open: {sorted(open_requests.values()) or 'none'}")
 
 
+def _watch_blocked_by_policy(page):
+    """28.12.2026 (2.5): what the page's Content-Security-Policy blocked. editor_page checks it is empty after every browser test."""
+    blocked = []
+    page.on("console", lambda message: "Content Security Policy" in message.text and blocked.append(message.text))
+    return blocked
+
+
 @pytest.fixture
 def editor_page(editor_server, edge_browser):
     """דף חדש (context נקי - localStorage ריק) עם עורך-העל כבר נבחר."""
-    _collect_tk_garbage_on_main_thread()
     context = edge_browser.new_context(viewport={"width": 1440, "height": 950}, locale="he-IL")
     try:
         # גל 10: עורך-העל נפתח במצב "פשוט" כברירת מחדל; הטסטים הקיימים בודקים כל
@@ -406,6 +361,7 @@ def editor_page(editor_server, edge_browser):
         context.add_init_script("try { if (localStorage.getItem('uiLang') === null) localStorage.setItem('uiLang', 'he'); } catch (e) {}")
         page = context.new_page()
         load_report = _watch_page_load(page)
+        blocked = _watch_blocked_by_policy(page)
         page.goto(f"{editor_server['base_url']}/?token={editor_server['web_app'].ACCESS_TOKEN}")
         # state מוגדר ב-let ברמה העליונה (לא window.state) - נגיש בשם ישיר בלבד.
         page.wait_for_function("() => typeof state !== 'undefined' && state.scripts && state.scripts.length > 0", timeout=20000)
@@ -425,6 +381,7 @@ def editor_page(editor_server, edge_browser):
         raise
     yield page
     context.close()
+    assert not blocked, f"blocked by the page security policy: {blocked[:3]}"
 
 
 def answer_ve_prompt(page, text, timeout=10000):

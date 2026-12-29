@@ -8,7 +8,7 @@ const DVZ_MODE_HINTS = {
   shorts: "הרגעים הדרמטיים של הפרק (הקפיצה הגדולה, החלפת מוביל) כסרטונים קצרים לאורך - Shorts מוכנים.",   // גל 55
 };
 const DVZ_MODE_LABELS = { stills: "פריימים", preview: "תצוגה מקדימה", test: "בדיקה", full: "מלא", share: "שיתוף", shorts: "Shorts" };
-const DVZ_CHART_LABELS = { bar_race: "מרוץ עמודות", line_race: "מרוץ קווים", stacked_area_race: "שטח מוערם", scatter_race: "פיזור", bump_race: "גרף דירוגים", heatmap_race: "מפת חום", map_race: "מפה", pie_race: "עוגה", small_multiples: "גרפים קטנים" };
+const DVZ_CHART_LABELS = { bar_race: "מרוץ עמודות", line_race: "מרוץ קווים", stacked_area_race: "שטח מוערם", scatter_race: "פיזור", bump_race: "גרף דירוגים", heatmap_race: "מפת חום", map_race: "מפה", pie_race: "עוגה", small_multiples: "גרפים קטנים", treemap_race: "מפת עץ", bubble_map_race: "בועות על מפה" };
 let dvzState = { episodes: [], selected: "", running: false, showAll: false, showHidden: false, meta: {}, estimates: {} };
 
 function _dvzJson(res) { return res.json().catch(() => ({})); }
@@ -109,15 +109,19 @@ function _dvzEpisodeCard(ep) {
   if (ep.valid) {
     const ltr = (text) => { const span = document.createElement("span"); span.dir = "ltr"; span.textContent = text; return span; };
     // כל תווית בצומת טקסט משלה - המתרגם (uiTranslate) לא תרגם את "מרוץ עמודות · כהה ·" כשהיו בצומת אחד
-    meta.append(ltr(ep.name), " · ", DVZ_CHART_LABELS[ep.chart] || ep.chart, " · ", ep.theme === "dark" ? "כהה" : "בהיר", " · ", ltr(`${ep.width}×${ep.height}`));
+    const last = _dvzRelativeDate((dvzState.meta[ep.name] || {}).lastRun);
+    meta.append(DVZ_CHART_LABELS[ep.chart] || ep.chart, ...(last ? [" · ", last] : []));
+    // 2.5: בכרטיס רק מה שמבדיל בין פרקים; שם התיקייה והמידות בריחוף, ושם התיקייה גם בכרטיס כשיש שני פרקים באותה כותרת
+    card.title = `${ep.name} · ${ep.width}×${ep.height}`;
+    if (dvzState.episodes.some(other => other !== ep && other.title === ep.title)) meta.prepend(ltr(ep.name), " · ");
   } else {
     meta.textContent = "⚠️ ההגדרות לא תקינות:" + " " + (ep.errors || []).join("; ");
     meta.classList.add("bad");
   }
   if (ep.valid) card.appendChild(_dvzCardThumb(ep));   // גל 38: תמונה מהסרטון, סוג תרשים, ריצה אחרונה וסטטוס פרסום
-  card.appendChild(title);
-  card.appendChild(meta);
-  card.appendChild(_dvzCardBadges(ep));
+  const text = _dvzEdEl("div", "dvz-card-text");
+  text.append(title, meta, _dvzCardBadges(ep));
+  card.appendChild(text);
   card.onclick = async () => {
     if (ep.name !== dvzState.selected && !(await _dvzLeaveDraftOk())) return;   // 23.10.2026 (44-dataviz-editor.js)
     dvzState.selected = ep.name;
@@ -143,8 +147,8 @@ function _dvzApplySelection(remember = true) {
   document.getElementById("dvzPreviewPane").hidden = !ep;
   document.getElementById("dvzTopbarEpisode").textContent = ep ? "· " + (ep.title || ep.name) : "";   // גל 56: הסרגל העליון
   if (ep) {
-    document.getElementById("dvzSelectedTitle").textContent = "🎛️ " + (ep.title || ep.name);
-    document.getElementById("dvzSelectedInfo").textContent = `${ep.name} · ${ep.sources} מקורות נתונים` + (ep.has_audio ? " · " + "עם מוזיקה" : "");
+    document.getElementById("dvzSelectedTitle").textContent = ep.title || ep.name;
+    document.getElementById("dvzSelectedInfo").textContent = (ep.sources === 1 ? "מקור נתונים אחד" : `${ep.sources} מקורות נתונים`) + (ep.has_audio ? " · " + "עם מוזיקה" : "");
     if (remember) uiRecent.remember("dataviz", ep.name, ep.title || ep.name);
   }
   dvzModeChanged();
@@ -214,7 +218,7 @@ document.addEventListener("cf-finished", (evt) => {
   uiToast(evt.detail.success ? "📊 הרינדור הסתיים" : "📊 הרינדור נכשל", evt.detail.success ? "ok" : "error");   // 20.10.2026: גם כשמסתכלים על מסך אחר
   if (evt.detail.success) {
     document.getElementById("dvzProgressBar").style.width = "100%";
-    _dvzSetStatus("✅ הסתיים בהצלחה - התוצרים למטה.");
+    _dvzSetStatus("✅ הסתיים בהצלחה - בלשונית התוצרים.");
   } else {
     _dvzSetStatus("❌ ההרצה נכשלה - פרטים בלוג של מסך הסקריפטים.", true);
   }
@@ -239,6 +243,7 @@ async function loadDatavizOutputs() {
     _dvzShowSavedTo(data.save_to);
     box.innerHTML = "";
     const outputs = (data.outputs || []).slice(0, 12);
+    document.getElementById("dvzOutputsCount").textContent = data.outputs && data.outputs.length ? `(${data.outputs.length})` : "";
     if (!outputs.length) {
       box.innerHTML = '<div class="empty-msg">אין עדיין תוצרים. בחר מה להפיק ולחץ "הרץ".</div>';
       return;
@@ -269,7 +274,7 @@ function _dvzOutputCard(out) {
   badge.textContent = DVZ_MODE_LABELS[out.mode] || out.mode;
   const when = document.createElement("span");
   when.className = "hint";
-  when.textContent = new Date(out.mtime * 1000).toLocaleString("he-IL");
+  when.textContent = new Date(out.mtime * 1000).toLocaleString(uiLocale());
   head.appendChild(name);
   head.appendChild(badge);
   head.appendChild(when);
@@ -282,7 +287,9 @@ function _dvzOutputCard(out) {
     video.controls = true;
     video.preload = "metadata";
     video.className = "dvz-video";
-    video.src = _dvzMediaUrl(out, out.name);
+    // 2.5: סרטון נפתח בפריים ריק (הכניסה של כרטיס הכותרת) - התמונה הממוזערת שלו, ואם אין - פריים מההמשך
+    if (out.thumb) video.poster = _dvzMediaUrl(out, out.name.replace(/\.mp4$/, "_thumb.jpg"));
+    video.src = _dvzMediaUrl(out, out.name) + (out.thumb ? "" : "#t=2");
     card.appendChild(video);
     const link = document.createElement("a");
     link.className = "btn-sm btn-outline dvz-link";
@@ -319,8 +326,11 @@ function _dvzOutputCard(out) {
   open.className = "btn-sm btn-outline";
   open.textContent = "📂 פתח תיקייה";
   open.onclick = () => dvzOpenFolder(out.orientation, out.folder);
-  actions.appendChild(open);
-  _dvzOutputExtras(out, card, actions);   // גל 41: השוואה וסל מיחזור
+  const more = document.createElement("details");   // 2.5: בשורה נשארות הפעולות של כל יום, והשאר ב"עוד"
+  more.className = "dvz-output-more";
+  more.append(Object.assign(document.createElement("summary"), {textContent: "עוד"}), open);
+  _dvzOutputExtras(out, card, actions, more);   // גל 41: השוואה וסל מיחזור
+  actions.appendChild(more);
   card.appendChild(actions);
   return card;
 }
@@ -355,10 +365,23 @@ async function dvzOpenFolder(orientation, folder) {
 // התצוגה החיה, ברוחב מלא וגבוהה יותר. לחיצה נוספת על אותו כפתור מחזירה לפריסה הרגילה. הבחירה נשמרת בדפדפן (17-dataviz.css)
 const DVZ_LAYOUTS = ["edit", "view"];
 
+// 2.5: שלושה חלקים במקום עמוד אחד ארוך - עריכה, תוצרים ופרסום; רשימת הפרקים נשארת לצד כולם (17-dataviz.css)
+function dvzSetView(view) {
+  document.getElementById("dvzStudio").dataset.view = view;
+  for (const btn of document.querySelectorAll("#dvzViews [data-view]")) btn.setAttribute("aria-pressed", String(btn.dataset.view === view));
+}
+
+function dvzToggleFilter() {
+  const box = document.getElementById("dvzFilterBox");
+  box.hidden = !box.hidden;
+  document.getElementById("dvzFilterBtn").setAttribute("aria-expanded", String(!box.hidden));
+}
+
 function dvzSetLayout(layout) {
   const studio = document.querySelector(".dvz-studio");
   if (!studio) return;
   const next = DVZ_LAYOUTS.includes(layout) && studio.dataset.layout !== layout ? layout : "";
+  dvzSetView("edit");   // הפריסות הן של אזור העריכה
   _dvzApplyLayout(next);
   try { localStorage.setItem("dvzLayout", next); } catch (e) { /* רק לטעינה הזו */ }
   const editor = document.getElementById("dvzEditor");

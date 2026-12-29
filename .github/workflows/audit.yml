@@ -1,0 +1,42 @@
+name: Dependency audit
+
+# 28.12.2026 (2.5): pip-audit apart from the CI. A vulnerability published today in a package we already use is not caused by
+# the pull request being checked, and as a step in `lint` it stopped every test from running. It runs every week, by hand, and
+# on a pull request that changes the dependencies.
+on:
+  schedule:
+    - cron: "41 4 * * 1"   # Mondays, 04:41 UTC
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "uv.lock"
+      - "pyproject.toml"
+      - ".github/workflows/audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pip-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+
+      - name: Sync dependencies (from uv.lock)
+        run: uv sync
+
+      - name: Dependency vulnerability scan (pip-audit)
+        # One exception, 28.12.2026: CVE-2026-137940 (Pillow <= 13.0.0, a crash in ImageMath division) has no fixed release yet,
+        # and nothing here calls ImageMath. Remove it once a fixed Pillow is out. tests/infra/test_ci_workflow.py guards both.
+        run: uv run pip-audit --ignore-vuln CVE-2026-137940

@@ -141,11 +141,11 @@ _veApplyLayout = function () {
 // --- item 100: מתג אנגלית לתוויות ולהסברים ---
 let _veEnglishData = null;
 
-async function setVeEnglish(on) {
+async function setVeEnglish(on, lang = "en") {
   _veSavePref("veEnglish", !!on);
   document.getElementById("veEnglishToggle").checked = !!on;
-  if (on && !_veEnglishData) {
-    try { _veEnglishData = await (await fetch("/api/video_editor/field_help_en")).json(); }
+  if (on && (_veEnglishData || {}).lang !== lang) {   // 28.12.2026: המונחים בשפת הממשק (setUiLanguage)
+    try { _veEnglishData = {...await (await fetch("/api/video_editor/field_help_en?lang=" + lang)).json(), lang}; }
     catch (e) { return; }
   }
   _veApplyLanguage(!!on);
@@ -157,7 +157,7 @@ function _veLabelTextNodes(label) {
 
 function _veApplyLanguage(english) {
   const panel = document.getElementById("videoEditorOptions");
-  panel.lang = english ? "en" : "he";
+  panel.lang = english ? _veEnglishData.lang : "he";
   const done = new Set();
   const fields = (_veEnglishData && _veEnglishData.fields) || {};
   for (const [key, meta] of Object.entries(VE_FAVORITABLE_FIELDS)) {
@@ -176,7 +176,7 @@ function _veApplyLanguage(english) {
       const colon = /:\s*$/.test(original.texts[original.texts.length - 1]) ? ":" : "";
       nodes.forEach((node, i) => { node.textContent = i === 0 ? `${lead}${el.closest("label") === label ? " " : ""}${fields[key].term}${colon}` : ""; });
       label.title = fields[key].tooltip;
-      label.dir = "ltr";  // נקודתיים/סוגריים במקום הנכון בטקסט אנגלי בתוך עמוד RTL
+      label.dir = UI_LANGUAGES.find((l) => l.code === _veEnglishData.lang).dir;  // נקודתיים/סוגריים במקום הנכון בטקסט אנגלי בתוך עמוד RTL
     } else if (!english) {
       nodes.forEach((node, i) => { if (original.texts[i] !== undefined) node.textContent = original.texts[i]; });
       label.title = original.title;

@@ -10,6 +10,7 @@ import re
 import time
 from typing import Any, Dict, List, Mapping, Optional
 from utils.shared import data_paths
+from utils.shared.atomic_write import replace_file
 
 VARIANTS_ROOT = data_paths.DATAVIZ_VARIANTS
 VARIANT_RE = re.compile(r"^[\w\-]{1,30}$")
@@ -130,7 +131,7 @@ def save(data_dir: str, name: str, variant: Any, label: Any = "", target: Any = 
     tmp = _path(data_dir, name, variant) + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(record, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, _path(data_dir, name, variant))
+    replace_file(tmp, _path(data_dir, name, variant))
     return {"ok": True, "name": variant}
 
 

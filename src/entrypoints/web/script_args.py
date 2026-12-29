@@ -43,7 +43,7 @@ _CHOICES = {
     "scale_algo": ("bicubic", "lanczos", "bilinear", "spline", "neighbor", "area"),
     "denoise_level": ("light", "medium", "strong"), "sharpen_level": ("light", "medium", "strong"),
     "tonemap": ("hable", "mobius", "reinhard"), "flip": ("none", "h", "v", "both"),
-    "caption_style": ("classic", "bold", "outline", "box", "karaoke"),
+    "caption_style": ("classic", "bold", "outline", "box", "karaoke", "active", "words"),
     "captions_model": ("tiny", "base", "small", "medium", "large-v3"), "captions_export": ("srt", "vtt", "both"),
     # גל 25
     "curves_preset": ("none", "lighter", "darker", "increase_contrast", "linear_contrast", "medium_contrast",
@@ -148,6 +148,12 @@ def _build_wave7_args(payload):
         style = str(payload.get("caption_style") or "classic")
         if style in _CHOICES["caption_style"] and style != "classic":
             args += ["--caption-style", style]
+        keywords = ", ".join(part.strip() for part in re.split(r"[,\n]", str(payload.get("caption_keywords") or "")) if part.strip())[:600]
+        if keywords:
+            args += [f"--caption-keywords={keywords}"]
+        highlight = str(payload.get("caption_highlight_color") or "").strip()
+        if re.fullmatch(r"#[0-9a-fA-F]{6}", highlight) and highlight.upper() != "#FFD400":
+            args += ["--caption-highlight-color", highlight]
         language = str(payload.get("captions_language") or "").strip()
         if language and re.fullmatch(r"[a-z]{2,3}", language):
             args += ["--captions-language", language]
@@ -374,6 +380,11 @@ def _ve_args_watermark(payload, args, batch_overrides_path=None, layers_path=Non
             pass
 
 
+def _clip_regions(payload):
+    edits = payload.get("clip_edits")
+    return any(isinstance(edit, dict) and edit.get("blur_regions") for edit in (edits.values() if isinstance(edits, dict) else []))
+
+
 def _ve_args_remove_watermark_and_pip(payload, args, batch_overrides_path=None, layers_path=None):
     remove_watermark_position = str(payload.get("remove_watermark_position", "")).strip()
     if remove_watermark_position in WATERMARK_POSITIONS:
@@ -387,6 +398,16 @@ def _ve_args_remove_watermark_and_pip(payload, args, batch_overrides_path=None, 
             fraction = _clamped_float(payload.get(key), 0.01, 1.0)
             if fraction is not None and abs(fraction - default) >= 0.0001:
                 args += [flag, _fmt_num(fraction)]
+    # 28.12.2026: טשטוש פרטיות. טקסט אזורים שלא נקרא עובר לסקריפט כמו שהוא - הוא עוצר עם שגיאה ולא מייצא בלי הטשטוש
+    regions = payload.get("blur_regions") or ""
+    regions = (regions if isinstance(regions, str) else json.dumps(regions)).strip()
+    has_regions = regions not in ("", "[]")
+    if payload.get("blur_faces"):
+        args += ["--blur-faces"]
+    if has_regions:
+        args += ["--blur-regions", regions]
+    if payload.get("blur_style") == "solid" and (payload.get("blur_faces") or has_regions or _clip_regions(payload)):
+        args += ["--blur-style", "solid"]
     pip_path = str(payload.get("pip_path", "")).strip()
     if pip_path:
         args += ["--pip", pip_path, "--pip-position", payload.get("pip_position", "bottom-right")]
@@ -412,10 +433,14 @@ def _ve_args_remove_watermark_and_pip(payload, args, batch_overrides_path=None, 
 def _ve_args_trim(payload, args, batch_overrides_path=None, layers_path=None):
     if payload.get("vertical"):
         args += ["--vertical"]
-        if payload.get("smart_crop"):
-            args += ["--smart-crop"]
-            if payload.get("smart_crop_face"):
-                args += ["--smart-crop-face"]
+    # 28.12.2026: גם לריבוע, 4:5, גודל מותאם ופלט כפול. קודם הבחירה נבלעה שם בשקט והחיתוך נשאר במרכז
+    if payload.get("smart_crop") and (payload.get("vertical") or payload.get("dual_output") or payload.get("fit") == "crop"
+                                      or payload.get("aspect") in ("9:16", "1:1", "4:5", "custom")):
+        args += ["--smart-crop"]
+        if payload.get("smart_crop_face"):
+            args += ["--smart-crop-face"]
+        if payload.get("smart_crop_follow"):
+            args += ["--smart-crop-follow"]
     if payload.get("blur_background"):
         args += ["--blur-background"]
     only_files = payload.get("only_files")
@@ -746,6 +771,12 @@ def _args_long_to_shorts(payload, batch_overrides_path=None, layers_path=None):
     for key, flag in (("ls_punch", "--no-punch-in"), ("ls_slowmo", "--no-slowmo"), ("ls_face", "--no-face-track")):
         if payload.get(key) is False:
             args.append(flag)
+    if payload.get("ls_follow"):
+        args.append("--follow-action")
+    if payload.get("ls_moments"):   # 28.12.2026: הרגעים שנבחרו במסך הבחירה (גם אם אף אחד מהם לא תקין - לא לרנדר אחרים במקומם)
+        from utils.media.moment_finder import parse_picks
+        picks = {name: [list(moment) for moment in items] for name, items in parse_picks(payload["ls_moments"]).items()}
+        args += ["--moments", json.dumps(picks, ensure_ascii=False)]
     return args
 
 

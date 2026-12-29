@@ -96,7 +96,7 @@ def api_bot_rss_list():
 async def api_bot_rss_add(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     name = str(payload.get("name", "")).strip()
     url = str(payload.get("url", "")).strip()
     try:
@@ -136,7 +136,7 @@ def api_bot_steam_list():
 async def api_bot_steam_add(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     name = str(payload.get("name", "")).strip()
     app_id = str(payload.get("app_id", "")).strip()
     try:

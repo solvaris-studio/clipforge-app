@@ -59,7 +59,9 @@ def test_fields_show_default_and_save_only_on_save(editor_page, screen):
     assert _saved(screen) == {"intro": {"title": "פתיח חדש"}}
     page.wait_for_selector(f"{row}.is-changed")
     page.click(f"{row} button[aria-label^='חזרה']")
-    page.click("#dvzDraftSave")
+    # הסימון יורד כבר עם הטיוטה, לפני השמירה - מחכים לתשובת השרת עצמה
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/api/dataviz/episodes/override") and r.ok):
+        page.click("#dvzDraftSave")
     page.wait_for_function("() => !document.querySelector(\"#dvzEditorBody .dvz-field[data-path='intro.title']\")?.classList.contains('is-changed')")
     assert _saved(screen) == {}
     assert hashlib.md5(screen["config"].read_bytes()).hexdigest() == screen["md5"]

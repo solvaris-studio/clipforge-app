@@ -26,6 +26,7 @@ Edit, brand and export Shorts, TikToks and YouTube videos from your browser, wit
 - 🎯 **One run, every target.** Shorts, TikTok, Instagram and YouTube versions come out of a single run, each in its own format.
 - ⚡ **Fast with a graphics card, fine without.** Exports use the card's encoder (NVIDIA, AMD or Intel) when there is one, and the CPU when there isn't.
 - 🧰 **Nothing to install.** Unzip it, double-click `ClipForge.vbs`, and it opens in your browser. Delete the folder to remove it.
+- 🌍 **In your language.** English, Hebrew, Spanish, Brazilian Portuguese, German, Russian and Arabic (the last five translated with AI, [corrections welcome](docs/translating.md)).
 - 🆓 **Free and open source.** MIT license.
 - 🤝 **Built with AI help.** ClipForge was built with the help of AI and reviewed by the developer.
 
@@ -33,20 +34,23 @@ Edit, brand and export Shorts, TikToks and YouTube videos from your browser, wit
 
 | | |
 |---|---|
-| 🎞️ **Studio**<br>A video editor in the browser. **Simple** mode takes you from a folder to finished videos in four steps, and **Normal** and **Expert** open every setting. | 📊 **Data videos**<br>Turn a table into an animated chart video (bar races, lines, maps) with titles, narration and captions. |
+| 🎞️ **Studio**<br>A video editor in the browser. **Simple** mode takes you from a folder to finished videos in four steps, and **Normal** and **Expert** open every setting. | 📊 **Data videos**<br>Turn a table into an animated chart video (bar races, lines, treemaps, maps) with titles, narration and captions. |
 | 📂 **Outputs**<br>Every video you made, in one place, with a player and quick actions. | 📱 **Phone screen**<br>See what's running, approve clips and run things again from your phone. |
 | 🔔 **Notification center**<br>Finished runs, failures and anything that needs you. | 🤖 **Optional automation**<br>Clip detection, AI titles and descriptions, YouTube upload, a Discord bot, Twitch clip import and an OBS replay watcher. Each one is off until you set it up (see [Optional features](#optional-features)). |
 | 🔴 **Recording**<br>Record the screen, a PC game, or a console through a capture card. Keep a replay buffer and save the last moments as a clip, or control OBS from the same screen. | 📥 **Import**<br>Bring in clips from NVIDIA, AMD, Xbox Game Bar, Steam, OBS and Elgato, and from a PlayStation, Xbox or Switch. |
 
 In the studio you can:
 
-- Trim, crop to vertical, and add layers: text, images, a logo or watermark, a frame, the file name.
-- Add captions and normalize the loudness.
+- Trim, crop to vertical with a crop that follows the action, and add layers: text, images, a logo or watermark, a frame, the file name.
+- Add captions, highlight words in them, and normalize the loudness.
+- Blur faces, chat and names before you share a clip.
 - Export to several targets (Shorts, TikTok, Instagram, YouTube, Twitch, Kick, Discord) in one run, with a live player that shows the result as you edit.
-- Mix the microphone over the game from a recording with separate tracks, and cut a long recording into several Shorts.
+- Mix the microphone over the game from a recording with separate tracks, and pick the moments of a long recording that become Shorts.
 - Keep a project per folder, and save your look as a style or a template.
 
 ## A look inside
+
+![The home screen: what to do, the latest projects, what is running and what is waiting](docs/images/home.png)
 
 ![The studio: the clip queue, the live player and the timeline](docs/images/studio.png)
 
@@ -67,7 +71,7 @@ In the studio you can:
 |---|---|
 | ![A console through a capture card, with the PlayStation 5 profile](docs/images/recording_console.png) | ![A selected output with Publish on YouTube and TikTok, Send to Discord and Upload package](docs/images/packages.png) |
 | A console through a capture card: PlayStation, Xbox or Switch, each with its own profile. The card is measured first, so the recording uses what it really delivers | Publishing from Outputs: YouTube, TikTok, Send to Discord, and an upload package for Reels, Twitch and Kick |
-| ![Long recording to several Shorts: count, length, microphone, zoom, slow motion and face tracking](docs/images/shorts.png) | ![The video encoder in Global settings: what was found on this computer and what is in use](docs/images/encoders.png) |
+| ![Long recording to several Shorts: the waveform, and the moments found in it with a picture and a score for each](docs/images/shorts.png) | ![The video encoder in Global settings: what was found on this computer and what is in use](docs/images/encoders.png) |
 | A long recording becomes several Shorts, with a zoom and slow motion on the peak and a facecam that follows your face | The encoder follows your graphics card: NVIDIA, AMD or Intel |
 
 ## Install
@@ -125,7 +129,7 @@ ClipForge needs no account and has no analytics or telemetry of its own.
 **Kept on your PC**
 
 - Videos, outputs, projects and settings: `workspace/` and `data/` in the ClipForge folder (a winget install keeps them in `%LOCALAPPDATA%\ClipForge`), or an export folder you pick.
-- Keys and sign-ins for optional features: files in the ClipForge folder (`.env`, `client_secret.json`, `youtube_token.json`, `tiktok_cookies.txt`) or Windows Credential Manager. The speech-to-text model sits in the Hugging Face cache in your user folder.
+- Keys and sign-ins for optional features: files in the ClipForge folder (`.env`, `client_secret.json`, `youtube_token.json`, `tiktok_cookies.txt`) or Windows Credential Manager. The YouTube sign-in and TikTok cookies are encrypted for your Windows user. The speech-to-text model sits in the Hugging Face cache in your user folder.
 
 **Sent over the internet**
 
@@ -159,7 +163,7 @@ ClipForge isn't signed with a code-signing certificate, so Windows SmartScreen w
 <details markdown="1">
 <summary><b>My antivirus blocks or quarantines a file.</b></summary>
 
-`ClipForge.vbs` is a small script that starts the bundled Python (`launcher.pyw`) without a console window, and some antivirus programs flag launchers like that by heuristics. Check the zip's SHA-256 as above, restore the file, and add the ClipForge folder as an exception. Release zips are built from this repository's source with `dev/build_portable.py`; check the SHA-256 against the release notes. Once CI runs on the public repository, releases are built by GitHub Actions and carry a build attestation (`gh attestation verify`).
+`ClipForge.vbs` is a small script that starts the bundled Python (`launcher.pyw`) without a console window, and some antivirus programs flag launchers like that by heuristics. Check the zip's SHA-256 as above, restore the file, and add the ClipForge folder as an exception. Release zips are built from this repository's source by GitHub Actions and carry a build attestation (`gh attestation verify`).
 
 </details>
 
@@ -187,7 +191,7 @@ In the ClipForge folder, next to `ClipForge.vbs`: settings, the database and log
 <details markdown="1">
 <summary><b>How do I update to a new version?</b></summary>
 
-ClipForge tells you when a new version is out and links to the release page. Stop ClipForge (right-click its tray icon and choose **Stop server**), extract the new zip to a new folder, and copy `data/`, `workspace/`, `.env` and your YouTube files (`client_secret.json`, `youtube_token.json`) from the old folder into it. Start the new `ClipForge.vbs`, and delete the old folder once everything works.
+ClipForge tells you when a new version is out and links to the release page. Stop ClipForge (right-click its tray icon and choose **Stop server**), extract the new zip to a new folder, and copy `data/`, `workspace/`, `.env` and your YouTube files (`client_secret.json`, `youtube_token.json`) from the old folder into it. (**Daily backup and restore** in the settings also keeps a copy of your settings and projects.) Start the new `ClipForge.vbs`, and delete the old folder once everything works.
 
 To skip the copying next time, keep your data outside the app folder: move `data/` and `workspace/` to folders of your choice and set the user environment variables `CLIPFORGE_DATA_DIR` and `CLIPFORGE_WORKSPACE_DIR` to them (Windows settings: "Edit environment variables for your account"). After that, a new version only needs to be extracted.
 

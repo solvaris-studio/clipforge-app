@@ -39,10 +39,9 @@
             <nav id="veCrumbs" class="ve-crumbs" aria-label="מיקום בעורך"></nav>
             <!-- גל 33: חיפוש ו"רק מה ששיניתי" בתוך המפקח (החיפוש עבר לכאן מהפס העליון) -->
             <div id="veInspectorTools" class="ve-inspector-tools" role="toolbar" aria-label="כלי ההגדרות">
-              <input type="search" id="veSearchInput" placeholder="🔍 חפש הגדרה... ( / )" aria-label="חיפוש הגדרה בעורך" oninput="onVeSearchInput()" onkeydown="if (event.key === 'Escape') { this.value = ''; onVeSearchInput(); }">
+              <input type="search" id="veSearchInput" placeholder="חפש הגדרה... ( / )" aria-label="חיפוש הגדרה בעורך" oninput="onVeSearchInput()" onkeydown="if (event.key === 'Escape') { this.value = ''; onVeSearchInput(); }">
               <button type="button" id="veChangedChip" class="ve-chip" aria-pressed="false" onclick="toggleVeChangedChip()" title="מציג רק הגדרות שאינן בברירת המחדל">✎ רק מה ששיניתי</button>
-              <!-- גל 34: ב"רגיל" - כמה הגדרות טכניות מוסתרות; ספרייה אחת לסגנונות, מיתוג, יעדים ושכבות מוכנות -->
-              <button type="button" id="veRareChip" class="ve-chip" hidden onclick="setVeMode('advanced')" title="מעבר למצב מומחה - כל ההגדרות">🧰</button>
+              <!-- גל 34: ספרייה אחת לסגנונות, מיתוג, יעדים ושכבות מוכנות -->
               <button type="button" id="veLibraryBtn" onclick="openVeLibrary()" title="סגנונות, מיתוג, יעדים ושכבות מוכנות במקום אחד">📚 ספרייה</button>
             </div>
             <div id="veCatTabs" class="ve-cat-tabs" role="tablist" hidden></div>
@@ -75,8 +74,8 @@
                     <label title="מהירות קבועה (0.25x-4x, בלי שינוי גובה-הצליל), או טיימלאפס - כיווץ כל הקליפ לאורך יעד.">מהירות:</label>
                     <select id="veSpeedMode">
                       <option value="normal">רגילה</option>
-                      <option value="speed">⚡ מהירות קבועה</option>
-                      <option value="timelapse">⏩ טיימלאפס לאורך יעד</option>
+                      <option value="speed">מהירות קבועה</option>
+                      <option value="timelapse">טיימלאפס לאורך יעד</option>
                     </select>
                     <span id="veSpeedSliderWrap" hidden>
                       <input type="range" id="veSpeed" value="1" min="0.25" max="4" step="0.05" class="u-width-120px" aria-label="מהירות">
@@ -91,7 +90,7 @@
                     <div class="ve-row">
                       <label title="טווחים [התחלה, סוף] בשניות שיוסרו מהקובץ - אפשר לסמן גם על ציר-הזמן.">טווחים:</label>
                       <input type="text" id="veRemoveRanges" placeholder="[[10,15],[40,42]]" class="u-grow" hidden>
-                      <button type="button" id="veRemoveRangesJsonToggle" onclick="toggleVeRangesJson()" title="עריכה ישירה של ה-JSON הגולמי" class="u-fs-xs u-padding-3px-8px" data-adv>{ } JSON</button>
+                      <button type="button" id="veRemoveRangesJsonToggle" onclick="toggleVeRangesJson()" title="עריכה ישירה של ה-JSON הגולמי" class="ve-rare u-fs-xs u-padding-3px-8px" data-adv>{ } JSON</button>
                     </div>
                     <div id="veRangesEditor" class="ve-ranges-editor"></div>
                     <div class="ve-row ve-highlights-row u-wrap" data-clip-ok>
@@ -329,6 +328,7 @@
                     <button type="button" onclick="addVeLayerCard('progress')" data-clip-lock>▬ סרגל התקדמות</button>
                     <button type="button" onclick="addVeLayerCard('frame')" data-clip-lock>🖼️ מסגרת</button>
                     <button type="button" onclick="addVeLayerCard('removal')" data-clip-lock>🧽 מחיקת לוגו ישן</button>
+                    <button type="button" onclick="addVeLayerCard('privacy')">🕵️ טשטוש פרטיות</button>
                   </div>
                   <div class="ve-subcat ve-layer-card" data-subcat="watermark" data-card="logo">
                     <div class="ve-subcat-title">🏷️ לוגו (סימן מים) <button type="button" class="ve-card-remove" onclick="removeVeLayerCard('logo')" title="הסר את הלוגו" aria-label="הסר לוגו">✕</button></div>
@@ -340,12 +340,12 @@
                       <label title="היכן הלוגו מוצב - נדרס אם גררת אותו על התצוגה המקדימה.">מיקום:</label>
                       <select id="veWatermarkPosition" onchange="onWatermarkPositionSelected()">
                         <option value="bottom-right">⬇️➡️ ימין-תחתון</option>
-                        <option value="bottom-center">⬇️ מרכז-תחתון</option>
+                        <option value="bottom-center">מרכז-תחתון</option>
                         <option value="bottom-left">⬇️⬅️ שמאל-תחתון</option>
                         <option value="top-right">⬆️➡️ ימין-עליון</option>
-                        <option value="top-center">⬆️ מרכז-עליון</option>
+                        <option value="top-center">מרכז-עליון</option>
                         <option value="top-left">⬆️⬅️ שמאל-עליון</option>
-                        <option value="center">⏺️ מרכז</option>
+                        <option value="center">מרכז</option>
                       </select>
                       <span id="veWmDragCoords" class="u-fs-xs u-semibold u-muted"></span>
                       <button type="button" onclick="clearWatermarkCustomPosition()" class="u-fs-xs" title="חזרה למיקום מהרשימה">↩️ בטל גרירה</button>
@@ -363,12 +363,12 @@
                       <select id="veWatermarkPositionVertical">
                         <option value="">כמו באופקי</option>
                         <option value="bottom-right">⬇️➡️ ימין-תחתון</option>
-                        <option value="bottom-center">⬇️ מרכז-תחתון</option>
+                        <option value="bottom-center">מרכז-תחתון</option>
                         <option value="bottom-left">⬇️⬅️ שמאל-תחתון</option>
                         <option value="top-right">⬆️➡️ ימין-עליון</option>
-                        <option value="top-center">⬆️ מרכז-עליון</option>
+                        <option value="top-center">מרכז-עליון</option>
                         <option value="top-left">⬆️⬅️ שמאל-עליון</option>
-                        <option value="center">⏺️ מרכז</option>
+                        <option value="center">מרכז</option>
                       </select>
                       <label title="מעביר את הלוגו בין ארבע הפינות כל N שניות (0 = קבוע).">נודד כל (שנ'):</label>
                       <input type="number" id="veWatermarkMoveSeconds" value="0" min="0" max="3600" step="1" class="u-width-64px">
@@ -388,12 +388,12 @@
                       <label title="היכן ה-PiP מוצב - נדרס אם גררת אותו על התצוגה המקדימה.">מיקום:</label>
                       <select id="vePipPosition" onchange="clearVePipCustomPosition()">
                         <option value="bottom-right">⬇️➡️ ימין-תחתון</option>
-                        <option value="bottom-center">⬇️ מרכז-תחתון</option>
+                        <option value="bottom-center">מרכז-תחתון</option>
                         <option value="bottom-left">⬇️⬅️ שמאל-תחתון</option>
                         <option value="top-right">⬆️➡️ ימין-עליון</option>
-                        <option value="top-center">⬆️ מרכז-עליון</option>
+                        <option value="top-center">מרכז-עליון</option>
                         <option value="top-left">⬆️⬅️ שמאל-עליון</option>
-                        <option value="center">⏺️ מרכז</option>
+                        <option value="center">מרכז</option>
                       </select>
                       <input type="hidden" id="vePipX" value="">
                       <input type="hidden" id="vePipY" value="">
@@ -436,6 +436,21 @@
                       <input type="number" id="veFrameRadius" value="0" min="0" max="200" step="1" class="u-width-60px">
                     </div>
                   </div>
+                  <div class="ve-subcat ve-layer-card" data-subcat="privacy" data-card="privacy">
+                    <div class="ve-subcat-title">🕵️ טשטוש פרטיות <button type="button" class="ve-card-remove" onclick="removeVeLayerCard('privacy')" title="הסר" aria-label="הסר טשטוש פרטיות" data-clip-lock>✕</button></div>
+                    <div class="ve-row">
+                      <label class="u-flex-align-center-gap-6"><input type="checkbox" id="veBlurFaces"> טשטש פנים אוטומטית</label>
+                      <select id="veBlurStyle" aria-label="איך מסתירים">
+                        <option value="blur">טשטוש חזק</option>
+                        <option value="solid">מלבן שחור</option>
+                      </select>
+                    </div>
+                    <div class="ve-row u-wrap">
+                      <input type="text" id="veBlurRegions" value="" hidden>
+                      <button type="button" id="vePrivacyOpen" onclick="openVePrivacy()">🕵️ סמן ובדוק</button>
+                      <span id="veBlurRegionsText" class="ve-field-msg"></span>
+                    </div>
+                  </div>
                   <div class="ve-subcat ve-layer-card" data-subcat="removal" data-card="removal">
                     <div class="ve-subcat-title">🧽 מחיקת לוגו ישן <button type="button" class="ve-card-remove" onclick="removeVeLayerCard('removal')" title="הסר" aria-label="הסר מחיקת לוגו">✕</button></div>
                     <div class="ve-row ve-composite-row" data-composite="removal">
@@ -449,8 +464,8 @@
                         <option value="bottom-left">⬇️⬅️ שמאל-תחתון</option>
                         <option value="top-right">⬆️➡️ ימין-עליון</option>
                         <option value="top-left">⬆️⬅️ שמאל-עליון</option>
-                        <option value="bottom-center">⬇️ מרכז-תחתון</option>
-                        <option value="top-center">⬆️ מרכז-עליון</option>
+                        <option value="bottom-center">מרכז-תחתון</option>
+                        <option value="top-center">מרכז-עליון</option>
                       </select>
                       <button type="button" id="veRegionClearBtn" onclick="clearVeRegion()" class="u-fs-xs u-padding-3px-8px" hidden>✖ נקה</button>
                     </div>
@@ -463,9 +478,9 @@
                   <div class="ve-row ve-composite-row" data-composite="audio">
                     <label title="בלי שמע, השמע המקורי (אפשר לבחור ערוץ בקבצים עם כמה ערוצים), או פס-קול מקובץ אחר.">שמע:</label>
                     <select id="veAudioSource">
-                      <option value="none">🔇 בלי שמע</option>
-                      <option value="original">🔊 השמע המקורי</option>
-                      <option value="file">🎵 מקובץ אחר</option>
+                      <option value="none">בלי שמע</option>
+                      <option value="original">השמע המקורי</option>
+                      <option value="file">מקובץ אחר</option>
                     </select>
                     <span id="veAudioTrackWrap" hidden data-adv>
                       <label title="איזה ערוץ-שמע לקחת (0 = הראשון) - למשל OBS: משחק + מיקרופון.">ערוץ:</label>
@@ -552,6 +567,8 @@
                         <option value="outline">קו-מתאר</option>
                         <option value="box">תיבה עם רקע</option>
                         <option value="karaoke">קריוקי (מילה-מילה)</option>
+                        <option value="active">המילה הנאמרת צבועה</option>
+                        <option value="words">מילים קופצות</option>
                       </select>
                       <select id="veCaptionsLanguage" title="שפת הדיבור - ריק = זיהוי אוטומטי.">
                         <option value="">זיהוי אוטומטי</option>
@@ -585,6 +602,11 @@
                         <option value="top">עליון</option>
                         <option value="center">מרכז</option>
                       </select>
+                    </div>
+                    <div class="ve-row">
+                      <label title="מילים שייצבעו בכל מקום שהן מופיעות, מופרדות בפסיק. בעורך התמלול אפשר להדגיש מילה אחת.">הדגשה:</label>
+                      <input type="text" id="veCaptionKeywords" value="" placeholder="בוס, last hit" class="u-width-110px">
+                      <input type="text" id="veCaptionHighlightColor" data-ve-color="hex" value="#FFD400" class="u-width-90px">
                     </div>
                     <div class="ve-row" data-adv>
                       <label title="מקסימום תווים בשורה, 0 = בלי שבירה.">אורך שורה:</label>
@@ -636,12 +658,19 @@
                     <label title="איך התמונה ממלאת את המסגרת: חיתוך במרכז, חיתוך חכם שעוקב אחרי הפעולה או הפנים, שוליים בצבע (כל הפריים נכנס), או רקע מטושטש מהסרטון עצמו.">מילוי המסגרת:</label>
                     <select id="veFillMode">
                       <option value="auto">אוטומטי (חיתוך לאנכי/ריבוע, שוליים לרחב)</option>
-                      <option value="center">✂️ חיתוך במרכז</option>
-                      <option value="smart">🎯 חיתוך חכם (לפי תנועה)</option>
-                      <option value="face">🙂 חיתוך לפי פנים</option>
-                      <option value="pad">▭ שוליים (כל הפריים)</option>
-                      <option value="blur">🌫️ רקע מטושטש (כל הפריים)</option>
+                      <option value="center">חיתוך במרכז</option>
+                      <option value="follow">עוקב אחרי הפעולה</option>
+                      <option value="follow_face">עוקב אחרי הפנים</option>
+                      <option value="smart">מקום אחד, לפי הפעולה</option>
+                      <option value="face">מקום אחד, לפי הפנים</option>
+                      <option value="pad">שוליים (כל הפריים)</option>
+                      <option value="blur">רקע מטושטש (כל הפריים)</option>
                     </select>
+                  </div>
+                  <div class="ve-row ve-composite-sub u-indent" id="veCropPathRow" hidden>
+                    <label title="בודקים איך המסגרת זזה בקליפ שבתצוגה המקדימה, ומתקנים איפה שצריך. התיקון נשמר לקליפ הזה בלבד.">↳ המסלול של הקליפ:</label>
+                    <button type="button" id="veCropPathOpen" onclick="openVeCropPath()">🎥 בדיקה ותיקון</button>
+                    <span id="veCropPathState" class="ve-field-msg"></span>
                   </div>
                   <div class="ve-row ve-composite-sub u-indent" id="vePadColorRow" hidden>
                     <label title="צבע השוליים סביב הפריים (letterbox).">↳ צבע שוליים:</label>
@@ -710,7 +739,7 @@
                       <option value="best">מקסימלית (קבצים גדולים)</option>
                       <option value="balanced">מאוזנת</option>
                       <option value="small">חסכונית (קבצים קטנים)</option>
-                      <option value="size">🎯 יעד גודל קובץ...</option>
+                      <option value="size">יעד גודל קובץ...</option>
                       <option value="manual" data-adv>ידני (CRF/CQ)</option>
                     </select>
                     <span id="veTargetSizeWrap" hidden>
@@ -770,6 +799,7 @@
                     <div class="ve-row u-items-start">
                       <label title="שורה לכל פרק: &quot;0:00 פתיחה&quot;, &quot;1:30 קרב בוס&quot;.">📑 פרקים:</label>
                       <textarea id="veChapters" rows="3" class="u-grow u-fs-sm" placeholder="0:00 פתיחה&#10;1:30 קרב בוס"></textarea>
+                      <button type="button" id="veChaptersSuggest" title="לפי קטעים שקטים, חילופי סצנה ורגעים חזקים בקובץ שבתצוגה המקדימה" onclick="uiLoadLazy('moments').then(() => suggestVeChapters()).catch(e => uiToast(e.message, 'warn'))">✨ הצע פרקים</button>
                     </div>
                   </div>
                 </div>
@@ -781,8 +811,8 @@
                     <label title="כמה מהעבודה עוברת לכרטיס NVIDIA: כבוי (הכל במעבד), פענוח בלבד (NVDEC - מתאים לכל קודק), או מלא (פענוח+עיבוד+קידוד, HEVC/AV1). פילטרים שאין להם גרסת GPU רצים על פריימים שכבר הוקטנו ב-GPU.">GPU:</label>
                     <select id="veGpuMode">
                       <option value="off">כבוי (מעבד)</option>
-                      <option value="decode">⚡ פענוח בלבד (NVDEC)</option>
-                      <option value="full">🚀 מלא (HEVC/AV1)</option>
+                      <option value="decode">פענוח בלבד (NVDEC)</option>
+                      <option value="full">מלא (HEVC/AV1)</option>
                     </select>
                   </div>
                   <div class="ve-row">
@@ -823,5 +853,7 @@
                 </div>
               </details>
             </div>
+            <!-- גל 34: ב"רגיל" - כמה הגדרות טכניות מוסתרות. 2.5: בסוף ההגדרות -->
+            <button type="button" id="veRareChip" class="ve-chip" hidden onclick="setVeMode('advanced')" title="מעבר למצב מומחה - כל ההגדרות">🧰</button>
           </div>
         </div>

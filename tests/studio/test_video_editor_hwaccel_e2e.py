@@ -126,6 +126,9 @@ def test_hwaccel_removes_old_watermark_and_adds_new_one_at_exact_resolution(tmp_
         # לא 1920x1088 - ההדלפה שנמצאה ידנית תוך כדי פיתוח הפיצ'ר (overlay_cuda
         # מיישר גובה ל-16 בפועל, לא רק במטא-דאטה) חייבת להישאר מתוקנת.
         assert _probe_dimensions(output_path) == "1920x1080"
+        # 28.12.2026: הממדים היו נכונים, אבל 8 השורות העודפות נדחסו פנימה - פס ירוק בתחתית התמונה
+        bottom, above = _pixel_rgb_at(output_path, 960, 1078), _pixel_rgb_at(output_path, 960, 1050)
+        assert _color_distance(bottom, above) < 12, f"השורות האחרונות ({bottom}) שונות מהתמונה שמעליהן ({above})"
 
         old_area_pixel = _pixel_rgb_at(output_path, FAKE_WATERMARK_SIZE // 2, FAKE_WATERMARK_SIZE // 2)
         assert _color_distance(old_area_pixel, PURE_RED_RGB) > 40, (

@@ -28,6 +28,8 @@ const VE_WAVE7_FIELDS = {
   mic_denoise: {id: "veMicDenoise", kind: "bool", label: "ניקוי רעשים במיקרופון"},
   duck_game: {id: "veDuckGame", kind: "bool", label: "הנמכת המשחק בזמן דיבור"},
   caption_style: {id: "veCaptionStyle", kind: "str", label: "עיצוב כתוביות"},
+  caption_keywords: {id: "veCaptionKeywords", kind: "str", label: "מילים מודגשות"},
+  caption_highlight_color: {id: "veCaptionHighlightColor", kind: "str", label: "צבע ההדגשה"},
   captions_language: {id: "veCaptionsLanguage", kind: "str", label: "שפת תמלול"},
   captions_model: {id: "veCaptionsModel", kind: "str", label: "מודל Whisper"},
   captions_export: {id: "veCaptionsExport", kind: "str", label: "ייצוא קובץ כתוביות"},
@@ -50,6 +52,8 @@ Object.assign(VE_DEPENDENT_FIELDS, {
   veDenoiseLevel: () => _veIsChecked("veDenoise"),
   veSharpenLevel: () => _veIsChecked("veSharpen"),
   veCaptionStyle: () => _veIsChecked("veCaptions"),
+  veCaptionKeywords: () => _veIsChecked("veCaptions"),
+  veCaptionHighlightColor: () => _veIsChecked("veCaptions"),
   veCaptionsLanguage: () => _veIsChecked("veCaptions"),
   veCaptionsExport: () => _veIsChecked("veCaptions"),
 });
@@ -69,7 +73,7 @@ VE_RULES.push(
   {cats: ["motion", "trim"], field: "speed", when: o => _veSpeedActive(o) && (o.target_seconds || 0) > 0, msg: "שינוי מהירות מתעלם כשיש טיימלאפס (אורך יעד) - הטיימלאפס קובע את המהירות."},
   {cats: ["export"], field: "crf", when: o => o.crf !== null && o.crf !== undefined && o.codec === "h264" && !!o.target_size_mb, msg: "איכות CRF מתעלמת כשיש יעד גודל קובץ."},
   {cats: ["captions"], field: "captions_no_burn", when: o => o.captions_no_burn && !o.captions_export, msg: '"ייצוא בלבד" דורש לבחור פורמט ייצוא (SRT/VTT) - אחרת הכתוביות נשרפות כרגיל.'},
-  {cats: ["captions"], field: "caption_style", when: o => o.captions && o.caption_style === "karaoke" && o.captions_translate, msg: "קריוקי עם תרגום לאנגלית - התזמון המילולי מגיע מהתרגום של Whisper ועלול להיות פחות מדויק.", level: "info"},
+  {cats: ["captions"], field: "caption_style", when: o => o.captions && ["karaoke", "active", "words"].includes(o.caption_style) && o.captions_translate, msg: "כתוביות לפי מילה עם תרגום לאנגלית - התזמון המילולי מגיע מהתרגום של Whisper ועלול להיות פחות מדויק.", level: "info"},
   {cats: ["color"], field: "tonemap", when: o => o.tonemap && o.tonemap !== "hable", msg: "Tone-mapping חל רק על מקורות HDR - בקבצי SDR אין לו השפעה.", level: "info"},
 );
 
@@ -103,71 +107,7 @@ _veBuildSummaryChips = function (o) {
   return chips;
 };
 
-// --- item 70: עורך תמלול לפני שריפה ---
-let _veTranscriptJob = null;
-
-function _veTranscriptSourcePath() {
-  const name = _veValue("veTranscriptFile");
-  return name ? _veFolderPath(name) : "";
-}
-
-function _veSyncTranscriptFiles() {
-  const source = document.getElementById("vePreviewFile");
-  const target = document.getElementById("veTranscriptFile");
-  if (!source || !target) return;
-  const previous = target.value;
-  target.innerHTML = source.innerHTML;
-  if ([...target.options].some(o => o.value === previous)) target.value = previous;
-}
-
-const _vePopulatePreviewFilesBeforeWave7 = _vePopulatePreviewFiles;
-_vePopulatePreviewFiles = async function () {
-  await _vePopulatePreviewFilesBeforeWave7();
-  _veSyncTranscriptFiles();
-};
-
-function _veTranscriptStatus(text) {
-  document.getElementById("veTranscriptStatus").textContent = text;
-}
-
-function _veSecondsToSrtClock(value) {
-  const total = Math.max(0, Number(value) || 0);
-  const h = Math.floor(total / 3600), m = Math.floor(total % 3600 / 60), sec = total % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${sec.toFixed(2).padStart(5, "0")}`;
-}
-
-function _veTranscriptRowEl(seg) {
-  const row = document.createElement("div");
-  row.className = "ve-transcript-row";
-  const start = document.createElement("input");
-  start.className = "ve-tr-start"; start.value = _veSecondsToSrtClock(seg.start); start.setAttribute("aria-label", "התחלה");
-  const end = document.createElement("input");
-  end.className = "ve-tr-end"; end.value = _veSecondsToSrtClock(seg.end); end.setAttribute("aria-label", "סיום");
-  const text = document.createElement("input");
-  text.className = "ve-tr-text"; text.value = seg.text || ""; text.setAttribute("aria-label", "טקסט");
-  const remove = document.createElement("button");
-  remove.type = "button"; remove.textContent = "✕"; remove.title = "מחק שורה";
-  remove.onclick = () => row.remove();
-  row.append(start, end, text, remove);
-  return row;
-}
-
-function _veRenderTranscript(segments) {
-  const box = document.getElementById("veTranscriptRows");
-  box.innerHTML = "";
-  for (const seg of segments) box.appendChild(_veTranscriptRowEl(seg));
-  document.getElementById("veTranscriptEditor").hidden = false;
-}
-
-function addVeTranscriptRow() {
-  const rows = [...document.querySelectorAll("#veTranscriptRows .ve-transcript-row")];
-  const last = rows.length ? _veParseTimeText(rows[rows.length - 1].querySelector(".ve-tr-end").value) || 0 : 0;
-  const row = _veTranscriptRowEl({start: last, end: last + 2, text: ""});
-  document.getElementById("veTranscriptRows").appendChild(row);
-  document.getElementById("veTranscriptEditor").hidden = false;
-  row.querySelector(".ve-tr-text").focus();
-}
-
+// --- item 70: עורך תמלול לפני שריפה (העורך עצמו: 48-transcript-editor.js, נטען בלחיצה) ---
 // "00:01:02.50" / "1:02.5" / "62.5" -> שניות (null על טקסט לא תקין)
 function _veParseTimeText(text) {
   const clean = String(text || "").trim().replace(",", ".");
@@ -176,69 +116,3 @@ function _veParseTimeText(text) {
   if (parts.length > 3 || parts.some(p => p === "" || isNaN(Number(p)))) return null;
   return parts.reduce((acc, p) => acc * 60 + Number(p), 0);
 }
-
-function _veCollectTranscript() {
-  const segments = [];
-  for (const row of document.querySelectorAll("#veTranscriptRows .ve-transcript-row")) {
-    const text = row.querySelector(".ve-tr-text").value.trim();
-    if (!text) continue;
-    const start = _veParseTimeText(row.querySelector(".ve-tr-start").value);
-    const end = _veParseTimeText(row.querySelector(".ve-tr-end").value);
-    row.classList.toggle("ve-invalid", start === null || end === null || end <= start);
-    segments.push({start, end, text});
-  }
-  return segments;
-}
-
-async function startVeTranscription() {
-  const path = _veTranscriptSourcePath();
-  if (!path) { _veTranscriptStatus("בחר קובץ קודם (טען תיקייה/תור)."); return; }
-  _veTranscriptStatus("🎙️ מתמלל... (עשוי לקחת דקה-שתיים)");
-  const res = await fetch("/api/video_editor/transcribe", {method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({path, language: _veValue("veCaptionsLanguage"), model: _veValue("veCaptionsModel") || "small"})});
-  const data = await res.json();
-  if (!res.ok) { _veTranscriptStatus("⚠️ " + (data.error || "התמלול נכשל")); return; }
-  _veTranscriptJob = data.job_id;
-  _vePollTranscription(data.job_id);
-}
-
-async function _vePollTranscription(jobId) {
-  if (jobId !== _veTranscriptJob) return;
-  const data = await (await fetch("/api/video_editor/transcribe_status?job_id=" + encodeURIComponent(jobId))).json();
-  if (data.status === "running") { setTimeout(() => _vePollTranscription(jobId), 1500); return; }
-  _veTranscriptJob = null;
-  if (data.status === "error") { _veTranscriptStatus("⚠️ התמלול נכשל: " + data.error); return; }
-  _veRenderTranscript(data.segments || []);
-  _veTranscriptStatus(`✅ ${(data.segments || []).length} שורות - ערוך ושמור.`);
-}
-
-async function loadVeEditedTranscript() {
-  const path = _veTranscriptSourcePath();
-  if (!path) { _veTranscriptStatus("בחר קובץ קודם."); return; }
-  const res = await fetch("/api/video_editor/captions_edit?path=" + encodeURIComponent(path));
-  const data = await res.json();
-  if (!res.ok) { _veTranscriptStatus("⚠️ " + (data.error || "הטעינה נכשלה")); return; }
-  if (!data.exists) { _veTranscriptStatus("אין עדיין תמלול ערוך לקובץ הזה."); return; }
-  _veRenderTranscript(data.segments);
-  _veTranscriptStatus(`📂 נטען תמלול ערוך (${data.segments.length} שורות).`);
-}
-
-async function saveVeEditedTranscript() {
-  const path = _veTranscriptSourcePath();
-  const segments = _veCollectTranscript();
-  if (document.querySelector("#veTranscriptRows .ve-invalid")) { _veTranscriptStatus("⚠️ יש שורות עם זמן לא תקין (מסומנות באדום)."); return; }
-  const res = await fetch("/api/video_editor/captions_edit", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({path, segments})});
-  const data = await res.json();
-  _veTranscriptStatus(res.ok ? `💾 נשמר (${data.count} שורות) - ייעשה בו שימוש בריצה הבאה.` : "⚠️ " + (data.error || "השמירה נכשלה"));
-}
-
-async function deleteVeEditedTranscript() {
-  const path = _veTranscriptSourcePath();
-  if (!path || !(await veConfirm("למחוק את התמלול הערוך של הקובץ הזה? בריצה הבאה Whisper יתמלל מחדש.", {danger: true, okLabel: "מחק"}))) return;
-  const res = await fetch("/api/video_editor/captions_edit?path=" + encodeURIComponent(path), {method: "DELETE"});
-  const data = await res.json();
-  document.getElementById("veTranscriptRows").innerHTML = "";
-  document.getElementById("veTranscriptEditor").hidden = true;
-  _veTranscriptStatus(data.deleted ? "🗑️ התמלול הערוך נמחק." : "לא היה תמלול ערוך.");
-}
-

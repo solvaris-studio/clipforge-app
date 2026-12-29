@@ -41,7 +41,8 @@ def test_the_graph_editor_html_arrives_with_the_screen(editor_page, screen):
     page = editor_page
     assert len(LAZY_IDS) > 60
     assert page.evaluate("ids => ids.filter(id => document.getElementById(id))", LAZY_IDS) == []
-    before = {name: page.evaluate(TEMPLATES, name) for name in fa.lazy_html_names()}
+    names = [name for name in fa.lazy_html_names() if name != "home"]   # מסך הבית כבר נפתח בטעינה
+    before = {name: page.evaluate(TEMPLATES, name) for name in names}
     assert before["dataviz"] == 2 and all(count >= 1 for count in before.values()), before
     assert page.evaluate("() => document.querySelectorAll('template[data-lazy-html]').length") == sum(before.values())
     _open(page)
@@ -50,7 +51,8 @@ def test_the_graph_editor_html_arrives_with_the_screen(editor_page, screen):
     assert {name: page.evaluate(TEMPLATES, name) for name in before if name != "dataviz"} == {
         name: count for name, count in before.items() if name != "dataviz"}   # של מסכים אחרים - עד שהם נפתחים
     # אותו מקום כמו קודם: גוף המסך בלשונית שלו אחרי הסרגל העליון, החלונות לפני חלון השוואת הריצות
-    assert page.evaluate("() => document.querySelector('.dvz-topbar').nextElementSibling.className") == "dvz-studio"
+    assert page.evaluate("() => document.querySelector('.dvz-topbar').nextElementSibling.className") == "dvz-views"
+    assert page.evaluate("() => document.querySelector('.dvz-views').nextElementSibling.className") == "dvz-studio"
     assert page.evaluate("() => document.getElementById('dvzNewDialog').closest('[data-tab-panel]').dataset.tabPanel") == "dataviz"
     assert page.evaluate("() => document.getElementById('dvzWizardBg').nextElementSibling.id") == "veRunCompareModalBg"
     for bg, title in (("dvzHelpBg", "dvzHelpTitle"), ("dvzWizardBg", "dvzWizardTitle")):

@@ -33,7 +33,7 @@ from utils.media import game_playtime
 from utils.shared import job_history, ui_language
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
 from utils.media.ffprobe_cache import probe_video
-from utils.shared.i18n import fix_hebrew_word_order
+from utils.media.pil_text import visual_order
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
 from utils.media.wrapped_stats import (
     count_successful_jobs_and_hours_for_year,
@@ -72,9 +72,7 @@ def load_settings():
 
 
 def _load_font(size_px):
-    # seguisb.ttf (Segoe UI Semibold) תומך בעברית מלאה בלי shaping מיוחד (לא
-    # כמו ערבית - כל אות עברית תמיד בצורתה הבודדת) - fix_hebrew_word_order
-    # כבר פותר את סדר-המילים-ההפוך (אותה תופעת Tk מתועדת ב-utils/shared/i18n.py).
+    # seguisb.ttf (Segoe UI Semibold) מכיל עברית; הכיוון - visual_order (utils/media/pil_text.py).
     # נופל ל-PIL's bitmap font אם הגופן לא נמצא (למשל לא-Windows) - מכוער אבל
     # לעולם לא קורס, כמו כל תוספת קוסמטית-בלבד בפרויקט הזה.
     try:
@@ -127,7 +125,7 @@ def render_title_card(lines, size, out_path):
     rendered = []
     total_height = 0
     for text, font_size_fraction, color in lines:
-        display_text = fix_hebrew_word_order(text)
+        display_text = visual_order(text)
         max_font_size_px = max(MIN_FONT_SIZE_PX, int(size[0] * font_size_fraction))
         font, w, h = _fit_font_and_text(draw, display_text, max_font_size_px, max_width_px)
         rendered.append((display_text, font, color, w, h))

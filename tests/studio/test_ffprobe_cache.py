@@ -306,3 +306,22 @@ def test_probe_video_reprobes_when_cached_entry_predates_new_fields(tmp_path, mo
 
     assert len(calls) == 1, "רשומת-מטמון ישנה (בלי 'fps') הייתה אמורה להיחשב כ-cache miss ולהריץ ffprobe מחדש"
     assert result == _BASE_EXPECTED
+
+
+def test_a_probe_that_did_not_answer_is_asked_again(tmp_path, monkeypatch):
+    """28.12.2026: דיסק עמוס (ffprobe נתקע) - קודם "בלי משך" נשמר לקובץ עד שהוא משתנה."""
+    _reset_module_state(monkeypatch, str(tmp_path / "cache.json"))
+    answers = [ffprobe_cache.subprocess.TimeoutExpired("ffprobe", 15), _FakeCompletedProcess(_FAKE_FFPROBE_JSON)]
+
+    def fake_run(cmd, **kwargs):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(ffprobe_cache.subprocess, "run", fake_run)
+    clip = tmp_path / "clip.mp4"
+    clip.write_bytes(b"x")
+    first = ffprobe_cache.probe_video(str(clip))
+    assert first["duration"] is None and set(first) == set(_BASE_EXPECTED)
+    assert ffprobe_cache.probe_video(str(clip)) == _BASE_EXPECTED

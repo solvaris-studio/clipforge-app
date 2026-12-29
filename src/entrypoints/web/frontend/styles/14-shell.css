@@ -9,7 +9,7 @@
       display: grid;
       grid-template-columns: var(--rail-w) minmax(0, 1fr);
       grid-template-rows: auto auto auto minmax(0, 1fr);
-      grid-template-areas: "top top" "b1 b1" "b2 b2" "rail main";
+      grid-template-areas: "rail top" "rail b1" "rail b2" "rail main";
     }
     body > header.topbar { grid-area: top; }
     body > #shutdownBanner { grid-area: b1; }
@@ -28,8 +28,8 @@
     .brand-mark { width: 28px; height: 28px; flex-shrink: 0; }
     .bm-bg { fill: var(--color-accent); }
     .bm-play, .bm-spark { fill: var(--color-on-accent); }
-    .brand-name { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-bold); letter-spacing: -.01em; white-space: nowrap; }
-    .brand-tag { font-size: var(--fs-2xs); font-weight: var(--fw-semibold); color: var(--color-text-3); border: 1px solid var(--color-border-strong); border-radius: var(--r-pill); padding: 0 6px; margin-inline-start: 4px; vertical-align: 2px; }
+    .brand-name { font-size: var(--fs-lg); font-weight: var(--fw-bold); letter-spacing: -.01em; white-space: nowrap; }
+    .screen-title { margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-bold); white-space: nowrap; }
     .topbar-search {
       flex: 0 1 460px; margin-inline: auto; justify-content: flex-start; gap: var(--sp-2);
       padding: 6px 10px; color: var(--color-text-3); font-weight: var(--fw-regular);
@@ -60,28 +60,41 @@
     .app-banner button.btn-outline, .app-banner button.btn-ghost { background: transparent; color: inherit; border-color: currentColor; }
     .app-banner button.btn-ghost { border-color: transparent; }
 
-    /* --- פס ניווט אנכי --- */
+    /* --- סרגל הניווט: שמות לצד אייקונים, בקבוצות (2.5) --- */
     .nav-rail {
       display: flex; flex-direction: column; align-items: stretch; gap: 2px;
-      padding: var(--sp-2) 6px; overflow-y: auto; overflow-x: hidden;
+      padding: var(--sp-3); overflow-y: auto; overflow-x: hidden;
       background: var(--color-surface-1); border-inline-end: 1px solid var(--color-border);
     }
+    .nav-rail .brand { padding: 2px 10px var(--sp-3); }
+    .rail-group { display: contents; }
+    .rail-title { padding: var(--sp-3) var(--sp-3) var(--sp-1); font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--color-text-3); }
     .nav-rail .tab-btn {
-      position: relative; flex-direction: column; gap: 4px;
-      padding: 8px 2px 7px; min-height: 58px;
+      position: relative; flex-shrink: 0; justify-content: flex-start; gap: var(--sp-3);
+      padding: 0 var(--sp-3); min-height: var(--rail-btn-h); white-space: nowrap;
       background: transparent; border: 1px solid transparent; border-radius: var(--r-md);
-      color: var(--color-text-2); font-size: var(--fs-2xs); font-weight: var(--fw-medium); line-height: 1.2;
-      text-align: center; white-space: normal; word-break: break-word;
+      color: var(--color-text-2); font-size: var(--fs-md); font-weight: var(--fw-regular); text-align: start;
     }
-    .nav-rail .tab-btn .ei { width: 22px; height: 22px; }
+    .nav-rail .tab-btn .ei { width: 19px; height: 19px; }
     .nav-rail .tab-btn:hover:not(:disabled) { background: var(--color-surface-3); color: var(--color-text); border-color: transparent; }
-    .nav-rail .tab-btn.active, .nav-rail .tab-btn.rail-active { background: var(--color-accent-soft); color: var(--color-accent); border-color: transparent; }
-    .nav-rail .tab-btn.active::before, .nav-rail .tab-btn.rail-active::before {
-      content: ""; position: absolute; inset-inline-start: -6px; top: 12px; bottom: 12px; width: 3px;
-      border-start-end-radius: var(--r-pill); border-end-end-radius: var(--r-pill); background: var(--color-accent);
-    }
-    .rail-sep { height: 1px; margin: 6px 10px; background: var(--color-border); flex-shrink: 0; }
+    .nav-rail :is(.tab-btn.active, .tab-btn.rail-active) { background: var(--color-accent-soft); color: var(--color-text); border-color: transparent; font-weight: var(--fw-semibold); }
+    .nav-rail :is(.tab-btn.active, .tab-btn.rail-active) .ei { color: var(--color-accent); }
+    /* על האייקון ולא אחרי השם: שם ארוך (גרמנית, "Gallery & approvals") דחף את המספר מחוץ לסרגל */
+    .rail-count { position: absolute; top: 3px; inset-inline-start: 18px; padding: 0 5px; line-height: 15px; border-color: transparent; background: var(--color-accent); color: var(--color-on-accent); }
     .rail-spacer { flex: 1; min-height: var(--sp-2); }
+    .sub-tabs { display: flex; gap: var(--sp-1); margin-bottom: var(--sp-4); border-bottom: 1px solid var(--color-border); }
+    .sub-tabs .tab-btn { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--color-text-2); }
+    .sub-tabs .tab-btn.active { border-bottom-color: var(--color-accent); color: var(--color-text); }
+    /* חלון צר: רק אייקון ושם קטן, כדי להשאיר מקום לתוכן */
+    @media (min-width: 769px) and (max-width: 1180px) {
+      :root { --rail-w: 76px; --rail-btn-h: 54px; }
+      .nav-rail { padding: var(--sp-2) 6px; }
+      .rail-title { height: 1px; margin: 6px 10px; padding: 0; background: var(--color-border); overflow: hidden; }
+      .nav-rail .brand { justify-content: center; padding-inline: 0; }
+      .brand-name { display: none; }
+      .nav-rail .tab-btn { flex-direction: column; justify-content: center; gap: 4px; padding: 6px 2px; font-size: var(--fs-2xs); line-height: 1.2; text-align: center; white-space: normal; word-break: break-word; }
+      .rail-count { top: 2px; inset-inline: auto 6px; }
+    }
 
     /* --- לשונית הסקריפטים: סרגל | ראשי | פיד --- */
     .layout { display: flex; overflow: hidden; }
@@ -103,7 +116,7 @@
     .script-btn.selected { background: var(--color-accent-soft); color: var(--color-accent); font-weight: var(--fw-semibold); border-color: transparent; }
     .star-btn { flex: 0 0 auto; width: 28px; padding: 0; background: transparent; border-color: transparent; color: var(--color-text-3); }
     .star-btn:hover:not(:disabled) { background: var(--color-surface-3); border-color: transparent; color: var(--hue-amber); }
-    .category-toggle { display: flex; width: 100%; text-align: start; background: transparent; border-color: transparent; padding: 2px 6px; cursor: pointer; }
+    .category-toggle { display: flex; justify-content: flex-start; gap: 6px; width: 100%; text-align: start; background: transparent; border-color: transparent; padding: 2px 6px; cursor: pointer; }
 .category-toggle:hover:not(:disabled) { background: var(--color-surface-3); color: var(--color-text-2); }
 .archive-btn { opacity: .55; }
 .script-row:hover .archive-btn, .archive-btn:focus-visible { opacity: 1; }
@@ -127,38 +140,18 @@
       display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center;
     }
     .options-card label { font-size: var(--fs-sm); color: var(--color-text); display: flex; align-items: center; gap: 6px; }
-    .options-card select, .options-card input[type=text], .options-card input[type=number] { padding: 4px 8px; }
+    .options-card :is(select, input[type=text], input[type=number]) { padding-block: 4px; }   /* בלי padding לרוחב: הוא ביטל את המקום של חץ התפריט */
     .row { display: flex; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-3); }
     .row input[type=text] { flex: 1; }
     .run-row .btn-run { padding-inline: 18px; }
 
-    /* מסך הבית - כשלא נבחר סקריפט */
-    .home { display: none; flex-direction: column; gap: var(--sp-5); overflow-y: auto; padding-bottom: var(--sp-4); }
-    .layout:not(.has-selection) .home { display: flex; flex: 1; min-height: 0; }
+    /* מסך הבית - כשלא נבחר סקריפט, לכל הרוחב (התוכן שלו ב-29-home.css). .scripts-list: הרשימה בלי סקריפט נבחר */
+    .home { display: none; }
+    .layout:not(.has-selection, .scripts-list) .home { display: flex; flex: 1; min-height: 0; }
+    .layout:not(.has-selection, .scripts-list) > :is(.sidebar, .history) { display: none; }
     .layout:not(.has-selection) .main > :is(.info-card, .row, .options-card, .progress-wrap, .pct) { display: none !important; }
-    .layout:not(.has-selection) .console-drawer { flex: 0 0 auto; }
-    .home-title { margin: 0 0 4px; font-size: var(--fs-2xl); font-weight: var(--fw-bold); letter-spacing: -.01em; }
-    .home-sub { margin: 0; color: var(--color-text-2); font-size: var(--fs-md); }
-    .home-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--sp-3); }
-    .home-action {
-      display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: var(--sp-3); row-gap: 2px;
-      align-items: center; justify-items: start; text-align: start;
-      padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md);
-      background: var(--color-surface-2); border: 1px solid var(--color-border);
-    }
-    .home-action:hover:not(:disabled) { background: var(--color-surface-3); border-color: var(--color-accent-line); }
-    .home-action .ha-ico { grid-row: 1 / span 2; display: inline-flex; padding: 9px; border-radius: var(--r-md); background: var(--color-accent-soft); color: var(--color-accent); }
-    .home-action .ha-ico .ei { width: 20px; height: 20px; }
-    .home-action .ha-title { font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--color-text); }
-    .home-action .ha-desc { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--color-text-2); }
-    .home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--sp-4); align-items: start; }
-    .home-card { background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); }
-    .home-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-2); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
-    .home-project { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--color-border); }
-    .home-project:first-child { border-top: none; }
-    .home-project-main { flex: 1; min-width: 0; }
-    .home-project-name { font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .home-project-meta { font-size: var(--fs-xs); color: var(--color-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: end; }
+    .layout.scripts-list:not(.has-selection) .main > .info-card { display: block !important; }
+    .layout:not(.has-selection) .console-drawer { display: none; }
 
     /* מגירת הלוג */
     .console-drawer { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -204,8 +197,15 @@
       background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--r-md);
     }
     .tc-section h3 { margin: 0 0 var(--sp-3); font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--color-text); }
+    #gsExportInfo { overflow-wrap: anywhere; }
     .tc-row { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-2); align-items: center; flex-wrap: wrap; }
+    .tc-row:has(> .form-field) { align-items: flex-end; }   /* שדה עם תווית מעליו ליד כפתור או רשימה: אותו קו תחתון */
     .tc-row input, .tc-row select { flex: 1; }
+    [data-tab-panel="gallery"] > .tc-section { max-width: 1400px; }   /* רשת כרטיסים מנצלת מסך רחב */
+    /* כפתורי סינון ובחירה (תוצרים, Shorts) */
+    .chip-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+    .chip-btn { padding: 6px 14px; border-radius: var(--r-pill); background: transparent; color: var(--color-text-2); }
+    .chip-btn[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-text); }
     .tc-list-row { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 10px; border-bottom: 1px solid var(--color-border); font-size: var(--fs-sm); }
     .tc-list-row:last-child { border-bottom: none; }
     .tc-list-row button { font-size: var(--fs-xs); padding: 3px 10px; background: transparent; border-color: var(--color-border-strong); color: var(--color-danger); }
@@ -285,7 +285,7 @@
 
     /* --- מובייל: ה-rail הופך לפס תחתון, העמודות נערמות --- */
     @media (max-width: 768px) {
-      body {
+      body, body.ve-focus, body.ve-focus.ve-nav-open {   /* 2.5: הסטודיו בטלפון קיבל עמודה ברוחב 0 (מסך שחור) */
         height: auto; min-height: 100vh; overflow: visible;
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto auto auto minmax(0, 1fr) auto;
@@ -293,14 +293,15 @@
       }
       .topbar { flex-wrap: wrap; padding: var(--sp-2) var(--sp-3); gap: var(--sp-2); }
       .topbar-search { order: 5; flex-basis: 100%; }
+      .topbar-search .kbd-combo { display: none; }
+      .filter-row > input, .filter-row > .form-field { flex-basis: 100%; }
       .topbar-status { display: none; }
       .nav-rail {
         position: sticky; bottom: 0; z-index: var(--z-sticky); flex-direction: row; overflow-x: auto; overflow-y: hidden;
         padding: 4px; border-inline-end: none; border-top: 1px solid var(--color-border);
       }
-      .nav-rail .tab-btn { min-width: 68px; min-height: 52px; }
-      .nav-rail .tab-btn.active::before { display: none; }
-      .rail-sep, .rail-spacer { display: none; }
+      .nav-rail .tab-btn { flex-direction: column; justify-content: center; gap: 4px; min-width: 68px; min-height: 52px; padding: 4px; font-size: var(--fs-2xs); }
+      .nav-rail .brand, .rail-title, .rail-spacer { display: none; }
       .layout { flex-direction: column; overflow: visible; }
       .sidebar, .history { width: 100%; max-height: 220px; border: none; border-bottom: 1px solid var(--color-border); }
       .main { padding: var(--sp-3); min-height: 300px; }

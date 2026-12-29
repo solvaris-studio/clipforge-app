@@ -41,7 +41,7 @@ def test_categories_follow_workflow_order_with_layers_and_effects(editor_page):
     # גל 34: הפלט והצורה עברו אחרי השמע - קודם עורכים, אחר כך מחליטים על הפלט
     assert order == ["time", "look", "effects", "layers", "sound", "output", "export", "perf"]
     subcats = editor_page.evaluate("() => Array.from(document.querySelectorAll('[data-cat=layers] .ve-subcat')).map(s => s.dataset.subcat)")
-    assert subcats == ["watermark", "pip", "timed-layers", "decor", "frame", "removal"]
+    assert subcats == ["watermark", "pip", "timed-layers", "decor", "frame", "privacy", "removal"]
     # טקסט קבוע הפך לשכבת טקסט (השדה הישן מוסתר), ו-fade הוא חלק מ"זמן"
     assert editor_page.evaluate("() => document.getElementById('veText').closest('#veLegacyFields') !== null")
     assert editor_page.evaluate("() => document.getElementById('veFadeInSeconds').closest('[data-cat]').dataset.cat") == "time"

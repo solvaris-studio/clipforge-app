@@ -49,7 +49,7 @@ PROFILE_SCHEMA_VERSION = 1
 PROFILE_FIELDS = (
     "watermark_path", "watermark_position", "watermark_opacity", "watermark_scale", "watermark_x", "watermark_y",
     "remove_watermark_position", "pip_path", "pip_position", "pip_scale", "pip_opacity", "pip_x", "pip_y",
-    "vertical", "smart_crop", "smart_crop_face", "blur_background",
+    "vertical", "smart_crop", "smart_crop_face", "smart_crop_follow", "blur_background",
     "trim_start", "trim_duration", "trim_silence", "target_seconds",
     "keep_audio", "captions", "captions_translate", "loudnorm", "loudnorm_target", "denoise", "sharpen",
     "thumbnail", "codec",
@@ -69,6 +69,7 @@ PROFILE_FIELDS = (
     "concat_mode", "concat_transition", "concat_transition_duration", "concat_output_name",
     # גל 4: תצוגה מקדימה ומשוב
     "silence_threshold_db", "silence_min_duration", "remove_watermark_region",
+    "blur_faces", "blur_regions", "blur_style",
     # גל 5: תור העיבוד
     "include_subfolders", "queue_files",
     # גל 7א: עריכה ותוכן
@@ -76,7 +77,7 @@ PROFILE_FIELDS = (
     "speed", "crf", "resolution", "scale_algo", "lut_intensity",
     "eq_brightness", "eq_contrast", "eq_saturation", "eq_gamma", "denoise_level", "sharpen_level", "tonemap",
     "rotate", "flip", "deinterlace", "pad_color", "audio_track", "mic_track", "mic_gain", "mic_denoise", "duck_game",
-    "caption_style", "captions_language", "captions_model", "captions_export", "captions_no_burn",
+    "caption_style", "caption_keywords", "caption_highlight_color", "captions_language", "captions_model", "captions_export", "captions_no_burn",
     # גל 7ב: שכבות, קישוטים ועיבוד-אחרי
     "layers", "timestamp_overlay", "progress_bar", "progress_bar_color", "progress_bar_position", "progress_bar_height",
     "frame_thickness", "frame_color", "frame_radius", "vignette", "ken_burns", "watermark_move_seconds", "pip_audio", "pip_duck",
@@ -275,6 +276,8 @@ def save_profile(name: str, settings: Dict[str, Any]) -> Dict[str, Any]:
     name = (name or "").strip()
     if not name:
         raise ValueError("שם פרופיל לא יכול להיות ריק")
+    if not isinstance(settings, dict):
+        raise ValueError("ההגדרות שנשלחו לא תקינות")
     profiles = load_profiles()
     if name in profiles:
         _push_profile_history(name, profiles[name])
@@ -545,7 +548,7 @@ def annotate_profile(name: str, tags: Optional[List[str]] = None, color: Optiona
 
 def set_default_profile(name: Optional[str]) -> None:
     """item 63: פרופיל ברירת-מחדל מפורש - לכל היותר אחד. None מבטל."""
-    if name is not None and name not in load_profiles():
+    if name is not None and (not isinstance(name, str) or name not in load_profiles()):
         raise ValueError(f"פרופיל בשם {name!r} לא נמצא")
     all_meta = _load_json_dict(META_PATH)
     for other, entry in all_meta.items():
@@ -643,7 +646,7 @@ def set_profile_parent(name: str, parent: Optional[str]) -> Dict[str, Any]:
     if name not in profiles:
         raise ValueError(f"פרופיל בשם {name!r} לא נמצא")
     if parent is not None:
-        if parent not in profiles:
+        if not isinstance(parent, str) or parent not in profiles:
             raise ValueError(f"פרופיל-ההורה {parent!r} לא נמצא")
         if parent == name:
             raise ValueError("פרופיל לא יכול לרשת מעצמו")

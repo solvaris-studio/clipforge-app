@@ -1,6 +1,4 @@
 # utils/shared/hardware.py
-import shutil
-import os
 import subprocess
 import threading
 import time
@@ -117,29 +115,3 @@ def get_system_stats():
     except Exception as e:
         print(f"[hardware] שגיאה בקריאת ניצולת מערכת: {e}")
         return 0, 0
-
-def get_performance_history():
-    """מחזיר את ההיסטוריה הנוכחית של ה-CPU וה-RAM לצורך ציור הגרף"""
-    return cpu_history, ram_history
-
-
-def get_gpu_performance_history():
-    """מחזיר את היסטוריית ה-GPU/VRAM (item 17) - תחת אותו _gpu_lock ששומר על
-    _gpu_cache, כדי לא לקרוא רשימה שנמצאת באמצע עדכון מ-_gpu_poll_loop.
-    מחזיר עותקים (לא את הרשימות המקוריות) כדי שלא ישתנו מתחת לקורא בין
-    קריאה לקריאה תוך כדי ציור הגרף."""
-    with _gpu_lock:
-        return list(gpu_history), list(vram_history)
-
-def get_disk_status(target_path):
-    """מחזיר את אחוז הדיסק המנוצל ואת השטח הפנוי ב-GB"""
-    if not target_path or not os.path.exists(target_path):
-        target_path = os.path.abspath(__file__)
-    try:
-        total, used, free = shutil.disk_usage(target_path)
-        used_percentage = used / total
-        free_gb = free / (1024**3)
-        return used_percentage, free_gb
-    except Exception as e:
-        print(f"[hardware] שגיאה בקריאת נתוני דיסק: {e}")
-        return 0.0, 0.0

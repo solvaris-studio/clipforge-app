@@ -36,15 +36,6 @@ repos:
         always_run: true
         stages: [pre-push]
 
-      # תת-קבוצה מהירה (~10 שנ') של בדיקות ה-Tk/GUI - לתפיסת שבירה בממשק שולחן העבודה בלי להריץ את כל הסוויטה
-      - id: tk-fast
-        name: Tk/GUI fast subset
-        entry: uv run pytest tests/test_widgets_spinner.py tests/test_sidebar_selection.py tests/test_rtl_tab_order.py tests/test_global_drop_routing.py -q -n 4
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-push]
-
       # 17.11.2026: הריפו מפותח ישירות, וכל מה שנדחף ציבורי - סודות ופרטים אישיים במה שהענף מוסיף עוצרים את הדחיפה
       - id: leak-check
         name: leak check (secrets and personal details in what the branch adds)
@@ -57,7 +48,7 @@ repos:
       # סריקת פגיעויות של התלויות הנעולות (אותו דבר כמו ב-CI). דורש רשת; לדחיפה בלי רשת: SKIP=pip-audit git push
       - id: pip-audit
         name: pip-audit (dependency vulnerabilities)
-        entry: uv run pip-audit
+        entry: uv run pip-audit --ignore-vuln CVE-2026-137940  # the same exception as in ci.yml, with the reason
         language: system
         pass_filenames: false
         always_run: true

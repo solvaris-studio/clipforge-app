@@ -20,6 +20,7 @@
 # - forced_by_env: רק משתנה הסביבה מדלג על הבדיקה (הטסטים). "NVIDIA" שנבחר בהגדרות במחשב בלי NVIDIA עובר למקודד שקיים.
 import json
 import os
+import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Optional, Tuple
@@ -193,9 +194,10 @@ def _gpu_signature() -> str:
 
 def _ffmpeg_key(ffmpeg_exe: str) -> Optional[str]:
     try:
+        ffmpeg_exe = shutil.which(ffmpeg_exe) or ffmpeg_exe   # "ffmpeg" מה-PATH: המפתח הוא הקובץ שבאמת ירוץ
         st = os.stat(ffmpeg_exe)
     except OSError:
-        return None   # "ffmpeg" מה-PATH - בלי מטמון, הבדיקה רצה בכל פעם
+        return None   # אין קובץ כזה - בלי מטמון
     return f"{os.path.normcase(os.path.abspath(ffmpeg_exe))}|{st.st_size}|{int(st.st_mtime)}|{_gpu_signature()}"
 
 

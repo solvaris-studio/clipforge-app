@@ -28,7 +28,7 @@ def _english(page):
 
 def test_the_main_screens_show_no_hebrew_in_english(editor_page):
     page = editor_page
-    page.evaluate("() => { closeVeEditor(); localStorage.removeItem('clipforgeCollapsedCategories'); switchTab('scripts'); renderScripts(); }")
+    page.evaluate("() => { closeVeEditor(); localStorage.removeItem('clipforgeCollapsedCategories'); openScripts(); renderScripts(); }")
     _english(page)
     page.wait_for_selector("#scriptList .category-toggle")
     assert page.evaluate(HEBREW_SHOWN) == []                                              # קודם: "פייפליין וידאו (9)" ועוד

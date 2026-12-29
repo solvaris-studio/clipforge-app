@@ -43,7 +43,8 @@ def test_nav_button_and_home_shortcut_open_the_screen(editor_page, screen):
     assert page.locator('[data-tab-panel="dataviz"]').is_visible()
     page.wait_for_selector(".dvz-card")
     page.evaluate("() => switchTab('scripts')")
-    shortcut = page.locator(".home-action", has_text="סרטוני נתונים")
+    page.wait_for_selector(".home-action")
+    shortcut = page.locator(".home-action", has_text="סרטון נתונים")
     assert shortcut.count() == 1
     shortcut.click()
     assert page.locator('[data-tab-panel="dataviz"]').is_visible()
@@ -53,13 +54,13 @@ def test_episode_card_shows_key_config_and_controls_are_complete(editor_page, sc
     page = editor_page
     _open(page)
     card = page.locator('.dvz-card[data-episode="alarms"]')
-    assert "אזעקות לדוגמה" in card.inner_text() and "מרוץ עמודות" in card.inner_text() and "640×360" in card.inner_text()
+    assert "אזעקות לדוגמה" in card.inner_text() and "מרוץ עמודות" in card.inner_text() and card.get_attribute("title") == "alarms · 640×360"   # 2.5: המידות בריחוף
     assert card.get_attribute("aria-pressed") == "true"
     assert page.locator("#dvzControls").is_visible()
     values = lambda sel: page.eval_on_selector_all(f"{sel} option", "els => els.map(e => e.value)")  # noqa: E731
     assert values("#dvzMode") == ["preview", "stills", "test", "full", "share", "shorts"]   # גל 55: Shorts אוטומטיים
     assert values("#dvzChart") == ["", "bar_race", "line_race", "stacked_area_race", "scatter_race", "bump_race", "heatmap_race", "map_race",
-                                   "pie_race", "small_multiples"]   # גל 51: עוגה; 20.10.2026: גרפים קטנים
+                                   "pie_race", "small_multiples", "treemap_race", "bubble_map_race"]   # גל 51: עוגה; 20.10.2026: גרפים קטנים
     assert values("#dvzPublish") == ["default", "on", "off"]
     assert "5 שניות" in page.locator("#dvzModeHint").inner_text()
     page.select_option("#dvzMode", "full")
@@ -83,6 +84,9 @@ def test_run_preview_renders_for_real_with_progress_and_shows_the_video(editor_p
     video = screen["workspace"] / "dataviz" / "outputs" / "horizontal" / "alarms_preview.mp4"
     assert video.is_file() and video.stat().st_size > 1000
     assert not (screen["data"] / "dataviz_episodes" / "alarms" / "alarms_preview.mp4").exists()
+    page.wait_for_function("() => document.getElementById('dvzOutputsCount').textContent === '(1)'")
+    assert not page.is_visible("#dvzOutputs")   # 2.5: בלשונית משלהם
+    page.click("#dvzViews [data-view=outputs]")
     page.wait_for_selector('.dvz-output[data-kind="video"]')
     out = page.locator('.dvz-output[data-name="alarms_preview.mp4"]')
     assert "תצוגה מקדימה" in out.inner_text()
@@ -103,6 +107,7 @@ def test_stills_run_shows_thumbnails(editor_page, screen):
     page.locator("#dvzRunBtn").click()
     page.wait_for_function("() => document.getElementById('dvzStatus').textContent.includes('הסתיים')", timeout=240000)
     assert "בהצלחה" in page.locator("#dvzStatus").inner_text()
+    page.click("#dvzViews [data-view=outputs]")
     page.wait_for_selector('.dvz-output[data-kind="stills"] img')
     page.wait_for_function("() => [...document.querySelectorAll('.dvz-stills img')].every(i => i.complete && i.naturalWidth > 0)")
     assert page.locator(".dvz-stills img").count() >= 1
@@ -124,6 +129,7 @@ def test_publish_link_goes_to_the_approvals_screen(editor_page, screen):
     (folder / "alarms.mp4").write_bytes(b"video")
     (folder / "alarms.publish.json").write_text("{}", encoding="utf-8")
     _open(page)
+    page.click("#dvzViews [data-view=outputs]")
     page.locator(".dvz-output button", has_text="חבילת פרסום ואישור").click()
     assert page.locator('[data-tab-panel="approvals"]').is_visible()
 
@@ -204,6 +210,7 @@ def test_hide_an_episode_from_the_list_and_show_it_again(editor_page, screen):
     assert page.locator('.dvz-card[data-episode="alarms"]').count() == 1
     assert "(1)" in page.locator("#dvzHiddenCount").inner_text()
 
+    page.click("#dvzFilterBtn")
     page.locator("#dvzShowHidden").check()
     page.wait_for_selector('.dvz-card-wrap.is-hidden .dvz-card[data-episode="finished"]')
     page.locator('[data-hide-for="finished"]').click()

@@ -17,6 +17,22 @@
 import json
 import os
 import tempfile
+import time
+
+REPLACE_TRIES, REPLACE_WAIT = 15, 0.1
+
+
+def replace_file(source, target):
+    """os.replace שמחכה רגע. ב-Windows ההחלפה נדחית כשתהליך או thread אחר (גם אנטי-וירוס) קורא את היעד באותו רגע,
+    והמסכים קוראים את קובצי המצב כל הזמן. אחרי כשנייה וחצי השגיאה האמיתית נזרקת."""
+    for attempt in range(REPLACE_TRIES):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == REPLACE_TRIES - 1:
+                raise
+            time.sleep(REPLACE_WAIT)
 
 
 def atomic_write_json(path, data, **json_kwargs):
@@ -30,7 +46,7 @@ def atomic_write_json(path, data, **json_kwargs):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, **json_kwargs)
-        os.replace(tmp_path, path)
+        replace_file(tmp_path, path)
     except BaseException:
         try:
             os.remove(tmp_path)

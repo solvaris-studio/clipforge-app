@@ -49,7 +49,7 @@ def _validate_publishable_path(path):
     """לפרסום ביוטיוב וב-TikTok (23.10.2026, באישור המפנה - מסך "תוצרים"): כל תוצר, לא רק קליפ מ-CLIPS_DIR - workspace,
     תיקיות הייצוא ותיקיית Rocket. רק סרטון קיים, הבדיקה אחרי realpath (junction או symlink לא יוצאים מהשורש), ואף פעם
     לא מ-data/ - גם כשתיקיית ייצוא הוגדרה שם. _validate_clip_path לא משתנה (שאר ה-routes של הקליפים)."""
-    if not path:
+    if not path or not isinstance(path, str):
         return None
     real_path = os.path.realpath(path)
     if not real_path.lower().endswith(W.PUBLISHABLE_VIDEO_EXTENSIONS) or not os.path.isfile(real_path) or W._is_under_data_dir(real_path):
@@ -82,7 +82,7 @@ def _is_under_workspace(path):
 def _validate_backup_filename(filename):
     """basename בלבד + חייב להישאר בתוך BACKUPS_DIR + סיומת .ibkp - אותו עיקרון
     בדיוק כמו _validate_clip_path, מונע path traversal דרך שם קובץ שמגיע מבקשה."""
-    safe_name = os.path.basename(filename or "")
+    safe_name = os.path.basename(filename if isinstance(filename, str) else "")
     if not safe_name.endswith(".ibkp"):
         return None
     full_path = os.path.realpath(os.path.join(W.BACKUPS_DIR, safe_name))

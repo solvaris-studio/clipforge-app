@@ -8,7 +8,8 @@
 
 import os
 
-from utils.shared.state import state
+from utils.shared.i18n import active_language
+from utils.shared.ui_catalog import from_english
 
 _CACHE: dict[tuple[str, float | None], dict[str, str]] = {}
 
@@ -20,7 +21,7 @@ def _prettify_filename(filename):
 
 def get_script_metadata(path):
     """קורא את שורות ה-Name/Description (עברית+אנגלית) מראש קובץ הסקריפט, ומחזיר
-    את הגרסה המתאימה לפי state.language. תוצאה נשמרת ב-cache לפי (path, mtime)
+    את הגרסה המתאימה לפי active_language. תוצאה נשמרת ב-cache לפי (path, mtime)
     כדי לא לפתוח מחדש כל קובץ בכל רענון של רשימת הסקריפטים."""
     try:
         mtime = os.path.getmtime(path)
@@ -71,16 +72,7 @@ def get_script_metadata(path):
         if not name_en:
             name_en = name_he
 
-        # name_he/desc_he נשארים גולמיים (בלי fix_hebrew_word_order) בכוונה -
-        # היה מופעל כאן, אבל זה שבר כל מקום שמרכיב אותם לתוך מחרוזת גדולה יותר
-        # (כמו כותרת עם שם קובץ: "סקריפט: {name} ({filename})"): fix_hebrew_word_order
-        # הפוך *כבר* פעם אחת כאן, ואז t()/fix_hebrew_word_order על המחרוזת
-        # המורכבת הסופית מדלג (כי יש בה תווים לועזיים מה-filename) - כך שקטע
-        # השם נשאר הפוך בפועל על המסך, בעוד שאר המשפט מוצג נכון. הפתרון: לעולם
-        # לא להפוך כאן; כל קורא שמציג name/description בעצמו (לא רק כחלק
-        # ממחרוזת t() גדולה יותר) אחראי להפעיל fix_hebrew_word_order() בעצמו
-        # בדיוק על המחרוזת הסופית שנמסרת ל-widget - ראו ui/sidebar.py,
-        # ui/widgets.py (CommandPalette), ui/settings_tab.py, ui/scheduler_tab.py.
+        # בלי סימן כיוון (i18n.mark_direction): השם נכנס גם לטקסטים שמורכבים אחר כך, ומי שמציג מסמן את הטקסט השלם.
         _CACHE[cache_key] = {
             "name_he": name_he, "name_en": name_en,
             "desc_he": desc_he, "desc_en": desc_en,
@@ -88,8 +80,10 @@ def get_script_metadata(path):
         }
 
     entry = _CACHE[cache_key]
-    if state.language == "en":
-        result = {"name": entry["name_en"], "description": entry["desc_en"] or entry["desc_he"]}
+    language = active_language()
+    if language != "he":
+        result = {"name": from_english(entry["name_en"], language),
+                  "description": from_english(entry["desc_en"], language) or entry["desc_he"]}
     else:
         result = {"name": entry["name_he"], "description": entry["desc_he"]}
     result["concurrency"] = entry["concurrency"]

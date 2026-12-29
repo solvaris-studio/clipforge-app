@@ -1,15 +1,9 @@
 # tests/bot/test_script_metadata.py
 #
-# רגרסיה: get_script_metadata() היה מפעיל fix_hebrew_word_order() על name_he/
-# desc_he בזמן טעינה. זה עבד כשהשם מוצג *לבד* (למשל בסיידבר), אבל שבר כל מקום
-# שמרכיב את השם לתוך מחרוזת t() גדולה יותר עם טקסט לועזי (כמו כותרת עם שם
-# קובץ: "סקריפט: {name} ({filename})") - t() מדלג על fix_hebrew_word_order
-# כשיש תווים לועזיים במחרוזת המורכבת (בגלל ה-filename), כך שקטע השם שכבר הפוך
-# נשאר הפוך על המסך. עכשיו get_script_metadata() מחזיר גולמי, וכל קורא שמציג
-# את זה לבד אחראי להפעיל fix_hebrew_word_order() בעצמו על הטקסט הסופי.
+# get_script_metadata() מחזיר את השם כמו שהוא: הוא נכנס גם לטקסטים שמורכבים אחר כך, ומי שמציג מסמן כיוון (i18n.mark_direction).
 
 
-from utils.shared.i18n import fix_hebrew_word_order, t
+from utils.shared.i18n import t
 from utils.shared.script_metadata import get_script_metadata
 from utils.shared.state import state
 
@@ -47,17 +41,13 @@ def test_name_embedded_in_mixed_title_stays_in_correct_order(tmp_path, monkeypat
     assert title == "סקריפט: זיהוי וחיתוך קליפים אוטומטי (story_cutter.py)"
 
 
-def test_name_shown_alone_still_gets_word_order_fix(tmp_path, monkeypatch):
-    # כשהשם מוצג *לבד* (כמו בסיידבר), הקורא עדיין צריך להפעיל את התיקון בעצמו -
-    # fix_hebrew_word_order מחזיר את המחרוזת ה"מפוצה" (הפוכה) שנמסרת בפועל
-    # ל-Tk, כדי ש-Tk (שהופך שוב בעצמו בזמן רינדור) יציג אותה נכון על המסך.
-    monkeypatch.setattr(state, "language", "he")
-    path = _write_script(tmp_path, "זיהוי וחיתוך קליפים אוטומטי")
-    metadata = get_script_metadata(path)
-
-    displayed = fix_hebrew_word_order(f"⚠️ {metadata['name']}")
-
-    assert displayed == "אוטומטי קליפים וחיתוך זיהוי ⚠️"
+def test_the_name_and_description_follow_the_interface_language(tmp_path, monkeypatch):
+    from utils.shared import ui_catalog
+    monkeypatch.setattr(ui_catalog, "_strings", lambda code: {"Fake Script": "Script falso"} if code == "es" else {})
+    path = _write_script(tmp_path, "סקריפט")
+    monkeypatch.setattr(state, "language", "es")
+    assert get_script_metadata(path)["name"] == "Script falso"
+    assert get_script_metadata(path)["description"] == "Some description"      # אין תרגום - אנגלית
 
 
 def test_the_shorts_publisher_has_a_general_name_in_both_languages(monkeypatch):

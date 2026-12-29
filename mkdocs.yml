@@ -78,6 +78,7 @@ nav:
   - Web UI: web_ui.md
   - Scripts: scripts.md
   - Scheduling: scheduling_and_conventions.md
+  - Translating: translating.md
   - Development: development.md
   - Changelog: changelog.md
   - Roadmap: roadmap.md

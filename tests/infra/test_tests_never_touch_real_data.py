@@ -27,8 +27,7 @@ REAL_DATA_DIR = os.path.join(BASE_DIR, "data")
 # טסט אחד שכתב בפועל לכל קובץ (נמצא בריצה מלאה מול data/ ריקה) - מהירים, בלי דפדפן
 LEAKY_TESTS = [
     "tests/bot/test_scheduler_canary_render.py::test_runs_when_not_yet_run_today_and_succeeds",  # scheduler_state.json
-    "tests/gui/test_rocket_settings_clip_hotkey.py::test_save_persists_the_hotkey_stripped_of_whitespace",  # counter.txt
-    "tests/gui/test_dashboard_worker_integration.py::test_heavy_task_fires_start_and_50pct_toast_milestones",  # script_runs.log, render_waiters.json
+    "tests/infra/test_worker_progress.py::test_handle_output_line_still_forwards_regular_lines_to_console_log",  # script_runs.log
     "tests/web/test_web_app_clips.py::test_api_clips_youtube_export_starts_upload_when_configured",  # clipforge_data.db
     "tests/studio/test_web_app_editor_wave3.py::test_probe_endpoint_returns_duration_and_dimensions",  # ffprobe_cache.json (מדולג בלי ffmpeg)
 ]
@@ -54,14 +53,13 @@ def _is_under(path, directory):
 def test_this_test_run_points_every_data_path_at_a_temporary_dir():
     import cogs.scheduler_cog as scheduler_cog
     from entrypoints import web_app
-    from ui import rocket_settings_tab
     from utils.shared import data_dir, job_history, logging_setup, render_lock
     from utils.media import ffprobe_cache
     from utils.bot import youtube_publish_log
 
     assert _norm(data_dir.DATA_DIR) == _norm(os.environ["CLIPFORGE_DATA_DIR"])
     assert not _is_under(data_dir.DATA_DIR, REAL_DATA_DIR)
-    for path in (web_app.ROCKET_COUNTER_PATH, rocket_settings_tab.COUNTER_FILE_PATH, scheduler_cog.SCHEDULER_STATE_PATH,
+    for path in (web_app.ROCKET_COUNTER_PATH, scheduler_cog.SCHEDULER_STATE_PATH,
                  render_lock.WAITERS_PATH, ffprobe_cache.CACHE_PATH, job_history.DB_PATH, youtube_publish_log.DB_PATH,
                  web_app.BOT_DB_PATH, logging_setup.LOGS_DIR):
         assert _is_under(path, data_dir.DATA_DIR), path
@@ -69,8 +67,7 @@ def test_this_test_run_points_every_data_path_at_a_temporary_dir():
 
 # os.path.join(..., "data", ...) / Path(...) / "data" - נתיב data/ שנבנה ידנית עוקף את CLIPFORGE_DATA_DIR
 _OWN_DATA_PATH = re.compile(r"""os\.path\.join\([^)\n]*["']data["']|/\s*["']data["']""")
-# build_exe.py אורז את קבצי ה-*.example.json מהריפו עצמו - לא נתוני-משתמש
-_ALLOWED = {os.path.join("src", "utils", "shared", "data_dir.py"), os.path.join("dev", "build_exe.py")}
+_ALLOWED = {os.path.join("src", "utils", "shared", "data_dir.py")}
 
 
 def test_every_data_path_goes_through_utils_data_dir():

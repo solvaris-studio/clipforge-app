@@ -9,7 +9,7 @@ import threading
 
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from entrypoints import web_app as W
 
@@ -74,6 +74,18 @@ def _act(request: Request, action):
         return action()
     except CaptureError as e:
         return JSONResponse({"error": str(e), "status": get_manager().status()}, status_code=400)
+    except (OSError, ValueError) as e:   # תיקייה בכונן מנותק, אין מקום, אין הרשאה - עם הסיבה והנתיב, לא 500 ריק
+        where = f" ({e.filename})" if getattr(e, "filename", None) else ""
+        return JSONResponse({"error": f"הפעולה נכשלה: {getattr(e, 'strerror', None) or e}{where}"}, status_code=500)
+
+
+async def _body(request: Request):
+    """גוף הבקשה כ-dict; ריק, לא JSON או לא אובייקט - {}."""
+    try:
+        payload = await W.read_json(request)
+    except ValueError:
+        return {}
+    return payload if isinstance(payload, dict) else {}
 
 
 @router.get("/api/recording/status")
@@ -99,11 +111,50 @@ def api_recording_devices(refresh: int = 0):
     return dv.as_dicts(dv.list_devices(W.get_ffmpeg_exe(), creationflags=W.NO_WINDOW_FLAGS))
 
 
+@router.get("/api/recording/screens")
+def api_recording_screens():
+    """The screens that can be recorded, with their size (utils/capture/screens.py)."""
+    from utils.capture import screens
+    return {"screens": screens.list_screens()}
+
+
+@router.get("/api/recording/screens/{index}/picture")
+def api_recording_screen_picture(index: int, request: Request):
+    """A small picture of the screen, to choose it by sight. Only for the PC itself: a paired phone does not get to see the desktop."""
+    if not W._is_local_computer(request):
+        return JSONResponse({"error": "התמונה זמינה רק במחשב עצמו"}, status_code=403)
+    from utils.capture import screens
+    data = screens.picture(W.get_ffmpeg_exe(), index, W.NO_WINDOW_FLAGS) if 0 <= index <= 8 else None
+    if data is None:
+        return JSONResponse({"error": "המסך לא נפתח"}, status_code=404)
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.post("/api/recording/mic_level")
+async def api_recording_mic_level(request: Request):
+    """The live level of one microphone, a dB value per line, until the page closes the request (utils/capture/mic_level.py)."""
+    from utils.capture import mic_level
+    name = str((await _body(request)).get("mic") or "")
+    if not W._is_same_origin(request) or not W._is_local_computer(request):
+        return JSONResponse({"error": "הבדיקה זמינה רק במחשב עצמו"}, status_code=403)
+    try:
+        cmd = mic_level.command(W.get_ffmpeg_exe(), name)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return StreamingResponse(mic_level.levels(cmd, W.NO_WINDOW_FLAGS), media_type="text/plain", headers={"Cache-Control": "no-store"})
+
+
 @router.post("/api/recording/settings")
 async def api_recording_settings_save(request: Request):
-    payload = await request.json()
+    payload = await _body(request)
     # 17.11.2026: העבודה עצמה (ffmpeg, OBS) חוסמת - ב-thread, לא על לולאת האירועים של השרת
-    return await run_in_threadpool(_act, request, lambda: {"settings": get_manager().save_settings(payload if isinstance(payload, dict) else {})})
+    return await run_in_threadpool(_act, request, lambda: {"settings": get_manager().save_settings(payload)})
+
+
+@router.post("/api/recording/check")
+def api_recording_check(request: Request):
+    """בדיקה לפני הקלטה: מקום, מקור, שמע ומקודד. כמה שניות - ההתקנים נפתחים באמת."""
+    return _act(request, lambda: {"checks": get_manager().precheck()})
 
 
 @router.post("/api/recording/record/start")
@@ -116,6 +167,11 @@ def api_recording_record_stop(request: Request):
     return _act(request, lambda: get_manager().stop_record())
 
 
+@router.post("/api/recording/record/mark")
+def api_recording_record_mark(request: Request):
+    return _act(request, lambda: get_manager().mark_moment())
+
+
 @router.post("/api/recording/replay/start")
 def api_recording_replay_start(request: Request):
     return _act(request, lambda: get_manager().start_replay())
@@ -123,11 +179,12 @@ def api_recording_replay_start(request: Request):
 
 @router.post("/api/recording/replay/save")
 async def api_recording_replay_save(request: Request):
-    payload = await request.json() if (request.headers.get("content-length") or "0") != "0" else {}
-    seconds = payload.get("seconds") if isinstance(payload, dict) else None
+    seconds = (await _body(request)).get("seconds")
     try:
         seconds = int(seconds) if seconds else None
-    except (TypeError, ValueError):
+        if seconds is not None and not 1 <= seconds <= 600:
+            raise ValueError(seconds)
+    except (TypeError, ValueError, OverflowError):
         return JSONResponse({"error": "מספר השניות לא תקין."}, status_code=400)
     return await run_in_threadpool(_act, request, lambda: get_manager().save_replay(seconds))
 
@@ -145,8 +202,7 @@ def api_recording_import_sources():
 
 @router.post("/api/recording/import")
 async def api_recording_import(request: Request):
-    payload = await request.json()
-    preset = str((payload or {}).get("source") or "")
+    preset = str((await _body(request)).get("source") or "")
     return await run_in_threadpool(_act, request, lambda: get_manager().start_import(preset))
 
 
@@ -167,8 +223,7 @@ async def api_recording_obs_password(request: Request):
     ולא חוזרת לדפדפן. אחרי השמירה החיבור ל-OBS נפתח מחדש, עם הסיסמה החדשה."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
-    password = str((payload if isinstance(payload, dict) else {}).get("password") or "")
+    password = str((await _body(request)).get("password") or "")
     if not password:
         return JSONResponse({"error": "הסיסמה ריקה. מעתיקים אותה מ-OBS: Tools > WebSocket Server Settings > Show Connect Info."},
                             status_code=400)
@@ -185,6 +240,5 @@ async def api_recording_obs_password(request: Request):
 
 @router.post("/api/recording/obs/scene")
 async def api_recording_obs_scene(request: Request):
-    payload = await request.json()
-    scene = str((payload or {}).get("scene") or "")
+    scene = str((await _body(request)).get("scene") or "")
     return await run_in_threadpool(_act, request, lambda: (get_manager().switch_scene(scene), get_manager().scenes())[1])

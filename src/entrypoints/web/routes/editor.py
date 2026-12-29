@@ -17,6 +17,7 @@ import threading
 import time
 import urllib.parse
 from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from typing import Optional
 
@@ -24,6 +25,7 @@ from utils.video.video_editor import compute_watermark_geometry, resolve_output_
 from utils.video.video_editor_field_help import field_help_as_json_dict
 
 from utils.video.editor_errors import annotate_manifest
+from utils.media.waveform import WaveformError, read_waveform
 from utils.video import media_pool
 from entrypoints import web_app as W
 
@@ -92,7 +94,7 @@ async def api_video_editor_reset_counter(request: Request):
     הדרך היחידה בפועל "לשנות את המספור ידנית" אחרי הריצה הראשונה)."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         value = max(1, int(payload.get("value")))
     except (TypeError, ValueError):
@@ -105,7 +107,7 @@ async def api_video_editor_reset_counter(request: Request):
 async def api_video_editor_transcribe(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     path, error = W._validated_caption_source(payload.get("path"))
     if error:
         return error
@@ -151,7 +153,7 @@ def api_video_editor_captions_edit_get(path: str = ""):
 async def api_video_editor_captions_edit_save(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     source, error = W._validated_caption_source(payload.get("path"))
     if error:
         return error
@@ -167,6 +169,22 @@ async def api_video_editor_captions_edit_save(request: Request):
     write_srt(segments, tmp_path)
     os.replace(tmp_path, srt_path)
     return {"saved": True, "count": len(segments), "srt_path": srt_path}
+
+
+@router.post("/api/video_editor/caption_words")
+async def api_video_editor_caption_words(request: Request):
+    """28.12.2026: הצעת מילים להדגשה מ-Gemini, לפי הטקסט שבעורך (utils/media/caption_keywords.py)."""
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    segments = W._sanitize_caption_segments((await W.read_json(request)).get("segments"))
+    if not segments:
+        return JSONResponse({"error": "אין טקסט בכתוביות."}, status_code=400)
+    from utils.media import caption_keywords
+    from utils.shared.secrets_vault import get_secret
+    if not get_secret("GEMINI_API_KEY"):
+        return JSONResponse({"error": "צריך מפתח Gemini בהגדרות. אפשר גם לכתוב את המילים ידנית."}, status_code=409)
+    result = await run_in_threadpool(caption_keywords.suggest, segments)
+    return JSONResponse(result, status_code=502 if "error" in result else 200)
 
 
 @router.delete("/api/video_editor/captions_edit")
@@ -551,7 +569,7 @@ def api_video_editor_latest_manifest(folder: str = "", quiet: bool = False):
     """ה-manifest האחרון (אופציונלית: של תיקיית-קלט מסוימת) - לשחזור פאנל
     התוצאות אחרי רענון-דף, ולסטטוס ✅/❌ בשורות התור (item 54). quiet: הסטטוס בתור נטען בכל פתיחת תיקייה -
     "אין עדיין ריצה" הוא מצב רגיל שם, לא שגיאה (קודם: 404 אדום בקונסול בכל תיקייה חדשה)."""
-    candidates = sorted(glob.glob(os.path.join(W.RUN_MANIFESTS_DIR, "*.json")), key=os.path.getmtime, reverse=True)
+    candidates = sorted(glob.glob(os.path.join(glob.escape(W.RUN_MANIFESTS_DIR), "*.json")), key=os.path.getmtime, reverse=True)
     for candidate in candidates[:200]:
         try:
             with open(candidate, encoding="utf-8") as f:
@@ -620,19 +638,20 @@ def api_video_editor_probe_batch(payload: dict):
 
 
 @router.get("/api/video_editor/file_thumbnail")
-def api_video_editor_file_thumbnail(path: str = ""):
+def api_video_editor_file_thumbnail(path: str = "", size: str = ""):
     """תמונה ממוזערת לקובץ מקור בתור (item 51) - ממוטמנת לפי נתיב+גודל+mtime."""
     if not path or not os.path.isfile(path) or W._is_under_data_dir(path):
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=404)
     stat = os.stat(path)
     key = hashlib.sha1(f"{os.path.realpath(path)}|{stat.st_size}|{stat.st_mtime_ns}".encode("utf-8")).hexdigest()[:20]
     os.makedirs(W.PREVIEWS_DIR, exist_ok=True)
-    thumb = os.path.join(W.PREVIEWS_DIR, f"src_{key}.jpg")
+    width = 400 if size == "card" else 128   # 29.12.2026: כרטיס פרויקט במסך הבית גדול משורה בתור
+    thumb = os.path.join(W.PREVIEWS_DIR, f"src_{key}{'_card' if size == 'card' else ''}.jpg")
     # גל 24: אותה תמונה מהתור, ממסך העבודות ומהבית - ffmpeg אחד, והשאר מחכים לו
     with media_pool.single_flight(thumb):
         if not os.path.exists(thumb):
             for seek in ("1", "0"):
-                cmd = [W.get_ffmpeg_exe(), "-v", "error", "-ss", seek, "-i", path, "-frames:v", "1", "-vf", "scale=128:-2", thumb]
+                cmd = [W.get_ffmpeg_exe(), "-v", "error", "-ss", seek, "-i", path, "-frames:v", "1", "-vf", f"scale={width}:-2", thumb]
                 try:
                     media_pool.run(cmd, capture_output=True, timeout=30, creationflags=W.NO_WINDOW_FLAGS)
                 except (OSError, subprocess.TimeoutExpired):  # אין ffmpeg / קובץ תקוע - בלי תמונה, לא 500 לא מטופל
@@ -738,9 +757,9 @@ def api_video_editor_preview_command(payload: dict):
 
 # גל 9 (item 100): מתג אנגלית - מונחים+הסברים באנגלית לאותם מפתחות כמו FIELD_HELP
 @router.get("/api/video_editor/field_help_en")
-def api_video_editor_field_help_en():
-    from utils.video.video_editor_field_help_en import CATEGORY_TITLES_EN, FIELD_HELP_EN
-    return {"fields": {key: {"term": term, "tooltip": tip} for key, (term, tip) in FIELD_HELP_EN.items()}, "categories": CATEGORY_TITLES_EN}
+def api_video_editor_field_help_en(lang: str = "en"):
+    from utils.shared import ui_catalog
+    return ui_catalog.field_help(lang)
 
 
 @router.post("/api/video_editor/cancel_sleep")
@@ -763,7 +782,7 @@ def api_video_editor_run_control_get():
 async def api_video_editor_run_control_set(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     path = W._current_run.get("control_file")
     if not path or not W.worker.is_running or not os.path.isfile(path):
         return JSONResponse({"error": "אין ריצה פעילה של עורך-העל."}, status_code=404)
@@ -801,7 +820,7 @@ async def api_video_editor_rerun(run_id: str, request: Request):
         payload["ve_profile_name"] = run["profile_name"]
     # העדפות-הריצה של מי שלוחץ "הרץ שוב" עכשיו (פעולות סוף-ריצה/פרסום), לא של הריצה המקורית
     try:
-        extras = await request.json()
+        extras = await W.read_json(request)
     except ValueError:
         extras = {}
     if isinstance(extras, dict):
@@ -825,7 +844,7 @@ async def api_video_editor_run_label(run_id: str, request: Request):
     """גל 36: שם ותגיות לריצה בהיסטוריה (utils/editor_runs.set_run_label)."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    body = await request.json()
+    body = await W.read_json(request)
     tags = body.get("tags") if isinstance(body.get("tags"), list) else []
     run = W.editor_runs.set_run_label(W._editor_runs_path(), run_id, str(body.get("name") or ""), tags)
     if run is None:
@@ -838,7 +857,7 @@ async def api_video_editor_run_label(run_id: str, request: Request):
 async def api_video_editor_schedule(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    body = await request.json()
+    body = await W.read_json(request)
     payload = body.get("options") if isinstance(body.get("options"), dict) else {}
     folder = str(body.get("folder", ""))
     if not folder or not os.path.isdir(folder):
@@ -868,28 +887,30 @@ async def api_video_editor_schedule(request: Request):
     return {"ok": True, "id": task["id"]}
 
 
+_WAVEFORMS_KEPT = 40   # כל אחד 700 מספרים
+_waveforms: dict = {}
+
+
 @router.get("/api/waveform")
 def api_waveform(path: str = ""):
-    """זהה ל-ui/rocket_settings_tab.py's show_waveform_dialog - אותו אלגוריתם
-    בדיוק (pydub, ~700 שיאי עוצמה) כדי לכוון את סף הרעש של story_cutter.py
-    לפני ריצה. def רגיל (לא async) - Starlette מריץ handlers כאלה ב-thread
-    pool אוטומטית, כך שפענוח שמע של קובץ גדול לא חוסם את שאר הבקשות/ה-WS
-    בזמן שהוא רץ, בדיוק כמו שה-thread נפרד בגרסה השולחנית מונע קיפאון ה-UI."""
+    """שיאי העוצמה של פס הקול לציור (utils/media/waveform.py). הדפדפן ממיר לפיהם dB (סף שקט) לגובה בגרף ביחס ל-full_scale.
+    def רגיל: רץ ב-thread pool ולא חוסם בקשות אחרות. מי שחזר לאותו קובץ, או בחר אותו פעמיים, מקבל את התוצאה השמורה."""
     if not path or not os.path.isfile(path):
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)
     if W._is_under_data_dir(path):
         return JSONResponse({"error": "גישה לנתיב הזה נדחתה."}, status_code=403)
     try:
-        from pydub import AudioSegment
-        audio = AudioSegment.from_file(path).set_channels(1)
-        samples = audio.get_array_of_samples()
-        chunk_size = max(1, len(samples) // 700)
-        peaks = [max(abs(s) for s in samples[i:i + chunk_size]) for i in range(0, len(samples) - chunk_size, chunk_size)]
-        max_peak = max(peaks) if peaks else 1
-        # full_scale/duration (item 43: סף שקט על ה-waveform) - כדי שהדפדפן ימיר
-        # dB (silencedetect noise=-30dB) לגובה על הגרף ביחס לעוצמה-מלאה, לא ביחס לשיא.
-        return {"peaks": peaks, "max_peak": max_peak, "full_scale": audio.max_possible_amplitude, "duration": audio.duration_seconds}
-    except Exception as e:
+        stat = os.stat(path)
+        key = (os.path.normcase(os.path.realpath(path)), stat.st_mtime_ns, stat.st_size)
+        with media_pool.single_flight(f"waveform:{key[0]}"):
+            if key not in _waveforms:
+                with media_pool.slot("analysis"):
+                    result = read_waveform(path)
+                while len(_waveforms) >= _WAVEFORMS_KEPT:
+                    _waveforms.pop(next(iter(_waveforms)), None)
+                _waveforms[key] = result
+            return _waveforms.get(key) or read_waveform(path)
+    except (WaveformError, OSError) as e:
         return JSONResponse({"error": f"שגיאה בטעינת השמע: {e}"}, status_code=500)
 
 

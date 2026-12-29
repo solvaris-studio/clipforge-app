@@ -7,10 +7,49 @@
             <details class="ve-category ve-side-panel" open data-cat="queue">
               <summary><span class="ve-cat-title">📁 קבצים</span><span class="ve-cat-summary" id="veCatSummary-queue"></span><span class="ve-cat-warn" id="veCatWarn-queue" hidden>⚠️</span><button type="button" class="ve-rail-collapse" onclick="event.preventDefault(); setVePanelRail('queue', true)" title="כווץ לפס צר - יותר מקום לנגן" aria-label="כווץ את רשימת הקבצים">»</button></summary>
               <div class="ve-category-body">
+                <span id="veQueueDropStatus" class="ve-field-msg"></span>
+                <div id="veQueueToolbar" class="ve-queue-toolbar" hidden>
+                  <div class="ve-row u-wrap u-gap-4px">
+                    <input type="search" id="veQueueSearch" placeholder="חיפוש קובץ..." aria-label="חיפוש קובץ בתור" oninput="applyVeQueueSearch()" title="לחיצה על שורה בוחרת אותה (Ctrl מוסיף, Shift טווח) - ואז מופיעות הפעולות">
+                    <button type="button" id="veQueueFilterBtn" onclick="toggleVeQueueFilters()" aria-expanded="false" aria-controls="veQueueFilters" title="סינון לפי תאריך, אורך ומה שעוד לא עובד">🎚️ סינון</button>
+                    <button type="button" onclick="veQueueBulk('pickAll')" title="בחר את כל השורות" aria-label="בחר הכל">☑</button>
+                    <button type="button" id="veQueueGridBtn" onclick="toggleVeQueueGrid()" aria-pressed="false" aria-label="תצוגת רשת" title="תצוגת רשת עם תמונות גדולות">🖼️</button>
+                  </div>
+                  <div id="veQueueFilters" class="ve-row u-wrap u-gap-6px" hidden>
+                    <label title="רק קבצים ששונו/נוצרו מהתאריך הזה והלאה">📅 חדשים מ-<input type="date" id="veQueueFilterSince"></label>
+                    <label title="רק קבצים ארוכים יותר מזה (שניות או mm:ss)">⏱ ארוכים מ-<input type="text" id="veQueueFilterMinSeconds" class="u-width-60px" placeholder="0:30"></label>
+                    <label title="רק קבצים שלא נוצר להם פלט בריצה האחרונה על התיקייה הזו"><input type="checkbox" id="veQueueFilterNotCreated"> 🆕 רק שלא עובדו</label>
+                    <button type="button" onclick="applyVeQueueFilter()">🔍 סנן</button>
+                    <button type="button" onclick="clearVeQueueFilter()">↺ נקה</button>
+                    <span id="veQueueFilterResult" class="ve-field-msg"></span>
+                  </div>
+                </div>
+                <div id="veQueueList" class="ve-queue-list"></div>
+                <!-- 29.12.2026 (2.5): מה שלא צריך בכל פתיחה - מתחת לקבצים, מקופל -->
+                <details id="veQueueOptions" class="ve-queue-options">
+                <summary>⚙️ מיון, תתי-תיקיות ואיחוד</summary>
+                <!-- גל 35: מיון (פעולה חד-פעמית) וקיבוץ (נשמר) -->
+                  <div class="ve-row u-wrap u-gap-6px">
+                    <select id="veQueueSort" onchange="sortVeQueue(this.value)" aria-label="מיון התור">
+                      <option value="">↕ מיין לפי...</option>
+                      <option value="name">שם</option>
+                      <option value="date">תאריך (חדש קודם)</option>
+                      <option value="duration">אורך (ארוך קודם)</option>
+                      <option value="size">גודל (גדול קודם)</option>
+                      <option value="tag">תגית צבע</option>
+                      <option value="status">סטטוס בריצה האחרונה</option>
+                    </select>
+                    <select id="veQueueGroup" onchange="setVeQueueGroup(this.value)" aria-label="קיבוץ התור">
+                      <option value="">בלי קיבוץ</option>
+                      <option value="day">קיבוץ לפי יום</option>
+                      <option value="tag">קיבוץ לפי תגית</option>
+                      <option value="status">קיבוץ לפי סטטוס</option>
+                      <option value="folder">קיבוץ לפי תיקייה</option>
+                    </select>
+                  </div>
                 <div class="ve-row u-wrap">
                   <button type="button" onclick="refreshVeQueue()" title="טוען את קבצי הווידאו בתיקייה הנבחרת (אפשר גם לגרור קבצים מהמחשב לכאן)">🔄 רענן מהתיקייה</button>
                   <label title="כבוי: רק קבצי הווידאו שישירות בתיקייה הנבחרת. דלוק (ברירת מחדל): גם תתי-תיקיות, לתיקיית-פלט מקבילה."><input type="checkbox" id="veIncludeSubfolders" checked> 📁 כולל תתי-תיקיות</label>
-                  <span id="veQueueDropStatus" class="ve-field-msg"></span>
                 </div>
                 <div class="ve-row" data-adv><label title="במקום לערוך כל קובץ בנפרד, מאחד את הקבצים המסומנים בתור (לפי הסדר) לסרטון אחד."><input type="checkbox" id="veConcatMode" onchange="onVeConcatModeToggled()"> 🔗 איחוד קטעים (סדר התור = סדר האיחוד)</label></div>
                 <div id="veConcatOptions" hidden>
@@ -31,42 +70,7 @@
                   </div>
                   <div class="ve-row u-indent"><span class="hint u-block">💡 במצב איחוד רק פורמט, קידוד, מיכל, FPS ושמירת אודיו חלים.</span></div>
                 </div>
-                <div id="veQueueToolbar" class="ve-queue-toolbar" hidden>
-                  <div class="ve-row u-gap-4px">
-                    <input type="search" id="veQueueSearch" class="u-grow" placeholder="🔍 חיפוש קובץ..." aria-label="חיפוש קובץ בתור" oninput="applyVeQueueSearch()" title="לחיצה על שורה בוחרת אותה (Ctrl מוסיף, Shift טווח) - ואז מופיעות הפעולות">
-                    <button type="button" id="veQueueFilterBtn" onclick="toggleVeQueueFilters()" aria-expanded="false" aria-controls="veQueueFilters" title="סינון לפי תאריך, אורך ומה שעוד לא עובד">🎚️ סינון</button>
-                    <button type="button" onclick="veQueueBulk('pickAll')" title="בחר את כל השורות" aria-label="בחר הכל">☑</button>
-                    <button type="button" id="veQueueGridBtn" onclick="toggleVeQueueGrid()" aria-pressed="false" aria-label="תצוגת רשת" title="תצוגת רשת עם תמונות גדולות">🖼️</button>
-                  </div>
-                  <!-- גל 35: מיון (פעולה חד-פעמית) וקיבוץ (נשמר) -->
-                  <div class="ve-row u-wrap u-gap-6px">
-                    <select id="veQueueSort" onchange="sortVeQueue(this.value)" aria-label="מיון התור">
-                      <option value="">↕ מיין לפי...</option>
-                      <option value="name">שם</option>
-                      <option value="date">תאריך (חדש קודם)</option>
-                      <option value="duration">אורך (ארוך קודם)</option>
-                      <option value="size">גודל (גדול קודם)</option>
-                      <option value="tag">תגית צבע</option>
-                      <option value="status">סטטוס בריצה האחרונה</option>
-                    </select>
-                    <select id="veQueueGroup" onchange="setVeQueueGroup(this.value)" aria-label="קיבוץ התור">
-                      <option value="">בלי קיבוץ</option>
-                      <option value="day">קיבוץ לפי יום</option>
-                      <option value="tag">קיבוץ לפי תגית</option>
-                      <option value="status">קיבוץ לפי סטטוס</option>
-                      <option value="folder">קיבוץ לפי תיקייה</option>
-                    </select>
-                  </div>
-                  <div id="veQueueFilters" class="ve-row u-wrap u-gap-6px" hidden>
-                    <label title="רק קבצים ששונו/נוצרו מהתאריך הזה והלאה">📅 חדשים מ-<input type="date" id="veQueueFilterSince"></label>
-                    <label title="רק קבצים ארוכים יותר מזה (שניות או mm:ss)">⏱ ארוכים מ-<input type="text" id="veQueueFilterMinSeconds" class="u-width-60px" placeholder="0:30"></label>
-                    <label title="רק קבצים שלא נוצר להם פלט בריצה האחרונה על התיקייה הזו"><input type="checkbox" id="veQueueFilterNotCreated"> 🆕 רק שלא עובדו</label>
-                    <button type="button" onclick="applyVeQueueFilter()">🔍 סנן</button>
-                    <button type="button" onclick="clearVeQueueFilter()">↺ נקה</button>
-                    <span id="veQueueFilterResult" class="ve-field-msg"></span>
-                  </div>
-                </div>
-                <div id="veQueueList" class="ve-queue-list"></div>
+                </details>
                 <div id="veQueueBulkBar" class="ve-queue-bulkbar" hidden role="toolbar" aria-label="פעולות על השורות שנבחרו">
                   <span id="veQueuePickedCount" class="ve-field-msg"></span>
                   <button type="button" onclick="veQueueBulk('include')" title="לכלול בריצה את השורות שנבחרו">✓ כלול</button>
@@ -141,7 +145,7 @@
                   <div class="ve-stage-tools" role="toolbar" aria-label="כלי הנגן">
                     <label class="ve-stage-tool" title="ידיות על הפריים לגרירת הלוגו, ה-PiP והשכבות למיקום מדויק"><input type="checkbox" id="vePreviewHandles" checked onchange="_veSavePref('vePreviewHandles', this.checked); _veRenderDragHandles()"> ✋</label>
                     <select id="veSafeZones" class="ve-stage-tool" onchange="applyVeSafeZones()" aria-label="אזורי בטיחות" title="מסמן על הפריים איפה ממשק האפליקציה מסתיר את הסרטון - כדי שטקסט/לוגו לא ייפלו מתחתיו">
-                      <option value="">📱 בלי אזורי-בטיחות</option>
+                      <option value="">בלי אזורי-בטיחות</option>
                       <option value="shorts">YouTube Shorts</option>
                       <option value="tiktok">TikTok</option>
                       <option value="reels">Instagram Reels</option>
@@ -175,8 +179,8 @@
                     <span id="veLiveTime" class="ve-field-msg u-min-width-84px">0:00 / 0:00</span>
                     <button type="button" id="veLiveMuteBtn" onclick="toggleVeLiveMute()" aria-label="השתק/בטל השתקה">🔊</button>
                     <label title="ניגון חוזר"><input type="checkbox" id="veLiveLoop" checked> 🔁</label>
-                    <button type="button" id="veLiveCompareBtn" onclick="toggleVeLiveCompare()" aria-pressed="false" title="לפני/אחרי: משמאל לקו המקור בלי הצבע והמראה, מימין התוצאה - גרור את הקו">⇆ לפני/אחרי</button>
-                    <button type="button" onclick="exactCheckVeLive()" title="פריים מהשרת בנקודה הזו - אותה שרשרת בדיוק כמו הרינדור">🎯 בדיקה מדויקת</button>
+                    <button type="button" id="veLiveCompareBtn" onclick="toggleVeLiveCompare()" aria-pressed="false" title="לפני/אחרי: משמאל לקו המקור בלי הצבע והמראה, מימין התוצאה - גרור את הקו">⇆ <span class="ve-live-label">לפני/אחרי</span></button>
+                    <button type="button" onclick="exactCheckVeLive()" title="פריים מהשרת בנקודה הזו - אותה שרשרת בדיוק כמו הרינדור">🎯 <span class="ve-live-label">בדיקה מדויקת</span></button>
                     <!-- גל 34: A/B לצבע ומסך מלא -->
                     <button type="button" id="veLookAbBtn" onclick="toggleVeLookAB()" aria-pressed="false" title="A/B לצבע: לחיצה ראשונה שומרת את המראה הנוכחי כ-A, ואחריה כל לחיצה עוברת בין A ל-B">📌 A/B</button>
                     <button type="button" id="veLookAbClearBtn" onclick="clearVeLookAB()" hidden aria-label="סיום השוואת A/B" title="סיום ההשוואה - נשאר המראה שמוצג עכשיו">✕ A/B</button>
@@ -186,7 +190,6 @@
                   <div id="veLiveError" class="ve-row" hidden><span id="veLiveErrorText" class="ve-field-msg bad"></span><button type="button" onclick="requestVeLiveProxy()">🧰 צור עותק לנגינה</button></div>
                   <div id="veLiveNote" class="ve-field-msg"></div>
                   <input type="range" id="vePreviewSplit" min="0" max="100" value="50" hidden aria-hidden="true" oninput="applyVePreviewSplit()">
-                  <div class="ve-field-msg">💡 גרור את הקו כדי להשוות לפני/אחרי · גרור את הסימונים (לוגו/PiP/שכבות) כדי להזיז אותם</div>
                   <ul id="vePreviewNotes" class="ve-preview-notes"></ul>
                 </div>
                 <div class="ve-stage-empty" id="veStageEmpty">

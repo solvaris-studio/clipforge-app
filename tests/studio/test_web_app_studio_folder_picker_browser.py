@@ -48,14 +48,18 @@ def test_the_picker_takes_a_pasted_path_and_offers_recent_folders(editor_page, t
 
 def test_without_the_extras_the_picker_works_as_before_and_they_load_next_time(editor_page):
     page = editor_page
-    page.evaluate("""() => { closeVeEditor(); window.__realLazy = uiLoadLazy;
-      uiLoadLazy = (name) => name === 'studio_more' ? Promise.reject(new Error('offline')) : window.__realLazy(name); }""")
+    page.add_init_script("""{ const real = Node.prototype.appendChild; Node.prototype.appendChild = function (node) {
+      if (window.__online || node.tagName !== 'SCRIPT' || !node.src.includes('studio_more')) return real.call(this, node);
+      setTimeout(() => node.onerror(), 0); return node; }; }""")                          # הסטודיו נפתח בלי הקובץ
+    page.reload()
+    page.wait_for_function("() => typeof state !== 'undefined' && state.scripts && state.scripts.length > 0", timeout=20000)
+    page.evaluate("() => openStudio()")
     assert not page.evaluate(LOADED)
-    page.evaluate("() => setVeFocus(true)")
     _open_picker(page)
     page.wait_for_function("() => document.querySelectorAll('#modalList div').length > 0")
     assert page.evaluate("() => !document.getElementById('modalPathInput')")             # החלון הרגיל, בלי התוספות
-    page.evaluate("() => { closeBrowser(); closeVeEditor(); uiLoadLazy = window.__realLazy; setVeFocus(true); }")
+    page.evaluate("() => { closeBrowser(); closeVeEditor(); }")
+    page.evaluate("() => { window.__online = true; openStudio(); }")
     page.wait_for_function(LOADED)                                                       # בפתיחה הבאה - נטען
     _open_picker(page)
     page.wait_for_selector("#modalPathInput")

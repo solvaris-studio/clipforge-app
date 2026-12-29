@@ -4,7 +4,7 @@ This walks through the studio's **Simple mode**, from a folder of clips to finis
 
 ## 1. Open the studio with a folder
 
-Start ClipForge: double-click `ClipForge.vbs`, or start it from the Start menu if you installed it with Scoop. It opens in your browser. Click **Studio** in the left sidebar.
+Start ClipForge: double-click `ClipForge.vbs`, or start it from the Start menu if you installed it with Scoop. It opens in your browser. The first time, three short questions (your language, a folder, where the videos go) take you straight to the studio, and you can skip them. Later, click **Edit clips** on the home screen or **Studio** in the left sidebar.
 
 ![The studio before a folder is chosen: Choose folder, targets, looks and Run](images/start.png)
 

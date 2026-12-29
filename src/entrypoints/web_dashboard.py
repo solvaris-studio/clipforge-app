@@ -13,6 +13,7 @@ import json
 import os
 import sys
 import time
+from typing import Optional, Set
 
 # מונע UnicodeEncodeError בקונסולת Windows כשה-codepage לא UTF-8 (למשל cp1255/cp1252)
 if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding != "utf-8":
@@ -22,8 +23,8 @@ if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding != "utf-8":
         pass
 
 import uvicorn
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 
 try:
     import psutil
@@ -42,6 +43,7 @@ if SRC_DIR not in sys.path:
 from utils.shared.logging_setup import setup_persistent_logging
 setup_persistent_logging("dashboard")
 
+from entrypoints.web import security_headers
 from utils.shared import db
 from utils.shared.health_status import format_duration
 from utils.shared import data_paths
@@ -59,7 +61,20 @@ ROCKET_SETTINGS_PATH = data_paths.path(data_paths.ROCKET_SETTINGS)
 PROJECTS_ROOT = os.environ.get("CLIPFORGE_PROJECTS_ROOT") or os.path.dirname(os.path.dirname(BASE_DIR))
 SIBLING_CATEGORY_FOLDERS = ("Bots", "Apps", "Tools", "Websites")
 
-app = FastAPI(title="ClipForge - Status Dashboard")
+app = FastAPI(title="ClipForge - Status Dashboard", docs_url=None, redoc_url=None, openapi_url=None)
+# מוגדר בהפעלה (main) - ראו security_headers.host_allowed. None = בלי בדיקה (ייבוא בטסטים)
+TRUSTED_HOSTS: Optional[Set[str]] = None
+
+
+@app.middleware("http")
+async def _security_headers(request: Request, call_next):
+    response: Response
+    if security_headers.host_allowed(request.headers.get("host", ""), TRUSTED_HOSTS):
+        response = await call_next(request)
+    else:
+        response = PlainTextResponse("Unknown host. Add it to CLIPFORGE_TRUSTED_HOSTS.", status_code=421)
+    security_headers.apply_headers(response.headers)
+    return response
 
 
 def _is_project_folder_active(folder_path):
@@ -325,4 +340,5 @@ def api_sibling_projects():
 
 if __name__ == "__main__":
     print("🚀 דשבורד הסטטוס עולה על http://127.0.0.1:8877 (מקומי בלבד)")
+    TRUSTED_HOSTS = {"127.0.0.1", "localhost", "::1"} | security_headers.extra_hosts()
     uvicorn.run(app, host="127.0.0.1", port=8877)

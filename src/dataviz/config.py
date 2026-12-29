@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Mapping
 import pandas as pd
 import yaml
 
-from dataviz.charts import CHART_MODULES
+from dataviz.charts import CHART_MODULES, MAP_CHARTS
 from dataviz.sources import FILL_MODES, KINDS, MISSING_MODES, PERIODS, READERS, source_type, url_cache_path
 
 CHARTS = tuple(CHART_MODULES)
@@ -340,8 +340,8 @@ def _validate_wave42(config: Mapping[str, Any], base_dir: str) -> List[str]:
     geo = config.get("map") or {}
     if geo.get("geojson") and not os.path.isfile(os.path.join(base_dir, str(geo["geojson"]))):
         errors.append(f"קובץ המפה לא נמצא: {geo['geojson']}")
-    if config.get("chart") == "map_race" and not geo.get("geojson"):
-        errors.append("תרשים מפה (map_race) צריך קובץ GeoJSON (map.geojson).")
+    if config.get("chart") in MAP_CHARTS and not geo.get("geojson"):
+        errors.append(f"תרשים מפה ({config['chart']}) צריך קובץ GeoJSON (map.geojson).")
     if not str(geo.get("key") or "").strip():
         errors.append("map.key צריך להיות שם המאפיין ב-GeoJSON (למשל name).")
     if geo.get("projection") not in ("mercator", "equirect"):

@@ -56,14 +56,15 @@ def test_deleting_while_a_file_is_open_moves_nothing(env):
 
 def test_a_move_that_fails_midway_is_rolled_back(env, monkeypatch):
     de.update_override_fields(str(env), "ep1", {"labels.total": "סך"}, [])   # עוד חלק לסל: קובץ השינויים
-    real_rename, calls = os.rename, []
+    real_rename = os.rename
+    locked = os.path.join(de.OVERRIDES_DIRNAME, "ep1.json")   # נשאר פתוח: גם הניסיונות החוזרים נכשלים
 
     def flaky(src, dst):
-        calls.append(src)
-        if len(calls) == 2:
+        if os.path.normpath(src).endswith(locked):
             raise PermissionError("locked")
         return real_rename(src, dst)
     monkeypatch.setattr(trash.os, "rename", flaky)
+    monkeypatch.setattr(trash, "RENAME_WAIT", 0)
     with pytest.raises(de.EpisodeError) as err:
         trash.delete_episode(str(env), "ep1")
     monkeypatch.setattr(trash.os, "rename", real_rename)

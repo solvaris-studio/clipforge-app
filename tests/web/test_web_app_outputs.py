@@ -30,7 +30,7 @@ def test_the_list_has_every_tools_outputs(ws):
     video = _video(ws / "studio" / "horizontal" / "a.mp4")
     data = client.get("/api/outputs").json()
     assert [(i["name"], i["tool"], i["path"]) for i in data["outputs"]] == [("a.mp4", "studio", os.path.normpath(video))]
-    assert data["tools"] == ["studio", "timelapses", "highlight_reels", "dataviz", "rocket_shorts"]
+    assert data["tools"] == ["studio", "timelapses", "highlight_reels", "dataviz", "rocket_shorts", "long_to_shorts"]
 
 
 def test_open_in_studio_gives_the_output_a_folder_of_its_own(ws):

@@ -3,51 +3,23 @@
 # בודק utils/media/game_playtime.py (item: personal stats dashboard's "hours played
 # per game") - DB_PATH ממופתח ל-tmp_path בכל טסט (בדיוק כמו test_hardware_history.py)
 # כדי לא לגעת ב-DB האמיתי של הפרויקט.
-import datetime
-
-
 from utils.shared import db
 import utils.media.game_playtime as game_playtime
-from utils.media.game_playtime import get_playtime_summary, get_playtime_summary_for_year, record_playtime_tick
+from utils.media.game_playtime import get_playtime_summary, get_playtime_summary_for_year
 
 
-def test_record_playtime_tick_creates_row_for_new_game(tmp_path, monkeypatch):
-    monkeypatch.setattr(game_playtime, "DB_PATH", str(tmp_path / "test.db"))
-
-    record_playtime_tick("Rocket League", 5)
-
-    summary = get_playtime_summary()
-    assert summary == [("Rocket League", 5, summary[0][2])]
-
-
-def test_record_playtime_tick_accumulates_across_calls(tmp_path, monkeypatch):
-    monkeypatch.setattr(game_playtime, "DB_PATH", str(tmp_path / "test.db"))
-
-    record_playtime_tick("Rocket League", 5)
-    record_playtime_tick("Rocket League", 5)
-    record_playtime_tick("Rocket League", 5)
-
-    summary = get_playtime_summary()
-    assert summary[0][1] == 15
-
-
-def test_record_playtime_tick_keeps_separate_totals_per_game(tmp_path, monkeypatch):
-    monkeypatch.setattr(game_playtime, "DB_PATH", str(tmp_path / "test.db"))
-
-    record_playtime_tick("Rocket League", 10)
-    record_playtime_tick("Green", 20)
-
-    summary = {name: total for name, total, _ in get_playtime_summary()}
-    assert summary["Rocket League"] == 10
-    assert summary["Minecraft"] == 20
+def _played(game_key, seconds):
+    game_playtime._ensure_table()
+    with db.connect(game_playtime.DB_PATH) as conn:
+        conn.execute("INSERT INTO game_playtime (game_key, total_seconds, last_played_at) VALUES (?, ?, '2026-01-01T10:00:00')", (game_key, seconds))
 
 
 def test_get_playtime_summary_sorted_by_total_seconds_descending(tmp_path, monkeypatch):
     monkeypatch.setattr(game_playtime, "DB_PATH", str(tmp_path / "test.db"))
 
-    record_playtime_tick("Green", 5)
-    record_playtime_tick("Rocket League", 50)
-    record_playtime_tick("Cyberpunk", 20)
+    _played("Green", 5)
+    _played("Rocket League", 50)
+    _played("Cyberpunk", 20)
 
     names = [name for name, _, _ in get_playtime_summary()]
     assert names == ["Rocket League", "GTA5 / FiveM", "Minecraft"]
@@ -56,9 +28,9 @@ def test_get_playtime_summary_sorted_by_total_seconds_descending(tmp_path, monke
 def test_get_playtime_summary_translates_theme_keys_to_display_names(tmp_path, monkeypatch):
     monkeypatch.setattr(game_playtime, "DB_PATH", str(tmp_path / "test.db"))
 
-    record_playtime_tick("Cyberpunk", 5)
-    record_playtime_tick("Green", 5)
-    record_playtime_tick("Rocket League", 5)
+    _played("Cyberpunk", 5)
+    _played("Green", 5)
+    _played("Rocket League", 5)
 
     names = {name for name, _, _ in get_playtime_summary()}
     assert names == {"GTA5 / FiveM", "Minecraft", "Rocket League"}
@@ -73,7 +45,7 @@ def test_get_playtime_summary_empty_when_nothing_recorded(tmp_path, monkeypatch)
 def test_get_playtime_summary_falls_back_to_raw_key_for_unknown_game(tmp_path, monkeypatch):
     monkeypatch.setattr(game_playtime, "DB_PATH", str(tmp_path / "test.db"))
 
-    record_playtime_tick("SomeFutureGame", 5)
+    _played("SomeFutureGame", 5)
 
     assert get_playtime_summary() == [("SomeFutureGame", 5, get_playtime_summary()[0][2])]
 
@@ -91,19 +63,6 @@ def _insert_daily(db_path, game_key, day, seconds):
             "ON CONFLICT(game_key, day) DO UPDATE SET seconds = seconds + excluded.seconds",
             (game_key, day, seconds),
         )
-
-
-def test_record_playtime_tick_also_writes_to_daily_table(tmp_path, monkeypatch):
-    monkeypatch.setattr(game_playtime, "DB_PATH", str(tmp_path / "test.db"))
-
-    record_playtime_tick("Rocket League", 5)
-
-    today = datetime.date.today().isoformat()
-    with db.connect(str(tmp_path / "test.db")) as conn:
-        row = conn.execute(
-            "SELECT seconds FROM game_playtime_daily WHERE game_key = ? AND day = ?", ("Rocket League", today)
-        ).fetchone()
-    assert row == (5,)
 
 
 def test_get_playtime_summary_for_year_sums_only_matching_year(tmp_path, monkeypatch):

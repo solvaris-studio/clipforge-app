@@ -1,29 +1,25 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" onclick="event.preventDefault(); goHome()" title="מסך הבית">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-        <rect class="bm-bg" x="1" y="1" width="30" height="30" rx="8"/>
-        <path class="bm-play" d="M12.5 9.6v12.8l10.2-6.4z"/>
-        <path class="bm-spark" d="M24 5.2l.95 2.1 2.1.95-2.1.95-.95 2.1-.95-2.1-2.1-.95 2.1-.95z"/>
-      </svg>
-      <h1 class="brand-name">ClipForge <span class="brand-tag">Web</span></h1>
-    </a>
-    <button id="paletteBtn" class="topbar-search" onclick="openCommandPalette()" title="חיפוש מהיר: סקריפטים, מסכים, פרויקטים, הגדרות ופעולות (Ctrl+K)">🔍 <span class="topbar-search-text">חיפוש סקריפט, מסך, פרויקט או פעולה…</span><span class="kbd-combo" dir="ltr"><kbd>Ctrl</kbd><kbd>K</kbd></span></button>
+    <h1 id="screenTitle" class="screen-title">בית</h1>
+    <button id="paletteBtn" class="topbar-search" onclick="openCommandPalette()" title="חיפוש מהיר: סקריפטים, מסכים, פרויקטים, הגדרות ופעולות (Ctrl+K)">🔍 <span class="topbar-search-text">חיפוש מסך, פרויקט או פעולה…</span><span class="kbd-combo" dir="ltr"><kbd>Ctrl</kbd><kbd>K</kbd></span></button>
     <div class="topbar-status">
       <span class="status-chip" id="lockStatus" title="השרת רץ מקומית על המחשב הזה בלבד - הרינדור עצמו קורה כאן, לא בענן">🔒 מקומי · 127.0.0.1</span>
       <span class="status-chip" id="queueStatus" hidden></span>
     </div>
     <div class="topbar-actions" role="toolbar" aria-label="פעולות מערכת">
       <button id="recentBtn" class="btn-ghost icon-only" onclick="toggleRecentMenu()" aria-haspopup="dialog" aria-expanded="false" title="נפתחו לאחרונה: התיקיות והפרויקטים שפתחת לאחרונה">🕘 נפתחו לאחרונה</button>
-      <button id="statsBtn" class="btn-ghost icon-only" onclick="openStats()" title="סטטיסטיקות: זמן רינדור ממוצע לכל סקריפט">📊 סטטיסטיקות</button>
       <button id="diagnosticsBtn" class="btn-ghost icon-only" onclick="openDiagnostics()" title="אבחון: בדיקת תקינות FFmpeg/Python/DB/workspace/מנעול רינדור">🩺 אבחון</button>
-      <button id="notifCenterBtn" class="btn-ghost icon-only notif-btn" onclick="toggleNotificationCenter()" aria-haspopup="dialog" aria-expanded="false" title="מרכז ההתראות: ריצות שהסתיימו, נעצרו או נכשלו, ובעיות שכדאי לראות">📥 מרכז ההתראות<span id="notifBadge" class="badge bad notif-count" hidden></span></button>
-      <button id="notifyBtn" class="btn-ghost icon-only" onclick="toggleNotifications()" title="קבל התראת דפדפן כשריצה מסתיימת, גם אם עברת לטאב אחר">🔔 הפעל התראות</button>
-      <button id="settingsBtn" class="btn-ghost icon-only" onclick="openSettingsModal()" title="הגדרות: ייצוא/ייבוא קובץ ההגדרות (config.json) וגיבויים">⚙️ הגדרות</button>
-      <button id="rotateTokenBtn" class="btn-ghost icon-only" onclick="rotateToken()" title="החלף טוקן: מבטל מיידית את קישור הגישה הנוכחי ומנפיק חדש - שימושי אם הקישור דלף">🔑 החלף טוקן</button>
-      <button id="densityBtn" class="btn-ghost icon-only" onclick="toggleUiDensity()" aria-pressed="false" title="צפיפות: נוחה/צפופה">📏 צפיפות</button>
+      <button id="notifCenterBtn" class="btn-ghost icon-only notif-btn" onclick="toggleNotificationCenter()" aria-haspopup="dialog" aria-expanded="false" title="מרכז ההתראות: ריצות שהסתיימו, נעצרו או נכשלו, ובעיות שכדאי לראות">🔔 מרכז ההתראות<span id="notifBadge" class="badge bad notif-count" hidden></span></button>
       <button id="themeToggle" class="btn-ghost icon-only" onclick="toggleUiPrefsMenu()" aria-haspopup="dialog" aria-expanded="false" aria-controls="uiPrefsMenu" title="ערכת נושא, צבע הדגשה ושפה">🌙</button>
+      <button id="topMoreBtn" class="btn-ghost icon-only" popovertarget="topMoreMenu" title="עוד: סטטיסטיקות, התראות דפדפן, גיבוי והגדרות, צפיפות וקישור הגישה">☰ עוד</button>
+    </div>
+    <div id="topMoreMenu" class="prefs-menu top-more" popover aria-label="עוד">
+      <button type="button" id="statsBtn" class="btn-ghost" onclick="openStats()" title="סטטיסטיקות: זמן רינדור ממוצע לכל סקריפט">📊 סטטיסטיקות</button>
+      <button type="button" id="notifyBtn" class="btn-ghost" onclick="toggleNotifications()" title="קבל התראת דפדפן כשריצה מסתיימת, גם אם עברת לטאב אחר">🔔 הפעל התראות</button>
+      <button type="button" id="settingsBtn" class="btn-ghost" onclick="openSettingsModal()" title="הגדרות: ייצוא/ייבוא קובץ ההגדרות (config.json) וגיבויים">💾 גיבוי וקובץ הגדרות</button>
+      <button type="button" id="densityBtn" class="btn-ghost" onclick="toggleUiDensity()" aria-pressed="false" title="צפיפות: נוחה/צפופה">📏 צפיפות</button>
+      <button type="button" id="rotateTokenBtn" class="btn-ghost" onclick="rotateToken()" title="החלף טוקן: מבטל מיידית את קישור הגישה הנוכחי ומנפיק חדש - שימושי אם הקישור דלף">🔑 החלף טוקן</button>
     </div>
     <!-- גל 21: ערכת נושא (כולל ניגודיות גבוהה ומעקב אחרי המערכת), צבע הדגשה ושפת ממשק -->
     <div id="uiPrefsMenu" class="prefs-menu" role="dialog" aria-label="ערכת נושא, צבע הדגשה ושפה" hidden>
@@ -72,24 +68,40 @@
     <span id="updateApplyStatus"></span>
     <button class="btn-sm btn-ghost" onclick="document.getElementById('updateBanner').hidden = true" aria-label="סגור">✕</button>
   </div>
+  <!-- 2.5: הניווט בקבוצות (יצירה, ספרייה, אוטומציה). מזהי המסכים לא השתנו. מתחת ל-1180px הסרגל מתכווץ לאייקונים, ובטלפון הוא למטה -->
   <nav class="tab-bar nav-rail" aria-label="ניווט ראשי">
-    <button class="tab-btn rail-studio" data-rail="studio" onclick="openStudio()" title="עורך-העל במסך מלא">🎬 סטודיו</button>
-    <button class="tab-btn active" data-tab="scripts" onclick="openScripts()">🎮 סקריפטים</button>
-    <span class="rail-sep" aria-hidden="true"></span>
-    <button class="tab-btn" data-tab="outputs" onclick="switchTab('outputs')">📦 תוצרים</button>
-    <button class="tab-btn" data-tab="recording" onclick="switchTab('recording')" title="Replay, הקלטת מסך, קונסולות ו-OBS">🔴 הקלטה</button>
-    <button class="tab-btn" data-tab="gallery" onclick="switchTab('gallery')">🖼️ גלריה</button>
-    <button class="tab-btn" data-tab="approvals" onclick="switchTab('approvals')">✅ אישור קליפים</button>
-    <button class="tab-btn" data-tab="dataviz" onclick="switchTab('dataviz')">📊 סרטוני נתונים</button>
-    <button class="tab-btn" data-tab="rocket" onclick="switchTab('rocket')">🚀 Shorts</button>
-    <span class="rail-sep" aria-hidden="true"></span>
-    <button class="tab-btn" data-tab="scheduler" onclick="switchTab('scheduler')">⏰ תזמון</button>
-    <button class="tab-btn" data-tab="bot" onclick="switchTab('bot')">🤖 בוט</button>
-    <button class="tab-btn" data-tab="soundboard" onclick="switchTab('soundboard')">🔊 סאונדבורד</button>
-    <button class="tab-btn" data-tab="archive" onclick="switchTab('archive')">🗄️ ארכיון</button>
-    <button class="tab-btn" data-tab="phone" onclick="switchTab('phone')" title="מה שצריך מהטלפון: מה רץ, התור, אישור קליפים והרצה חוזרת">📱 בטלפון</button>
+    <a class="brand" href="#" onclick="event.preventDefault(); goHome()" title="מסך הבית">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect class="bm-bg" x="1" y="1" width="30" height="30" rx="8"/>
+        <path class="bm-play" d="M12.5 9.6v12.8l10.2-6.4z"/>
+        <path class="bm-spark" d="M24 5.2l.95 2.1 2.1.95-2.1.95-.95 2.1-.95-2.1-2.1-.95 2.1-.95z"/>
+      </svg>
+      <span class="brand-name">ClipForge</span>
+    </a>
+    <button class="tab-btn rail-home" data-rail="home" onclick="goHome()">🏠 בית</button>
+    <div class="rail-group" role="group" aria-labelledby="railCreate">
+      <span class="rail-title" id="railCreate">יצירה</span>
+      <button class="tab-btn rail-studio" data-rail="studio" onclick="openStudio()" title="עורך-העל במסך מלא">🎬 סטודיו</button>
+      <button class="tab-btn" data-tab="dataviz" onclick="switchTab('dataviz')">📊 סרטוני נתונים</button>
+      <button class="tab-btn" data-tab="shorts" onclick="switchTab('shorts')">🚀 Shorts</button>
+      <button class="tab-btn" data-tab="recording" onclick="switchTab('recording')" title="Replay, הקלטת מסך, קונסולות ו-OBS">🎥 הקלטה</button>
+    </div>
+    <div class="rail-group" role="group" aria-labelledby="railLibrary">
+      <span class="rail-title" id="railLibrary">ספרייה</span>
+      <button class="tab-btn" data-tab="outputs" onclick="switchTab('outputs')">📦 תוצרים</button>
+      <button class="tab-btn" data-tab="gallery" onclick="switchTab('gallery')">🖼️ גלריה ואישורים<span id="approvalsBadge" class="badge rail-count" hidden></span></button>
+      <button class="tab-btn" data-tab="archive" onclick="switchTab('archive')">🗄️ ארכיון</button>
+    </div>
+    <div class="rail-group" role="group" aria-labelledby="railAuto">
+      <span class="rail-title" id="railAuto">אוטומציה</span>
+      <button class="tab-btn" data-tab="scheduler" onclick="switchTab('scheduler')">⏰ תזמון</button>
+      <button class="tab-btn" data-tab="bot" onclick="switchTab('bot')">🤖 בוט</button>
+      <button class="tab-btn" data-tab="scripts" onclick="openScripts()">📜 סקריפטים</button>
+      <button class="tab-btn" data-tab="soundboard" onclick="switchTab('soundboard')">🔊 סאונדים</button>
+    </div>
     <span class="rail-spacer" aria-hidden="true"></span>
-    <button class="tab-btn" data-tab="globalsettings" onclick="switchTab('globalsettings')">🌐 הגדרות כלליות</button>
+    <button class="tab-btn" data-tab="phone" onclick="switchTab('phone')" title="מה שצריך מהטלפון: מה רץ, התור, אישור קליפים והרצה חוזרת">📱 בטלפון</button>
+    <button class="tab-btn" data-tab="globalsettings" onclick="switchTab('globalsettings')">⚙️ הגדרות</button>
   </nav>
   <div class="layout" data-tab-panel="scripts">
     <aside class="sidebar" aria-label="סקריפטים">
@@ -110,29 +122,32 @@
     </aside>
     <div class="main">
       <section class="home" id="homePanel" aria-label="מסך הבית">
-        <div class="home-hero">
-          <h2 class="home-title">מה נערוך היום?</h2>
-          <p class="home-sub">בחר פעולה, פתח פרויקט אחרון, או חפש כל דבר עם <span class="kbd-combo" dir="ltr"><kbd>Ctrl</kbd><kbd>K</kbd></span>.</p>
-        </div>
-        <div class="home-actions">
-          <button type="button" class="home-action" onclick="openStudio()"><span class="ha-ico">🎬</span><span class="ha-title">סטודיו</span><span class="ha-desc">עורך-העל במסך מלא</span></button>
-          <button type="button" class="home-action" onclick="openStudioJobs()"><span class="ha-ico">📋</span><span class="ha-title">פרויקטים</span><span class="ha-desc">כל הפרויקטים והתור</span></button>
-          <button type="button" class="home-action" onclick="switchTab('gallery')"><span class="ha-ico">🖼️</span><span class="ha-title">גלריה</span><span class="ha-desc">קליפים ואנליטיקס</span></button>
-          <button type="button" class="home-action" onclick="switchTab('approvals')"><span class="ha-ico">✅</span><span class="ha-title">אישור קליפים</span><span class="ha-desc">מה ממתין לפרסום</span></button>
-          <button type="button" class="home-action" onclick="switchTab('dataviz')"><span class="ha-ico">📊</span><span class="ha-title">סרטוני נתונים</span><span class="ha-desc">גרפים וסרטוני Data</span></button>
-          <button type="button" class="home-action" onclick="switchTab('rocket')"><span class="ha-ico">🚀</span><span class="ha-title">Shorts</span><span class="ha-desc">פרסום והגדרות</span></button>
-          <button type="button" class="home-action" onclick="switchTab('scheduler')"><span class="ha-ico">⏰</span><span class="ha-title">תזמון</span><span class="ha-desc">ריצות אוטומטיות</span></button>
+        <!-- lazy-html:home -->
+        <div>
+          <h2 class="home-title">מה תרצה לעשות?</h2>
+          <div class="home-actions">
+            <button type="button" class="home-action home-main" onclick="openStudio()"><span class="ha-ico">🎬</span><span class="ha-title">לערוך קליפים</span><span class="ha-desc">חיתוך, מיתוג וכתוביות לתיקייה שלמה</span></button>
+            <button type="button" class="home-action" onclick="switchTab('shorts')"><span class="ha-ico">🚀</span><span class="ha-title">להכין Shorts</span><span class="ha-desc">מהקלטה ארוכה לרגעים הטובים</span></button>
+            <button type="button" class="home-action" onclick="switchTab('dataviz')"><span class="ha-ico">📊</span><span class="ha-title">סרטון נתונים</span><span class="ha-desc">מטבלה לגרף מונפש</span></button>
+            <button type="button" class="home-action" onclick="switchTab('recording')"><span class="ha-ico">🎥</span><span class="ha-title">להקליט</span><span class="ha-desc">מסך, מיקרופון ומצלמה</span></button>
+          </div>
         </div>
         <div class="home-grid">
-          <section class="home-card">
-            <div class="home-card-head"><span>📁 פרויקטים אחרונים</span><button type="button" class="btn-ghost btn-sm" onclick="openStudioJobs()">הכל</button></div>
+          <section class="home-card" aria-labelledby="homeProjectsTitle">
+            <div class="home-card-head"><h3 id="homeProjectsTitle">להמשיך מאיפה שעצרת</h3><button type="button" class="btn-ghost btn-sm" onclick="openStudioJobs()">כל הפרויקטים</button></div>
             <div id="homeProjects"></div>
           </section>
-          <section class="home-card">
-            <div class="home-card-head"><span>🕘 ריצות אחרונות</span></div>
+          <section class="home-card" aria-labelledby="homeRunsTitle">
+            <div class="home-card-head"><h3 id="homeRunsTitle">רץ עכשיו</h3><button type="button" class="btn-ghost btn-sm" onclick="openScripts()">כל הריצות</button></div>
+            <div id="homeNow"></div>
             <div id="homeRuns"></div>
           </section>
         </div>
+        <section class="home-card" id="homeWaiting" aria-labelledby="homeWaitingTitle" hidden>
+          <div class="home-card-head"><h3 id="homeWaitingTitle">מחכה לך</h3></div>
+          <div id="homeWaitingList"></div>
+        </section>
+        <!-- /lazy-html:home -->
       </section>
       <div class="info-card">
         <div id="selName">בחר סקריפט מהרשימה מימין</div>
@@ -146,8 +161,8 @@
       <div class="options-card" id="storyCutterOptions" hidden>
         <label>שיפוט קליפים באמצעות:</label>
         <select id="aiProviderSelect">
-          <option value="gemini">☁️ Gemini (מדויק יותר, בתשלום/מכסה)</option>
-          <option value="local">💻 מקומי - Ollama (חינמי, פחות מדויק)</option>
+          <option value="gemini">Gemini (מדויק יותר, בתשלום/מכסה)</option>
+          <option value="local">מקומי - Ollama (חינמי, פחות מדויק)</option>
         </select>
       </div>
 
@@ -155,9 +170,9 @@
         <div class="ve-row">
           <label>פעולה:</label>
           <select id="smMode" onchange="updateSuperManagerModeVisibility()">
-            <option value="scan">🔍 סריקת כונן (כפילויות/זבל/מדיה)</option>
-            <option value="report">📊 המרת דוח קיים ל-Excel</option>
-            <option value="clean">🧹 ניקוי כפילויות מדוח קיים</option>
+            <option value="scan">סריקת כונן (כפילויות/זבל/מדיה)</option>
+            <option value="report">המרת דוח קיים ל-Excel</option>
+            <option value="clean">ניקוי כפילויות מדוח קיים</option>
           </select>
         </div>
         <div id="smScanFields">
@@ -206,6 +221,11 @@
           <label><input type="checkbox" id="lsPunch" checked> זום על השיא</label>
           <label><input type="checkbox" id="lsSlowmo" checked> הילוך איטי על השיא</label>
           <label><input type="checkbox" id="lsFace" checked> Facecam שעוקב אחרי הפנים</label>
+          <label><input type="checkbox" id="lsFollow"> החיתוך עוקב אחרי הפעולה</label>
+        </div>
+        <div class="ve-row">
+          <span class="hint">כאן הרגעים נבחרים לבד, מכל ההקלטות בתיקייה.</span>
+          <button type="button" onclick="switchTab('shorts')">🚀 לבחור רגעים בעצמי</button>
         </div>
       </div>
 
@@ -213,9 +233,9 @@
         <div class="ve-row">
           <label>מקור לכידה:</label>
           <select id="ssMode" onchange="updateSuperStreamerModeVisibility()">
-            <option value="folder">📁 מעקב תיקיית לכידה (Streamlabs/ShadowPlay/כל כלי אחר)</option>
-            <option value="obs">📼 מעקב OBS (Replay Buffer)</option>
-            <option value="twitch">🟣 ייבוא קליפים מ-Twitch</option>
+            <option value="folder">מעקב תיקיית לכידה (Streamlabs/ShadowPlay/כל כלי אחר)</option>
+            <option value="obs">מעקב OBS (Replay Buffer)</option>
+            <option value="twitch">ייבוא קליפים מ-Twitch</option>
           </select>
         </div>
         <div class="hint u-block u-margin-4px-0">מעקב תיקייה/OBS הם מאזינים ארוכי-טווח - רצים ברקע עד "🛑 עצור". ייבוא Twitch הוא הרצה חד-פעמית. הגדרות תיקיית-מעקב/קיצור-מקלדת מוגדרות בטאב "🎬 Shorts".</div>

@@ -29,10 +29,11 @@ def home_page(editor_server, edge_browser):
 
 def test_home_screen_shows_actions_projects_and_feed_until_a_script_is_selected(home_page):
     page = home_page
-    assert page.is_visible("#homePanel")
+    page.wait_for_selector("#homePanel .home-action")   # המסך עצמו נטען לפי דרישה
     assert not page.is_visible("#folderInput")
-    assert page.locator(".home-action").count() >= 6
+    assert page.locator(".home-action").count() == 4
     page.wait_for_function("() => document.querySelector('#homeProjects').children.length > 0")
+    assert not page.is_visible(".sidebar") and not page.is_visible("#consoleDrawer")   # 2.5: הבית לכל הרוחב, הרשימה ב"סקריפטים"
     page.evaluate("() => selectScript(state.scripts.find(s => s.id.endsWith('video_editor.py')).id)")
     assert not page.is_visible("#homePanel")
     # גל 31: העורך נפתח תמיד בסטודיו - שבב התיקייה במקום שורת הנתיב
@@ -93,8 +94,8 @@ def test_ctrl_k_offers_screens_and_system_actions(home_page):
 
 def test_activity_feed_shows_a_human_summary(home_page):
     page = home_page
-    page.evaluate("""() => _renderHistoryRows([{script: 'video_editor.py', status: 'success', started_at: new Date().toISOString(),
-        duration: 245, summary: 'files_created: 24 | errors: 2', result: {files_created: 24, errors: 2}}], '')""")
+    page.evaluate("""() => { _renderHistoryRows([{script: 'video_editor.py', status: 'success', started_at: new Date().toISOString(),
+        duration: 245, summary: 'files_created: 24 | errors: 2', result: {files_created: 24, errors: 2}}], ''); openScripts(); }""")
     item = page.locator("#historyList .feed-item").first
     page.wait_for_function("() => { const e = document.querySelector('#historyList .feed-item'); return !!e && e.innerText.trim().length > 0; }")
     text = item.inner_text()

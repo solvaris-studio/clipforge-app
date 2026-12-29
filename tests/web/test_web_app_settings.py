@@ -1,5 +1,7 @@
 # tests/web/test_web_app_settings.py - REST endpoint tests for web_app.py, topic: settings (split out of tests/test_web_app.py; shared helpers in tests/web_app_support.py).
 import json
+import os
+
 from tests.web_app_support import (  # noqa: F401
     _setup_fake_data_dir,
     client,
@@ -207,13 +209,13 @@ def test_api_settings_global_get_returns_defaults_when_no_config(tmp_path, monke
     monkeypatch.setattr(web_app, "CONFIG_FILE", str(tmp_path / "does_not_exist.json"))
     resp = client.get("/api/settings/global")
     assert resp.status_code == 200
-    assert resp.json() == {"webhook": "", "turbo_active": False, "nas_folder": "", "auto_backup_active": False, "night_active": False}
+    assert resp.json() == {"webhook": "", "nas_folder": "", "auto_backup_active": False, "night_active": False}
 
 
 def test_api_settings_global_save_and_reload_roundtrip(tmp_path, monkeypatch):
     config_path = tmp_path / "config.json"
     monkeypatch.setattr(web_app, "CONFIG_FILE", str(config_path))
-    payload = {"webhook": "https://discord.com/hook", "turbo_active": True, "nas_folder": "D:/Backups", "auto_backup_active": True, "night_active": True}
+    payload = {"webhook": "https://discord.com/hook", "nas_folder": "D:/Backups", "auto_backup_active": True, "night_active": True}
 
     save_resp = client.post("/api/settings/global", json=payload)
     assert save_resp.status_code == 200
@@ -227,7 +229,7 @@ def test_api_settings_global_save_preserves_other_config_keys(tmp_path, monkeypa
     config_path.write_text(json.dumps({"theme": "Pink", "video_editor_codec": "hevc"}), encoding="utf-8")
     monkeypatch.setattr(web_app, "CONFIG_FILE", str(config_path))
 
-    client.post("/api/settings/global", json={"webhook": "x", "turbo_active": False, "nas_folder": "", "auto_backup_active": False, "night_active": False})
+    client.post("/api/settings/global", json={"webhook": "x", "nas_folder": "", "auto_backup_active": False, "night_active": False})
 
     saved = json.loads(config_path.read_text(encoding="utf-8"))
     assert saved["theme"] == "Pink"
@@ -246,7 +248,7 @@ def test_api_settings_reset_backs_up_existing_and_resets_to_defaults(tmp_path, m
     backup = json.loads((tmp_path / "config.json.bak").read_text(encoding="utf-8"))
     assert backup == {"theme": "Pink", "webhook": "old-hook"}
     reset_config = json.loads(config_path.read_text(encoding="utf-8"))
-    assert reset_config["theme"] == "Green"
+    assert "theme" not in reset_config   # מפתח של האפליקציה השולחנית שהוסרה ב-2.5
     assert reset_config["webhook"] == ""
 
 
@@ -264,52 +266,40 @@ def test_api_settings_reset_records_audit_log_entry(tmp_path, monkeypatch):
     assert calls[0][0] == ("web", "settings_reset")
 
 
-def test_api_settings_themes_returns_known_presets():
-    resp = client.get("/api/settings/themes")
-    assert resp.status_code == 200
-    themes = resp.json()
-    assert "Green" in themes
-    assert "accent" in themes["Green"]
-
-
 def test_api_settings_style_get_defaults(tmp_path, monkeypatch):
     monkeypatch.setattr(web_app, "CONFIG_FILE", str(tmp_path / "does_not_exist.json"))
     resp = client.get("/api/settings/style")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["theme"] == "Green"
     assert data["language"] == "en"   # 30.10.2026: התקנה חדשה באנגלית (utils/shared/ui_language.py)
-
-
-def test_api_settings_style_save_rejects_unknown_theme(tmp_path, monkeypatch):
-    config_path = tmp_path / "config.json"
-    monkeypatch.setattr(web_app, "CONFIG_FILE", str(config_path))
-
-    client.post("/api/settings/style", json={"theme": "NotARealTheme", "custom_accent_hex": "", "language": "he"})
-
-    saved = json.loads(config_path.read_text(encoding="utf-8"))
-    assert saved["theme"] == "Green"
 
 
 def test_api_settings_style_save_rejects_unknown_language(tmp_path, monkeypatch):
     config_path = tmp_path / "config.json"
     monkeypatch.setattr(web_app, "CONFIG_FILE", str(config_path))
 
-    client.post("/api/settings/style", json={"theme": "Green", "custom_accent_hex": "", "language": "fr"})
+    client.post("/api/settings/style", json={"language": "pt-BR"})
+    assert client.get("/api/settings/style").json()["language"] == "pt-BR"
+    client.post("/api/settings/style", json={"language": "fr"})
 
     saved = json.loads(config_path.read_text(encoding="utf-8"))
     assert saved["language"] == "he"
 
 
-def test_api_settings_style_save_updates_custom_theme_swatch(tmp_path, monkeypatch):
-    config_path = tmp_path / "config.json"
-    monkeypatch.setattr(web_app, "CONFIG_FILE", str(config_path))
+def test_settings_saved_during_the_download_do_not_cut_it(tmp_path, monkeypatch):
+    config = tmp_path / "config.json"
+    config.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(web_app, "CONFIG_FILE", str(config))
+    real = os.stat
 
-    resp = client.post("/api/settings/style", json={"theme": "Custom", "custom_accent_hex": "#123456", "language": "he"})
-    assert resp.status_code == 200
-
-    themes_resp = client.get("/api/settings/themes")
-    assert themes_resp.json()["Custom"]["accent"] == "#123456"
+    def stat_then_save(path, *args, **kwargs):
+        result = real(path, *args, **kwargs)
+        if str(path) == str(config):
+            config.write_text('{"a": "saved in the middle"}', encoding="utf-8")
+        return result
+    monkeypatch.setattr(os, "stat", stat_then_save)
+    resp = client.get("/api/settings/export")
+    assert resp.status_code == 200 and int(resp.headers["content-length"]) == len(resp.content)
 
 
 # --- Rocket Shorts (item 4/N desktop-parity gaps): /api/rocket_settings ---
@@ -322,7 +312,8 @@ def test_api_rocket_settings_get_defaults(tmp_path, monkeypatch):
 
     assert resp.status_code == 200
     data = resp.json()
-    assert data["input_dir"] == web_app.BASE_DIR
+    assert data["input_dir"] == web_app.approval_store.default_rocket_dir()
+    assert data["output_dir"] == web_app.WORKSPACE_DIR   # כמו ברירת המחדל של rocket_shorts_publisher.py
     assert data["watermark_image_path"] == ""
     assert data["preset"] is None
     assert data["enable_weekly_recap"] is False

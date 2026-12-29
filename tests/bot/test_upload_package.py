@@ -92,3 +92,38 @@ def test_a_link_never_lands_on_an_existing_file(tmp_path):
     assert [os.path.basename(p) for p in made] == ["clip.mp4", "clip_2.mp4"]
     assert one.read_bytes() == b"first" and two.read_bytes() == b"second"
     assert open(made[0], "rb").read() == b"first" and open(made[1], "rb").read() == b"second"
+
+
+def test_hashtags_drop_symbols_and_repeats_in_other_case():
+    assert upload_package.hashtags(["rocket-league", "C++", "1v1!", "Goal", "goal", "גול!", "!!"]) == "#rocketleague #C #1v1 #Goal #גול"
+
+
+def test_too_many_tags_are_dropped_whole():
+    reels = platforms.get("reels")
+    tags = [f"tag{i}" + "x" * 60 for i in range(60)]
+    text = upload_package.caption(reels, "title", "desc", tags)["caption"]
+    assert upload_package.units(text) <= reels.caption_limit
+    assert all(word in {"#" + t for t in tags} for word in text.split() if word.startswith("#"))
+
+
+def test_a_cut_never_splits_an_emoji_and_counts_like_the_platforms():
+    family = "\U0001f468\u200d\U0001f469\u200d\U0001f467"        # 8 יחידות UTF-16
+    assert upload_package.units(family) == 8
+    for limit in range(9, 40):
+        cut = upload_package.shorten(family * 10, limit)
+        assert upload_package.units(cut) <= limit
+        assert cut.rstrip("…") == family * ((limit - 1) // 8)
+    assert upload_package.shorten("one two three four", 15) == "one two three…"
+
+
+def test_a_file_problem_is_explained_and_not_a_bare_500(tmp_path, monkeypatch):
+    from tests.web_app_support import client, web_app
+    clip = tmp_path / "goal.mp4"
+    clip.write_bytes(b"v")
+    monkeypatch.setattr(web_app, "_validate_publishable_path", lambda path: str(clip))
+
+    def full(*args, **kwargs):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(upload_package, "build", full)
+    resp = client.post("/api/publish/package", json={"path": str(clip), "platform": "tiktok"})
+    assert resp.status_code == 500 and "No space left" in resp.json()["error"]

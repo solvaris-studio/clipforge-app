@@ -56,9 +56,10 @@ from utils.media.ffmpeg_progress import run_ffmpeg_with_progress
 from utils.shared.render_lock import render_lock_if_needed
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
 from utils.shared.retry import call_with_retry
-from utils.shared import data_paths
+from utils.shared import data_paths, protected_file
 from utils.shared.atomic_write import atomic_write_json
 from utils.media import shorts_naming
+from utils.media.timelapse import VIDEO_EXTENSIONS
 FFMPEG_EXE = get_ffmpeg_exe()
 FFPROBE_EXE = get_ffprobe_exe()
 
@@ -299,7 +300,7 @@ def build_render_jobs(video, title_name, info):
     # loudnorm מעבד ב-192kHz, ובלי חזרה ל-48kHz ה-AAC יצא ב-96kHz (נמצא בסטודיו בהרצה אמיתית, 16.10.2026)
     loudnorm_args = ["-af", "loudnorm=I=-14:LRA=11:TP=-1.5,aresample=48000"] if ENABLE_LOUDNORM else []
 
-    # קרופ חכם: מזיז את חלון הקרופ האנכי/מרובע לכיוון עיקר התזוזה בסרטון, במקום
+    # קרופ חכם: חלון הקרופ האנכי/מרובע עוקב אחרי הפעולה לאורך הסרטון (28.12.2026: follow_crop, כמו בסטודיו), במקום
     # קרופ מרכזי קבוע שעלול לחתוך פעולה שקורית בצדדים
     # 30.10.2026: הגודל לפי output_resolution (4K = 3840x2160 כמו קודם, "source" = הצלע הקצרה של המקור). הלוגו מצויר ל-4K -
     # ברזולוציה אחרת הוא והמרווח מהתחתית מוקטנים באותו יחס. בלי לוגו (ריק) אין קלט שני בכלל
@@ -307,14 +308,15 @@ def build_render_jobs(video, title_name, info):
     ratio = short / 2160
     tt_crop = f"crop={short}:{long_side}"
     sq_crop = f"crop={short}:{short}"
+    tt_follow = sq_follow = ""
     if ENABLE_SMART_CROP and not DRY_RUN:
         try:
-            from utils.media.smart_crop import compute_horizontal_crop_offset, offset_to_crop_x_expr
-            offset = compute_horizontal_crop_offset(video)
-            if abs(offset) > 0.05:
-                tt_crop = f"crop={short}:{long_side}:{offset_to_crop_x_expr(offset, short)}:(in_h-{long_side})/2"
-                sq_crop = f"crop={short}:{short}:{offset_to_crop_x_expr(offset, short)}:(in_h-{short})/2"
-                print(f"  🎯 קרופ חכם: היסט {offset:+.2f} (כיוון עיקר התזוזה בסרטון)")
+            from utils.media import follow_crop
+            keys = follow_crop.track(video, 0.0, info["total_frames"] / info["fps"], FFMPEG_EXE, info["width"], info["height"])
+            if keys:
+                tt_follow = follow_crop.crop_filter(keys, short, long_side) + ","
+                sq_follow = follow_crop.crop_filter(keys, short, short) + ","
+                print("  🎥 קרופ חכם: המסגרת עוקבת אחרי הפעולה")
         except Exception as e:
             print(f"  ⚠️ קרופ חכם נכשל, משתמש בקרופ מרכזי רגיל: {e}")
 
@@ -326,8 +328,8 @@ def build_render_jobs(video, title_name, info):
                 f"[bg][wm]overlay=(W-w)/2:H-h-{round(margin * ratio)}[outv]")
 
     yt_filter = _graph(f"scale={long_side}:{short}:force_original_aspect_ratio=decrease,pad={long_side}:{short}:(ow-iw)/2:(oh-ih)/2", 120)
-    tt_filter = _graph(f"scale={short}:{long_side}:force_original_aspect_ratio=increase,{tt_crop}", 120)
-    sq_filter = _graph(f"scale={short}:{short}:force_original_aspect_ratio=increase,{sq_crop}", 80)
+    tt_filter = _graph(f"{tt_follow}scale={short}:{long_side}:force_original_aspect_ratio=increase,{tt_crop}", 120)
+    sq_filter = _graph(f"{sq_follow}scale={short}:{short}:force_original_aspect_ratio=increase,{sq_crop}", 80)
     inputs = ["-i", video] + (["-i", WATERMARK] if WATERMARK else [])
     size = "4K" if short == 2160 else f"{short}p"
 
@@ -453,10 +455,10 @@ def maybe_write_ai_metadata(video_path, primary_output_path):
         print(f"  ⚠️ מחולל הכותרות AI נכשל (לא עוצר את הפייפליין): {e}")
 
 # סריקת קבצים
-video_extensions = ("*.mp4", "*.mkv", "*.mov", "*.avi")
+video_extensions = tuple("*" + ext for ext in VIDEO_EXTENSIONS)   # גם WebM (PS5), ts, flv, m4v - מה שהייבוא מביא
 video_files = []
 for ext in video_extensions:
-    video_files.extend(glob.glob(os.path.join(VIDEO_DIR, ext)))
+    video_files.extend(glob.glob(os.path.join(glob.escape(VIDEO_DIR), ext)))
 
 video_files = [v for v in video_files if os.path.basename(v) != os.path.basename(WATERMARK) and not os.path.basename(v).startswith("YT_") and not os.path.basename(v).startswith("TT_")]
 
@@ -541,7 +543,8 @@ with render_lock_if_needed(on_wait=_log_waiting_for_render_lock):
             print(f"מעלה את {title_name} ל-TikTok...")
             sys.stdout.flush()
             def _run_tiktok_upload(tt_output=tt_output, title_name=title_name, cookies_path=cookies_path):   # קשירה מפורשת לאיטרציה (B023)
-                result = subprocess.run(["tiktok-uploader", "-v", tt_output, "-t", title_name, "-c", cookies_path], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, creationflags=NO_WINDOW_FLAGS)
+                with protected_file.plain_copy(cookies_path) as cookies:   # הקובץ עצמו מוצפן; התוכנה מקבלת עותק זמני
+                    result = subprocess.run(["tiktok-uploader", "-v", tt_output, "-t", title_name, "-c", cookies], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, creationflags=NO_WINDOW_FLAGS)
                 if result.returncode != 0:
                     # subprocess.run לא זורק על קוד יציאה שונה מ-0 - מעלים חריגה
                     # במפורש כדי ש-call_with_retry (שתופס Exception) יזהה כישלון בכלל.

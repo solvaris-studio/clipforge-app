@@ -26,7 +26,7 @@ def gather_year_clips(source_dir, year):
     year_start = datetime(year, 1, 1).timestamp()
     year_end = datetime(year + 1, 1, 1).timestamp()
     clips = []
-    for path in glob.glob(os.path.join(source_dir, "*.mp4")):
+    for path in glob.glob(os.path.join(glob.escape(source_dir), "*.mp4")):
         basename = os.path.basename(path)
         if "_Recap_" in basename or basename.startswith("Wrapped_"):
             continue

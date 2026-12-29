@@ -9,6 +9,7 @@ import threading
 import subprocess
 import time
 
+from utils.shared import child_guard
 from utils.shared.logging_setup import setup_persistent_logging
 from utils.shared.python_locator import get_python_executable
 from utils.shared.render_lock import CALLER_HOLDS_LOCK_ENV_VAR, render_lock
@@ -213,7 +214,7 @@ class TaskWorker:
             # שום הודעת שגיאה. עדיף להיכשל כאן בבירור.
             self.log_queue.put((
                 "❌ לא נמצא פרשן Python להרצת הסקריפט (רלוונטי רק לגרסה הארוזה/exe) - "
-                "התקן Python והוסף אותו ל-PATH, או הרץ דרך Launcher.vbs.\n",
+                "התקן Python והוסף אותו ל-PATH, או הרץ דרך WebLauncher.vbs.\n",
                 "red",
             ))
             return
@@ -255,7 +256,9 @@ class TaskWorker:
 
             with lock_ctx:
                 try:
-                    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW_FLAGS, env=proc_env)
+                    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW_FLAGS | child_guard.SUSPENDED, env=proc_env)
+                    # הסקריפט וה-ffmpeg שהוא מפעיל (יורש את השיוך) נסגרים יחד עם האפליקציה - גם כשהיא נהרגת באמצע רינדור
+                    child_guard.tie_and_resume(proc)
                     with self._lock:
                         self.active_processes[id(proc)] = proc
                         self.is_running = True

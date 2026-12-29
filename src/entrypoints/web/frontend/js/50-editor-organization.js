@@ -259,6 +259,7 @@ const VE_DEPENDENT_FIELDS = {
   veTextFont: () => _veHasText("veText"),
   veSmartCrop: () => _veIsChecked("veVertical"),
   veSmartCropFace: () => _veIsChecked("veVertical") && _veIsChecked("veSmartCrop"),
+  veSmartCropFollow: () => _veIsChecked("veSmartCrop"),
   veChromakeyColor: () => _veIsChecked("veChromakey"),
   veChromakeySimilarity: () => _veIsChecked("veChromakey"),
   veChromakeyBlend: () => _veIsChecked("veChromakey"),
@@ -367,6 +368,8 @@ async function resetVeCategory(key) {
   if (!changed.length) { alert(`אין מה לאפס - כל ההגדרות ב"${title}" כבר בברירת המחדל.`); return; }
   const labels = changed.map(k => VE_FAVORITABLE_FIELDS[k].label).join(", ");
   if (!(await veConfirm(`לאפס ${changed.length} הגדרות בקטגוריה "${title}"?\n(${labels})`, {danger: true, okLabel: "↺ אפס קטגוריה"}))) return;
+  const before = _collectRunOptions();
+  uiUndoToast(`↺ ${changed.length} הגדרות אופסו`, () => _applyVideoEditorFields(before));
   for (const fieldKey of changed) _resetSingleVeField(document.getElementById(VE_FAVORITABLE_FIELDS[fieldKey].id));
   if (key === "layers") clearWatermarkCustomPosition();
   _veRefreshAllDerivedUi();
@@ -518,7 +521,7 @@ function _veBuildSummaryChips(o) {
   if (targets.length > 1) chips.push(`🎯 ${targets.length} יעדים`);
   else chips.push(shape.aspect === "1:1" ? "⬛ 1:1" : shape.vertical ? "📱 אנכי 9:16" : "🖥️ אופקי 16:9");
   if (o.preserve_resolution) chips.push("רזולוציית מקור");
-  if (o.vertical && o.smart_crop && !o.blur_background) chips.push(o.smart_crop_face ? "🎯 קרופ לפי פנים" : "🎯 קרופ חכם");
+  if (o.vertical && o.smart_crop && !o.blur_background) chips.push(o.smart_crop_follow ? "🎥 חיתוך שעוקב" : o.smart_crop_face ? "🎯 קרופ לפי פנים" : "🎯 קרופ חכם");
   if (o.blur_background) chips.push("🌫️ רקע מטושטש");
   const codecLabel = {h264: "H.264", hevc: "HEVC", av1: "AV1"}[o.codec] || o.codec;
   chips.push(`🎬 ${codecLabel}${o.container === "mkv" ? " · MKV" : ""}`);
@@ -527,6 +530,7 @@ function _veBuildSummaryChips(o) {
   if ((o.watermark_path || "").trim()) chips.push("🖼️ watermark " + (o.watermark_x !== null && o.watermark_x !== undefined ? "מיקום מותאם" : _veSelectText("veWatermarkPosition")));
   if ((o.remove_watermark_region || "").trim()) chips.push("🧽 מחיקת לוגו (אזור מותאם)");
   else if (o.remove_watermark_position) chips.push("🧽 מחיקת לוגו ישן");
+  if (o.blur_faces || _veParseRangesText(o.blur_regions).length) chips.push("🕵️ טשטוש פרטיות");
   if (o.include_subfolders === false) chips.push("📁 בלי תתי-תיקיות");
   if ((o.pip_path || "").trim()) chips.push("📺 PiP");
   if ((o.text || "").trim()) chips.push(`🔤 "${o.text.trim().slice(0, 18)}"`);

@@ -8,15 +8,18 @@ import os
 import shutil
 from datetime import datetime
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, JSONResponse, Response
 
-from utils.shared import docs_sections, encrypted_backup
+from utils.shared import auto_backup, docs_sections, encrypted_backup, problem_report, release_info
 from utils.media.clip_stats import get_clips_captured_by_day
+from utils.shared import secrets_vault
 from utils.shared.credential_health import CREDENTIAL_NAMES
 from utils.shared.atomic_write import atomic_write_json
 from utils.shared.file_lock import file_lock
-from utils.shared.state import CONFIG_LOCK_FILE, DEFAULT_CUSTOM_ACCENT, THEMES, derive_theme_from_accent
-from utils.shared.ui_language import ensure_language
+from utils.shared.state import CONFIG_LOCK_FILE
+from utils.shared.i18n import request_language
+from utils.shared.ui_language import LANGUAGES, ensure_language
 
 from entrypoints import web_app as W
 
@@ -63,7 +66,7 @@ async def api_remote_access_set(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     from utils.shared import tailscale
-    payload = await request.json()
+    payload = await W.read_json(request)
     tailscale.save_enabled(bool(payload.get("tailscale")))
     W.audit_log.record_action("web", "remote_access_tailscale", details="on" if payload.get("tailscale") else "off",
                               username=request.client.host if request.client else None)
@@ -100,7 +103,7 @@ async def api_export_dir_set(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     from utils.shared import export_dir
-    payload = await request.json()
+    payload = await W.read_json(request)
     root = str(payload.get("root") or "").strip()
     tool = str(payload.get("tool") or "")
     if tool and tool not in export_dir.TOOL_FOLDERS:
@@ -137,7 +140,7 @@ def _encoders_status(probe: int):
     effective = {codec: encoders.resolve_backend(setting, codec, available)[0] if available is not None else None
                  for codec in encoders.GPU_CODECS}
     return {"setting": setting, "choices": [{"id": c, "label": encoders.LABELS[c]} for c in encoders.CHOICES],
-            "available": available, "effective": effective, "env_override": encoders.ENV_VAR in os.environ}
+            "available": available, "effective": effective, "env_override": encoders.forced_by_env() is not None}
 
 
 @router.get("/api/encoders")
@@ -150,7 +153,7 @@ async def api_encoders_set(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     from utils.media import encoders
-    payload = await request.json()
+    payload = await W.read_json(request)
     backend = str(payload.get("backend") or "").lower()
     if backend not in encoders.CHOICES:
         return JSONResponse({"error": "מקודד לא מוכר."}, status_code=400)
@@ -161,7 +164,12 @@ async def api_encoders_set(request: Request):
 
 
 @router.get("/api/scripts")
-def api_scripts():
+def api_scripts(lang: str = ""):
+    with request_language(lang):
+        return _scripts_list()
+
+
+def _scripts_list():
     favorite_names = W._get_favorite_script_names(W._load_raw_config())
     result = []
     for path in W._find_scripts():
@@ -193,12 +201,23 @@ def api_scripts_recent():
     return {"names": W.job_history.get_recently_run_script_names(limit=5)}
 
 
+@router.post("/api/problem_report")
+@W.limiter.limit("10/minute")
+def api_problem_report(request: Request):
+    """28.12.2026: דוח תקלה לצירוף ל-issue (utils/shared/problem_report.py). רק מחזיר טקסט - לא נשמר ולא נשלח."""
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    return {"text": problem_report.build(), "filename": f"clipforge_report_{datetime.now():%Y-%m-%d_%H%M}.txt",
+            "issue_url": f"https://github.com/{release_info.REPO}/issues/new?template=bug_report.yml"}
+
+
 @router.get("/api/diagnostics")
-def api_diagnostics():
+def api_diagnostics(lang: str = ""):
     """זהה ל-gui_manager.pyw's open_diagnostics_dialog - אותו utils/shared/diagnostics.py
     בדיוק (FFmpeg/FFprobe/פרשן Python/DB/תחביר my_scripts/שטח פנוי/workspace/
     מנעול רינדור), רק כרשימת JSON במקום דיאלוג Tkinter."""
-    return [{"name": name, "ok": ok, "detail": detail} for name, ok, detail in W.run_diagnostics()]
+    with request_language(lang):
+        return [{"name": name, "ok": ok, "detail": detail} for name, ok, detail in W.run_diagnostics()]
 
 
 @router.post("/api/credentials/check_validity")
@@ -236,7 +255,7 @@ async def api_credentials_rotate(request: Request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     if not W.is_vault_available():
         return JSONResponse({"error": "חבילת keyring אינה מותקנת - לא ניתן לשמור ל-Credential Manager."}, status_code=400)
-    payload = await request.json()
+    payload = await W.read_json(request)
     name = str(payload.get("name", ""))
     value = str(payload.get("value", ""))
     if name not in CREDENTIAL_NAMES:
@@ -246,6 +265,29 @@ async def api_credentials_rotate(request: Request):
     W.set_vault_secret(name, value)
     W.audit_log.record_action("web", "credential_rotate", details=name, username=request.client.host if request.client else None)
     return {"ok": True}
+
+
+@router.get("/api/credentials/plain")
+def api_credentials_plain():
+    """שמות המפתחות שכתובים בטקסט גלוי ב-.env (הערכים לא יוצאים)."""
+    return {"names": secrets_vault.plain_secrets(), "available": W.is_vault_available()}
+
+
+@router.post("/api/credentials/protect")
+@W.limiter.limit("5/minute")
+async def api_credentials_protect(request: Request):
+    """מעביר את המפתחות מ-.env ל-Credential Manager, בלחיצה של המשתמש, ומרוקן אותם בקובץ (secrets_vault.move_env_secrets)."""
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    if not W.is_vault_available():
+        return JSONResponse({"error": "חבילת keyring אינה מותקנת - לא ניתן לשמור ל-Credential Manager."}, status_code=400)
+    try:
+        result = secrets_vault.move_env_secrets()
+    except Exception as e:   # שגיאות keyring לא יורשות ממחלקה אחת; שום ערך לא נמחק לפני שנקרא מהכספת
+        return JSONResponse({"error": f"ההעברה נכשלה, הקובץ לא השתנה: {type(e).__name__}"}, status_code=500)
+    W.audit_log.record_action("web", "credentials_protect", details=", ".join(result["moved"]),
+                              username=request.client.host if request.client else None)
+    return {"ok": True, **result}
 
 
 def _install_kind():
@@ -345,7 +387,7 @@ async def api_open_folder(request: Request):
     מוגבל ל-workspace/ - זה לא "פתח כל נתיב שרירותי"."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     path = str(payload.get("path", ""))
     target = path if os.path.isdir(path) else os.path.dirname(path)
     if not target or not os.path.isdir(target) or not W._is_under_workspace(target):
@@ -379,13 +421,10 @@ def api_docs_section(doc: str = "", q: str = ""):
 
 @router.get("/api/settings/global")
 def api_settings_global_get():
-    """שדות "🌐 כללי" ב-ui/global_settings_tab.py - webhook/turbo/גיבוי
-    אוטומטי/מצב לילה. לא כולל את מתגי Docker/סנכרון-סטטוס-בוט (תלויים
-    ב-runtime הספציפי של ה-GUI השולחני, לא רק דגלים ב-config.json)."""
+    """ההגדרות של "🌐 כללי": webhook, גיבוי אוטומטי ומצב לילה."""
     config = W._load_raw_config()
     return {
         "webhook": config.get("webhook", ""),
-        "turbo_active": bool(config.get("turbo_active", False)),
         "nas_folder": config.get("nas_folder", ""),
         "auto_backup_active": bool(config.get("auto_backup_active", False)),
         "night_active": bool(config.get("night_active", False)),
@@ -396,11 +435,10 @@ def api_settings_global_get():
 async def api_settings_global_save(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     with file_lock(CONFIG_LOCK_FILE):
         config = W._load_raw_config()
         config["webhook"] = str(payload.get("webhook", "")).strip()
-        config["turbo_active"] = bool(payload.get("turbo_active"))
         config["nas_folder"] = str(payload.get("nas_folder", "")).strip()
         config["auto_backup_active"] = bool(payload.get("auto_backup_active"))
         config["night_active"] = bool(payload.get("night_active"))
@@ -427,58 +465,21 @@ def api_settings_reset(request: Request):
     return {"ok": True}
 
 
-@router.get("/api/settings/themes")
-def api_settings_themes():
-    """כל פרופילי ה-THEMES (מקור אמת יחיד ב-utils/shared/state.py) - כדי שבורר
-    ערכת הנושא בדפדפן יבנה את הסוואצ'ים מאותם צבעים בדיוק כמו ה-GUI השולחני,
-    לא רשימה כפולה שעלולה להתבדר.
-    30.10.2026 (לפני ההפצה): label - השם שמוצג בבורר. המפתח "Rocket League" נשאר כמו שהוא ב-config.json, כדי שערכת הנושא
-    השמורה לא תישבר; רק התווית כללית."""
-    return {name: {**colors, "label": THEME_LABELS.get(name, name)} for name, colors in THEMES.items()}
-
-
-THEME_LABELS = {"Rocket League": "כתום"}
-
-
 @router.get("/api/settings/style")
 def api_settings_style_get():
-    """theme/custom_accent_hex/language - ראו ui/style_settings_tab.py.
-    בכוונה *לא* כולל theme_mode (בהיר/כהה): לזה כבר יש בורר עצמאי משלו
-    בדפדפן (toggleTheme, per-browser ב-localStorage) - סנכרון עם ה-GUI
-    השולחני היה מבלבל, שני משטחים שונים רשאים להעדיף מצב תצוגה שונה.
-    30.10.2026: language - "en" בהתקנה חדשה, "he" נשמר בהתקנה קיימת (ensure_language); הדף שואל כאן כשבדפדפן אין בחירה."""
-    language = ensure_language(W.CONFIG_FILE, CONFIG_LOCK_FILE)
-    config = W._load_raw_config()
-    return {
-        "theme": config.get("theme", "Green"),
-        "custom_accent_hex": config.get("custom_accent_hex", DEFAULT_CUSTOM_ACCENT),
-        "language": language,
-    }
+    """שפת ברירת המחדל: "en" בהתקנה חדשה, "he" נשמר בהתקנה קיימת (ensure_language); הדף שואל כאן כשבדפדפן אין בחירה."""
+    return {"language": ensure_language(W.CONFIG_FILE, CONFIG_LOCK_FILE)}
 
 
 @router.post("/api/settings/style")
 async def api_settings_style_save(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     with file_lock(CONFIG_LOCK_FILE):
         config = W._load_raw_config()
-
-        theme = str(payload.get("theme", "Green"))
-        config["theme"] = theme if theme in THEMES else "Green"
-
-        custom_hex = str(payload.get("custom_accent_hex", "")).strip()
-        if custom_hex:
-            config["custom_accent_hex"] = custom_hex
-            # THEMES הוא dict גלובלי-לתהליך (לא נשמר ב-config.json עצמו) - בלי
-            # לעדכן את THEMES["Custom"] כאן, api_settings_themes (ולכן swatch ה-
-            # "מותאם אישית" בדפדפן) היה ממשיך להראות את הצבע הישן עד הפעלה מחדש
-            # של תהליך השרת, גם אחרי שהמשתמש בחר צבע חדש.
-            THEMES["Custom"] = derive_theme_from_accent(custom_hex)
-
         language = str(payload.get("language", "he"))
-        config["language"] = language if language in ("he", "en") else "he"
-
+        config["language"] = language if language in LANGUAGES else "he"
         W._save_raw_config(config)
     return {"ok": True}
 
@@ -521,7 +522,7 @@ def api_hardware_history(hours: int = 24):
     """היסטוריית CPU/RAM/GPU מעבר לדגימה הרגעית (item: historical hardware usage
     graph) - utils/shared/hardware_history.py, נשמר ל-DB (לא רק בזיכרון כמו hw-panel
     החי בסיידבר) כדי לשרוד restart של השרת."""
-    rows = W.hardware_history.get_recent_samples(hours=hours)
+    rows = W.hardware_history.get_recent_samples(hours=max(1, min(hours, 24 * 366)))
     return {
         "recorded_at": [row[0] for row in rows],
         "cpu": [row[1] for row in rows],
@@ -533,8 +534,7 @@ def api_hardware_history(hours: int = 24):
 @router.get("/api/game_playtime")
 def api_game_playtime():
     """סך שעות משחק מצטבר לכל משחק (item: personal stats dashboard) -
-    utils/media/game_playtime.py, נצבר רק כש-gui_manager.pyw רץ (ראו שם), אבל נקרא
-    מכאן על אותו DB משותף (data_paths.BOT_DB) - כך שתיעוד שנצבר מהדסקטופ מוצג גם כאן."""
+    utils/media/game_playtime.py, שעות שהאפליקציה השולחנית ספרה לפני שהוסרה ב-2.5."""
     return [
         {"game": name, "hours": total_seconds / 3600, "last_played_at": last_played_at}
         for name, total_seconds, last_played_at in W.game_playtime.get_playtime_summary()
@@ -546,7 +546,7 @@ def api_clips_captured_by_day(days: int = 30):
     """קליפים שנלכדו ליום, days האחרונים (item: personal stats dashboard) -
     utils/media/clip_stats.py, נגזר מ-mtime של workspace/clips בפועל - בכוונה בלי
     פירוק לפי משחק (ראו utils/media/clip_stats.py's הערת הראש)."""
-    counts = get_clips_captured_by_day(W.CLIPS_DIR, days=days)
+    counts = get_clips_captured_by_day(W.CLIPS_DIR, days=max(1, min(days, 366 * 10)))
     return {"dates": list(counts.keys()), "counts": list(counts.values())}
 
 
@@ -555,8 +555,11 @@ def api_settings_export():
     """מוריד את data/config.json הגולמי כמות שהוא - עד כה הדרך היחידה להעביר
     הגדרות בין מחשבים (או לגבות ידנית לפני ניסוי) הייתה העתקת הקובץ ידנית."""
     if not os.path.exists(W.CONFIG_FILE):
-        return JSONResponse({"error": "עדיין אין קובץ הגדרות - שמור הגדרה כלשהי מה-GUI קודם."}, status_code=404)
-    return FileResponse(W.CONFIG_FILE, filename="clipforge_settings.json", media_type="application/json")
+        return JSONResponse({"error": "עדיין אין קובץ הגדרות - שמור הגדרה כלשהי קודם."}, status_code=404)
+    # נקרא בבת אחת: FileResponse מודד את הגודל ורק אחר כך פותח, והגדרות שנשמרו באמצע קטעו את ההורדה
+    with open(W.CONFIG_FILE, "rb") as f:
+        data = f.read()
+    return Response(data, media_type="application/json", headers={"Content-Disposition": 'attachment; filename="clipforge_settings.json"'})
 
 
 @router.post("/api/settings/import")
@@ -570,7 +573,7 @@ async def api_settings_import(request: Request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
 
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except Exception:
         return JSONResponse({"error": "קובץ JSON לא תקין."}, status_code=400)
     if not isinstance(payload, dict):
@@ -590,6 +593,53 @@ async def api_settings_import(request: Request):
     return {"ok": True}
 
 
+# ---------- 28.12.2026: הגיבוי היומי ושחזור (utils/shared/auto_backup.py) ----------
+@router.get("/api/backup/daily")
+def api_backup_daily():
+    return auto_backup.status(W.DATA_DIR)
+
+
+@router.post("/api/backup/daily/settings")
+async def api_backup_daily_settings(request: Request):
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    payload = await W.read_json(request)
+    try:
+        auto_backup.save_settings(payload.get("enabled") is not False, str(payload.get("folder") or ""), W.DATA_DIR)
+    except auto_backup.BackupError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return auto_backup.status(W.DATA_DIR)
+
+
+@router.post("/api/backup/daily/run")
+@W.limiter.limit("5/minute")
+def api_backup_daily_run(request: Request):
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    result = auto_backup.run_now(W.DATA_DIR)
+    if result["ok"] is None:
+        return JSONResponse({"error": "גיבוי כבר רץ עכשיו. נסה שוב בעוד רגע."}, status_code=409)
+    if result["error"]:
+        return JSONResponse({"error": result["error"]}, status_code=500)
+    return auto_backup.status(W.DATA_DIR)
+
+
+@router.post("/api/backup/daily/restore")
+@W.limiter.limit("5/minute")
+async def api_backup_daily_restore(request: Request):
+    if not W._is_same_origin(request):
+        return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
+    if W.worker.is_running:
+        return JSONResponse({"error": "יש ריצה פעילה. חכה שתסתיים ואז שחזר."}, status_code=409)
+    backup_id = str((await W.read_json(request)).get("id") or "")
+    try:
+        result = await run_in_threadpool(auto_backup.restore, backup_id, W.DATA_DIR)
+    except auto_backup.BackupError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    W.audit_log.record_action("web", "backup_restore", details=backup_id, username=request.client.host if request.client else None)
+    return result
+
+
 @router.post("/api/backup/create_encrypted")
 @W.limiter.limit("5/minute")
 async def api_backup_create_encrypted(request: Request):
@@ -599,7 +649,7 @@ async def api_backup_create_encrypted(request: Request):
     ענן) - הסיסמה נדרשת בכל קריאה ולא נשמרת בשום מקום."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     passphrase = str(payload.get("passphrase", ""))
 
     filename = f"encrypted_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.ibkp"
@@ -642,7 +692,7 @@ async def api_backup_restore(request: Request):
     מחזיק פתוח לכתיבה כרגע."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     passphrase = str(payload.get("passphrase", ""))
     validated = W._validate_backup_filename(payload.get("filename", ""))
     if not validated:

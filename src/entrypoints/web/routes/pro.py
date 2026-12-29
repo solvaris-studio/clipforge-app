@@ -199,18 +199,9 @@ def _run_ffmpeg(args, timeout):
                           errors="replace", timeout=timeout, creationflags=NO_WINDOW_FLAGS)
 
 
-# קובץ ארוך מזה: זיהוי הסצנות מפענח רק פריימי מפתח (דיוק של שניות בודדות). פענוח מלא של הקלטת משחק של שעה ב-4K
-# תפס את המעבד יותר מ-15 דק' - גם באמצע רינדור - ונפל על ה-timeout בלי מטמון, אז חזר בכל פתיחה (הרצה מקצה לקצה, 16.10)
-SCENE_FULL_DECODE_MAX_SECONDS = 600
-
-
 def compute_scene_cuts(path, threshold=0.3):
-    from utils.media.ffprobe_cache import probe_video
-    duration = (probe_video(path) or {}).get("duration") or 0
-    keyframes_only = ["-skip_frame", "nokey"] if duration > SCENE_FULL_DECODE_MAX_SECONDS else []
-    result = _run_ffmpeg([*keyframes_only, "-i", path, "-an", "-vf", f"scale=160:-2,select='gt(scene,{threshold})',showinfo", "-f", "null", "-"], timeout=900)
-    times = [round(float(m), 2) for m in re.findall(r"pts_time:([0-9.]+)", result.stderr or "")]
-    return {"cuts": times[:2000]}
+    from utils.media import scene_cuts
+    return {"cuts": scene_cuts.detect(path, _run_ffmpeg, threshold)}
 
 
 def parse_ebur128(stderr):
@@ -245,6 +236,24 @@ def api_video_editor_scene_cuts(folder: str = "", file: str = ""):
         return JSONResponse({"error": "זיהוי הסצנות לקח יותר מדי זמן."}, status_code=504)
     except OSError:  # אין ffmpeg - תשובה מסודרת במקום 500 עם traceback
         return JSONResponse({"error": "ffmpeg לא נמצא."}, status_code=503)
+
+
+@router.get("/api/video_editor/crop_path")
+def api_video_editor_crop_path(folder: str = "", file: str = "", mode: str = "motion"):
+    """28.12.2026: המסלול האוטומטי של "חיתוך שעוקב" לקובץ שלם, כדי לתקן אותו. [] = אין אחרי מה לעקוב."""
+    path = _source(folder, file)
+    if not path:
+        return JSONResponse({"error": "קובץ לא נמצא."}, status_code=404)
+    from utils.media import follow_crop
+    from utils.media.ffprobe_cache import probe_video
+    from utils.shared.ffmpeg_locator import get_ffmpeg_exe
+    info = probe_video(path) or {}
+    if not info.get("duration") or not info.get("width"):
+        return JSONResponse({"error": "לא הצלחתי לקרוא את הסרטון."}, status_code=422)
+    with _analysis_lock:
+        keys = follow_crop.track(path, 0.0, float(info["duration"]), get_ffmpeg_exe(), info["width"], info["height"],
+                                 mode="face" if mode == "face" else "motion")
+    return {"keys": keys or [], "duration": info["duration"]}
 
 
 @router.get("/api/video_editor/loudness")

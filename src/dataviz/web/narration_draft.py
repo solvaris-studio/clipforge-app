@@ -11,6 +11,8 @@ from utils.media.gemini_quota import QuotaWatch
 
 MODEL_NAME = "gemini-flash-latest"
 MAX_MOMENTS = 12
+MAX_EVENTS = 60
+SCOPES = ("moments", "events", "all")
 _QUOTA = QuotaWatch()   # לכל השרת: אחרי 3 כשלי מכסה רצופים לא קוראים ל-Gemini 5 דקות
 
 PROMPT = """אתה כותב קריינות קצרה לסרטון נתונים ביוטיוב, בעברית טבעית ומדוברת.
@@ -82,6 +84,39 @@ def from_story(episode: Any, plan: Sequence[Mapping[str, Any]], story_moments: S
     return found
 
 
+def from_events(episode: Any, plan: Sequence[Mapping[str, Any]]) -> List[Dict[str, Any]]:
+    """28.12.2026 (2.5): כל אירוע של הפרק שנמצא בטווח הסרטון - שם האירוע, ומי מוביל ברגע הזה ובכמה."""
+    import pandas as pd
+
+    from dataviz.episode import load_events
+    from dataviz.web.preview import _lock
+    with _lock:
+        from dataviz.charts.base import format_number
+    fps = float(episode.config["video"]["fps"]) or 1.0
+    main = [(i, f) for i, f in enumerate(plan) if f.get("k") == "main"]
+    last_day = len(episode.dates) - 1
+    found: Dict[str, Dict[str, Any]] = {}
+    for day, label in load_events(episode.config):
+        when = pd.Timestamp(day)
+        label = " ".join(str(label).split()).rstrip(".")
+        if not main or not label or not episode.dates[0] <= when <= episode.dates[-1]:
+            continue
+        if day in found:                                 # שני אירועים באותו יום - משפט אחד
+            found[day]["fact"] = f"{label}. {found[day]['fact']}"
+            continue
+        index, frame = next(((i, f) for i, f in main if episode.dates[min(int(f["x"]), last_day)] >= when), main[-1])
+        bars = frame.get("bars") or []
+        state = f" במקום הראשון: {bars[0][0]} ({format_number(float(bars[0][1]))})." if bars and float(bars[0][1]) > 0 else ""
+        found[day] = {"date": day, "seconds": round(index / fps, 1), "kind": "event", "fact": f"{label}.{state}"}
+    return sorted(found.values(), key=lambda m: m["seconds"])[:MAX_EVENTS]
+
+
+def merge(events: Sequence[Dict[str, Any]], others: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """כל האירועים, ורגעים בולטים שלא נופלים על אירוע (משפטים צמודים היו נקראים זה על זה)."""
+    free = [m for m in others if all(m["date"] != e["date"] and abs(m["seconds"] - e["seconds"]) >= 3 for e in events)]
+    return sorted([*events, *free], key=lambda m: m["seconds"])
+
+
 def _gemini(prompt: str) -> str:
     from google import genai
 
@@ -104,17 +139,23 @@ def _parse(text: str, dates: List[str]) -> Dict[str, str]:
 
 
 def draft(folder: str, overrides: Mapping[str, Any], ask: Optional[Any] = None,
-          story_moments: Optional[Sequence[Mapping[str, Any]]] = None) -> Dict[str, Any]:
+          story_moments: Optional[Sequence[Mapping[str, Any]]] = None,
+          scope: str = "moments", gemini: bool = True) -> Dict[str, Any]:
     """{source: gemini / local, lines: [{date, seconds, kind, text}], warning}. ask = פונקציה שמקבלת prompt (טסטים).
     story_moments - הרגעים של "מוצא הסיפור" במקום החישוב המקומי (20.10.2026)."""
     from dataviz.episode import load_episode
     from dataviz.plan import build_plan
     episode = load_episode(folder, dict(overrides))
     plan = build_plan(episode, "full")
-    found = from_story(episode, plan, story_moments) if story_moments else moments(episode, plan)
+    # 28.12.2026: scope - רגעים בולטים, משפט לכל אירוע, או שניהם. gemini=False - התבנית המקומית, ושום דבר לא נשלח
+    found = [] if scope == "events" else from_story(episode, plan, story_moments) if story_moments else moments(episode, plan)
+    if scope != "moments":
+        found = merge(from_events(episode, plan), found)
     lines = [{**m, "text": m["fact"]} for m in found]
     if not found:
-        return {"source": "local", "lines": [], "warning": "אין רגעים בולטים בנתונים."}
+        return {"source": "local", "lines": [], "warning": "אין אירועים בטווח הסרטון." if scope == "events" else "אין רגעים בולטים בנתונים."}
+    if not gemini:
+        return {"source": "local", "lines": lines, "warning": ""}
     if _QUOTA.should_skip_gemini():
         return {"source": "local", "lines": lines, "warning": "Gemini בהפסקה אחרי כשלי מכסה - טיוטה מקומית."}
     cfg = episode.config

@@ -32,7 +32,7 @@ const VE_QUEUE_STATUS_GROUPS = {created: "✅ נוצר", skipped: "⏭️ דול
 function _veQueueGroupKey(item, group) {
   if (group === "day") {
     const info = _veQueueMeta[state.folder + "|" + item.name];
-    return info && info.mtime ? new Date(info.mtime * 1000).toLocaleDateString("he-IL") : "⏳";
+    return info && info.mtime ? new Date(info.mtime * 1000).toLocaleDateString(uiLocale()) : "⏳";
   }
   if (group === "tag") {
     const tag = _veQueueTags()[item.name];
@@ -71,6 +71,7 @@ async function _veRenderSubfolderGroups() {
     box.className = "ve-queue-subfolders";
     container.after(box);
   }
+  const request = uiLatest("ve:subfolders");   // 28.12.2026: רשימה שהגיעה באיחור דרסה את "לא ירונדרו" של ציור חדש יותר
   const include = document.getElementById("veIncludeSubfolders");
   if (include && !include.checked) {
     box.replaceChildren(Object.assign(document.createElement("p"), {className: "hint", textContent: "📁 תתי-התיקיות לא ירונדרו - \"כולל תתי-תיקיות\" כבוי."}));
@@ -78,6 +79,7 @@ async function _veRenderSubfolderGroups() {
   }
   let groups = [];
   try { groups = await _veSubfolderGroups(state.folder); } catch (e) { groups = []; }
+  if (!request.current()) return;
   if (!groups.length) { box.replaceChildren(); return; }
   box.replaceChildren(...groups.map(group => {
     const details = document.createElement("details");
@@ -225,8 +227,10 @@ async function addVeMarker() {
 async function removeVeMarker(index) {
   const markers = _veMarkers();
   if (!markers[index] || !(await veConfirm(`למחוק את הסימן "${markers[index].name}"?`, {danger: true, okLabel: "🗑️ מחק"}))) return;
+  const before = [...markers];
   markers.splice(index, 1);
   _veSaveMarkers(markers);
+  uiUndoToast(`🗑️ הסימן "${before[index].name}" נמחק`, () => _veSaveMarkers(before));
 }
 
 function _veRenderMarkers() {

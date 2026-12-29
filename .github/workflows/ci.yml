@@ -14,6 +14,8 @@ name: CI
 #  - lint על ubuntu-latest (נספר פי 1). mypy עם --platform win32, כדי שיבדוק כמו ב-Windows (subprocess.CREATE_NO_WINDOW
 #    וכו'); ruff ו-py_compile לא תלויים במערכת.
 #  - unit, tk ו-browser (Windows, פי 2) רק ב-PR אל master וב-workflow_dispatch; ב-push ל-master - רק lint.
+# בדיקת חובה (28.12.2026, 2.5): ב-PR אין מסנן paths, כי בדיקת חובה שלא מתחילה חוסמת את המיזוג לתמיד. ה-job changes מחליט
+# (dev/ci_changes.py) אם יש קוד לבדוק, ו-ci-ok תמיד רץ ומסכם: הוא הבדיקה היחידה שצריך לדרוש בהגדרות הענף.
 #  - הם מחכים ל-lint (needs): שגיאת lint לא משלמת על שלושה runners של Windows.
 #
 # הריפו הציבורי (30.10.2026, אותו קובץ מגיע אליו בייצוא): ב-runner ציבורי אין חיוב, אז שם unit רץ גם על push ל-main
@@ -30,12 +32,6 @@ on:
       - "docs/video_editor.md"
   pull_request:
     branches: [main, master]
-    paths:
-      - "**"
-      - "!**.md"
-      - "!docs/**"
-      - "README.md"
-      - "docs/video_editor.md"
   workflow_dispatch:
 
 concurrency:
@@ -45,7 +41,7 @@ concurrency:
 permissions:
   contents: read
 
-# windows-latest (unit, tk, browser) - הפרויקט משתמש בחבילות ייחודיות ל-Windows (winsound, pystray,
+# windows-latest (unit, browser) - הפרויקט משתמש בחבילות ייחודיות ל-Windows (winsound, pystray,
 # keyboard, winotify) שלא מותקנות/רלוונטיות בכלל בלינוקס, אז זה חייב לרוץ על
 # אותה מערכת הפעלה שהאפליקציה בפועל רצה עליה.
 #
@@ -54,7 +50,29 @@ permissions:
 # הסימון browser והקבוצות של xdist נקבעים אוטומטית ב-tests/conftest.py.
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      code: ${{ steps.check.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2   # HEAD הוא המיזוג של ה-PR, וההורה הראשון שלו הוא main
+
+      - name: Documentation only?
+        id: check
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git diff --name-only HEAD^1 HEAD | python3 dev/ci_changes.py >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
   lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -72,7 +90,7 @@ jobs:
         shell: bash
         run: |
           set -e
-          for f in src/entrypoints/*.py src/entrypoints/*.pyw dev/*.py src/cogs/*.py src/ui/*.py src/utils/*.py src/utils/*/*.py tests/*.py tests/*/*.py my_scripts/*/*.py; do
+          for f in src/entrypoints/*.py dev/portable/*.pyw dev/*.py src/cogs/*.py src/utils/*.py src/utils/*/*.py tests/*.py tests/*/*.py my_scripts/*/*.py; do
             uv run python -m py_compile "$f"
           done
 
@@ -81,9 +99,6 @@ jobs:
 
       - name: Type check (src/utils, per pyproject.toml's [tool.mypy] files list)
         run: uv run mypy --platform win32
-
-      - name: Dependency vulnerability scan (pip-audit)
-        run: uv run pip-audit
 
   unit:
     needs: lint
@@ -102,28 +117,7 @@ jobs:
         run: uv sync
 
       - name: Unit and integration tests (parallel, with coverage)
-        run: uv run pytest tests/ -m "not browser and not tk" -n auto --dist loadgroup --cov --cov-report=term-missing --durations=10
-
-  # Tk/GUI tests (marker `tk`, set automatically by tests/conftest.py) are the slowest in the suite, so they run
-  # as their own job in parallel with `unit` and `browser`. Locally `-m "not browser"` still runs them too.
-  tk:
-    needs: lint
-    if: github.event_name != 'push'
-    runs-on: windows-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-
-      - name: Sync dependencies (from uv.lock)
-        run: uv sync
-
-      - name: Tk / GUI tests (parallel)
-        run: uv run pytest tests/ -m tk -n auto --dist loadgroup --durations=10
+        run: uv run pytest tests/ -m "not browser" -n auto --dist loadgroup --cov --cov-report=term-missing --durations=10
 
   browser:
     needs: lint
@@ -154,3 +148,20 @@ jobs:
           name: visual-failures
           path: .cache/visual_failures/
           if-no-files-found: ignore
+
+  # בדיקת החובה למיזוג: ירוק כשכל מה שהיה צריך לרוץ עבר, וגם כשאין מה להריץ (תיעוד בלבד)
+  ci-ok:
+    needs: [changes, lint, unit, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Every job that had to run passed
+        shell: bash
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+        run: |
+          echo "$RESULTS"
+          [ "$CHANGES" = "success" ] || exit 1
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac

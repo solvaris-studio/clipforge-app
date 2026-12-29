@@ -68,9 +68,9 @@ def test_bundles_are_served_compressed_and_cached_forever():
         assert response.headers["cache-control"] == "public, max-age=31536000, immutable"
         assert response.headers["content-encoding"] == "gzip"
         assert response.headers["content-type"].startswith("text/css" if kind == "css" else "application/javascript")
-        assert response.text == fa.bundle(kind)
+        assert response.text == fa.without_comments(fa.bundle(kind), kind)
         plain = client.get(url, headers={"Accept-Encoding": "identity"})
-        assert "content-encoding" not in plain.headers and plain.text == fa.bundle(kind)
+        assert "content-encoding" not in plain.headers and plain.text == fa.without_comments(fa.bundle(kind), kind)
     assert client.get("/static/app.000000000000.js").status_code == 404
     assert client.get("/static/..%2Fweb_app.py").status_code == 404
 
@@ -168,7 +168,7 @@ def test_lazy_screens_are_their_own_bundle():
     assert f'"/static/{name}"' in main
     client = _client()
     response = client.get("/static/" + name)
-    assert response.status_code == 200 and response.text == lazy
+    assert response.status_code == 200 and response.text == fa.without_comments(lazy, "js")
     assert response.headers["cache-control"] == "public, max-age=31536000, immutable"
     # הדף המלא של הטסטים כולל גם אותו (בלי טעינה)
     assert "function loadDataviz(" in fa.assemble_inline_page()
@@ -178,8 +178,8 @@ def test_lazy_html_is_cut_from_the_served_page_and_loaded_before_the_screen_js()
     # סבב ייצוב: ה-HTML של עורך הגרפים (המסך ושני החלונות שלו) לא בדף שהשרת מגיש - רק <template> במקומו
     shell, page, inline = fa._html_shell(), fa.assemble_page(), fa.assemble_inline_page()
     # 23.10.2026: גם מסך "תוצרים", מרכז ההתראות ומסך "📱 בטלפון" (אזור אחד לכל אחד)
-    assert fa.lazy_html_names() == ["dataviz", "notifications", "outputs", "phone", "recording"]
-    assert shell.count("<!-- lazy-html:") == shell.count("<!-- /lazy-html:") == 6   # 16.11.2026: + מסך ההקלטה
+    assert fa.lazy_html_names() == ["crop_path", "dataviz", "first_run", "home", "notifications", "outputs", "phone", "privacy", "recording", "shorts", "transcript"]
+    assert shell.count("<!-- lazy-html:") == shell.count("<!-- /lazy-html:") == 12   # 28.12.2026: + מסלול החיתוך, טשטוש פרטיות, מסך Shorts ועורך התמלול
     assert "lazy-html:" not in page and page.count('<template data-lazy-html="dataviz"></template>') == 2
     assert page.count('<template data-lazy-html="outputs"></template>') == 1
     assert page.count('<template data-lazy-html="notifications"></template>') == 1
@@ -196,7 +196,7 @@ def test_lazy_html_is_cut_from_the_served_page_and_loaded_before_the_screen_js()
     name = fa.lazy_asset_name("dataviz_html", lazy)
     assert f'"dataviz:html": "/static/{name}"' in fa.bundle("js")
     response = _client().get("/static/" + name)
-    assert response.status_code == 200 and response.text == lazy
+    assert response.status_code == 200 and response.text == fa.without_comments(lazy, "js")
     assert response.headers["content-type"].startswith("application/javascript")
 
 
@@ -219,3 +219,23 @@ def test_lazy_screens_bring_their_own_css():
     lazy = fa.lazy_bundle("dataviz")
     assert lazy.startswith("(() => { const s = document.createElement('style'); s.dataset.lazy = \"dataviz\";") and ".dvz-studio" in lazy
     assert ".dvz-studio" in fa.assemble_inline_page()
+
+
+# ---------- 28.12.2026 (2.5): הדפדפן מוריד את הקוד בלי הערות ----------
+def test_the_served_code_has_no_comment_lines_and_keeps_its_line_numbers():
+    for kind in ("js", "css"):
+        source = fa.bundle(kind)
+        served = fa.build_assets()[fa.asset_name(kind, source)]["body"].decode("utf-8")
+        assert served.count("\n") == source.count("\n")
+        assert len(served) < len(source) * 0.95
+    assert not re.search(r"^[ \t]*//", served, re.M) and "/*" not in served
+
+
+def test_removing_comments_cannot_touch_code():
+    """שורה שמתחילה ב-// בתוך מחרוזת מרובת שורות, או /* בתוך מחרוזת ב-CSS, הייתה נמחקת - אסור שיהיו כאלה."""
+    for part, text in fa.js_parts():
+        for literal in re.findall(r"`[^`]*`", text):
+            assert not re.search(r"^[ \t]*//", literal, re.M), f"{part}: {literal[:80]}"
+    css = fa.bundle("css") + "".join(fa.lazy_css(name) for name in fa.LAZY_CSS)
+    for literal in re.findall(r"\"[^\"\n]*\"|url\([^)]*\)", re.sub(r"/\*.*?\*/", "", css, flags=re.S)):
+        assert "/*" not in literal, literal

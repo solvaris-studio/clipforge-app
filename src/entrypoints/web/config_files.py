@@ -9,18 +9,13 @@ import os
 
 
 from entrypoints import web_app as W
+from utils.shared import db_schema
 
 
 def _ensure_bot_tables():
-    """יוצר את טבלאות RSS/Steam אם צריך - זהה ל-ui/bot_tab.py's _ensure_tables,
-    למקרה שהבוט/GUI אף פעם לא רצו על המחשב הזה קודם."""
+    """הטבלאות קיימות גם כשהבוט וה-GUI אף פעם לא רצו על המחשב הזה."""
     with W.db.connect(W.BOT_DB_PATH) as conn:
-        conn.execute("""CREATE TABLE IF NOT EXISTS rss_feeds (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, url TEXT, channel_id INTEGER
-        )""")
-        conn.execute("""CREATE TABLE IF NOT EXISTS steam_games (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, app_id TEXT, channel_id INTEGER
-        )""")
+        db_schema.ensure(conn)
 
 
 def _load_raw_config():
@@ -42,11 +37,9 @@ def _save_raw_config(config):
 
 
 def _default_config_dict():
-    """זהה ל-state.reset_to_defaults()+save_config() ביחד - ראו utils/shared/state.py's
+    """זהה ל-state.reset_to_defaults() - ראו utils/shared/state.py's
     CONFIG_SCHEMA (מקור אמת יחיד), כדי לא לשכפל את טבלת ברירות המחדל כאן."""
-    defaults = {json_key: default for json_key, (_attr, _type, default) in W.CONFIG_SCHEMA.items()}
-    defaults["ui_settings"] = dict(W.DEFAULT_UI_SETTINGS)
-    return defaults
+    return {json_key: default for json_key, (_attr, _type, default) in W.CONFIG_SCHEMA.items()}
 
 
 def _load_rocket_settings():

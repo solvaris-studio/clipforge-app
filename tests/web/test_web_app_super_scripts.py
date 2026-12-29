@@ -165,6 +165,7 @@ def test_build_extra_args_long_to_shorts_choices_and_limits():
     payload = {"ls_count": "50", "ls_length": "12.5", "ls_mic": "1", "ls_threshold": "12", "ls_punch": False, "ls_slowmo": False, "ls_face": False}
     assert web_app._build_extra_args("long_to_shorts.py", payload) == [
         "--count", "20", "--length", "12.5", "--mic-track", "1", "--threshold", "12", "--no-punch-in", "--no-slowmo", "--no-face-track"]
+    assert web_app._build_extra_args("long_to_shorts.py", {"ls_follow": True}) == ["--follow-action"]
     assert web_app._build_extra_args("long_to_shorts.py", {"ls_mic": "none"}) == ["--mic-track", "none"]
     assert web_app._build_extra_args("long_to_shorts.py", {"ls_mic": "; rm", "ls_count": "x", "ls_length": "abc"}) == []
 

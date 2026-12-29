@@ -144,6 +144,7 @@ async function dvzRunSmart() {
 const DVZ_PATH_TABS = [["events", "events"], ["story.", "story"], ["colors", "colors"], ["entities", "entities"], ["translations", "langs"], ["narration", "voice"], ["map.", "map"]];
 
 async function dvzEditField(path) {
+  dvzSetView("edit");
   const editor = document.getElementById("dvzEditor");
   editor.open = true;
   await dvzLoadEditor();
@@ -179,7 +180,7 @@ function _dvzRunOverridesSummary() {
   if (publish !== "default") parts.push([publish === "on" ? "עם חבילת פרסום" : "בלי חבילת פרסום"]);
   const nodes = [];
   for (const [i, part] of (parts.length ? parts : [["לפי הגדרות הפרק"]]).entries()) {
-    nodes.push(_dvzEdEl("span", "", i ? " · " : "· "));
+    if (i) nodes.push(_dvzEdEl("span", "", " · "));
     for (const text of part) nodes.push(_dvzEdEl("span", "", text), document.createTextNode(" "));
   }
   box.replaceChildren(...nodes);
@@ -201,7 +202,8 @@ async function dvzResetAllOverrides() {
   if (!(await veConfirm("לאפס את כל השינויים של הפרק? config.yaml של הפרק לא משתנה.", {danger: true, okLabel: "↩️ אפס הכל"}))) return;
   const status = document.getElementById("dvzEditorStatus");
   try {
-    await _dvzKitPost("/api/dataviz/episodes/settings", {episode: dvzState.selected, settings: null}, "");
+    const episode = dvzState.selected;
+    await _dvzKitPost("/api/dataviz/episodes/settings", {episode, settings: null}, "");
     dvzEd.draft = {};
     dvzEd.unset = new Set();
     _dvzResetUndo();
@@ -210,6 +212,15 @@ async function dvzResetAllOverrides() {
     await loadDataviz();
     await dvzLoadEditor();
     status.textContent = "↩️ כל השינויים אופסו - הפרק כמו בקובץ שלו.";
+    uiUndoToast("↩️ כל השינויים של הפרק אופסו", async () => {   // 2.5: הגרסה האחרונה ששונה מעכשיו = מה שהיה לפני האיפוס
+      const {versions} = await _dvzJsonOk(await fetch("/api/dataviz/history?episode=" + encodeURIComponent(episode)));
+      const before = versions.find(v => v.changes > 0);
+      if (!before) throw new Error("אין גרסה קודמת");
+      await uiSendJson("/api/dataviz/history/restore", {episode, id: before.id});
+      await loadDataviz();
+      await dvzLoadEditor();
+      status.textContent = "";
+    });
   } catch (e) {
     status.textContent = "שגיאה: " + e.message;
   }
@@ -238,7 +249,10 @@ async function dvzDeleteEpisode(name) {
     if (!resp.ok) throw new Error(data.error || "המחיקה נכשלה");
     if (dvzState.selected === name) dvzState.selected = null;
     await loadDataviz();
-    uiToast("🗑️ הפרק עבר לסל - אפשר לשחזר מ\"♻️ שנמחקו\"", "ok");
+    uiUndoToast("🗑️ הפרק עבר לסל - אפשר לשחזר מ\"♻️ שנמחקו\"", async () => {
+      dvzState.selected = (await uiSendJson("/api/dataviz/trash/restore", {id: data.trash_id})).name;
+      await loadDataviz();
+    });
   } catch (e) {
     _dvzSetStatus("שגיאה: " + e.message, true);
   }
