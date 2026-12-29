@@ -154,9 +154,16 @@ Each service sees your IP address and handles what it gets under its own terms; 
 ## Troubleshooting
 
 <details markdown="1">
-<summary><b>"Windows protected your PC" when I open <code>ClipForge.vbs</code>.</b></summary>
+<summary><b>"Windows protected your PC" when I open <code>ClipForge.exe</code> or <code>ClipForge.vbs</code>.</b></summary>
 
 ClipForge isn't signed with a code-signing certificate, so Windows SmartScreen warns about it like any unsigned file from the internet. Click **More info**, then **Run anyway**. To avoid the warning for the extracted files, right-click the zip *before* extracting it, choose **Properties**, tick **Unblock** and click **OK**. To check that the zip is the one that was published, compare its SHA-256 with the release notes or with `SHA256SUMS.txt` on the release page. In PowerShell: `Get-FileHash .\ClipForge-<version>-win64.zip`.
+
+</details>
+
+<details markdown="1">
+<summary><b>I opened <code>ClipForge.exe</code> and nothing happened.</b></summary>
+
+In 2.5.0 and earlier the first start can take up to a minute without showing anything, while Windows scans the new files. Wait for the browser to open instead of starting it again.
 
 </details>
 

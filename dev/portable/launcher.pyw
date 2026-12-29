@@ -10,6 +10,7 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 import webbrowser
@@ -17,6 +18,7 @@ import webbrowser
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = 8878   # entrypoints/web/server_startup.DEFAULT_PORT
 WAIT_SECONDS = 120
+START_MUTEX = "Local\\ClipForge-start"
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
@@ -97,6 +99,69 @@ def _message(text):
     ctypes.windll.user32.MessageBoxW(None, text, "ClipForge", 0x10)
 
 
+def starting_text(language):
+    if language == "he":
+        return "\u202bClipForge נפתח...\u202c\n\u202bבפעם הראשונה זה יכול לקחת עד דקה.\u202c"   # כל שורה מימין לשמאל: בלי זה הנקודה בצד הלא נכון
+    return "ClipForge is starting...\nThe first time can take up to a minute."
+
+
+def while_showing(text, work):
+    """30.12.2026: מריץ את work ברקע ומציג חלון קטן עד שהוא מסתיים. בלי החלון לחיצה על ClipForge.exe נראתה כאילו לא קרה כלום,
+    והמשתמש הפעיל שוב. בלי tkinter או בלי מסך - פשוט מחכים. סגירת החלון לא עוצרת את ההפעלה."""
+    result = []
+    worker = threading.Thread(target=lambda: result.append(work()), daemon=True)
+    worker.start()
+    try:
+        import tkinter
+        window = tkinter.Tk()
+        window.title("ClipForge")
+        window.resizable(False, False)
+        try:
+            window.iconbitmap(os.path.join(ROOT, "assets", "app_icon.ico"))
+        except tkinter.TclError:
+            pass
+        tkinter.Label(window, text=text, font=("Segoe UI", 11), padx=36, pady=24).pack()
+        window.update_idletasks()
+        window.geometry(f"+{(window.winfo_screenwidth() - window.winfo_reqwidth()) // 2}+{(window.winfo_screenheight() - window.winfo_reqheight()) // 2}")
+
+        def close_when_done():
+            if worker.is_alive():
+                window.after(150, close_when_done)
+            else:
+                window.destroy()
+
+        close_when_done()
+        window.mainloop()
+    except Exception:
+        pass
+    worker.join()
+    return result[0] if result else False
+
+
+def wait_for_my_turn(name=START_MUTEX, timeout=WAIT_SECONDS):
+    """לחיצה שנייה בזמן שהראשונה עוד מעלה את השרת מחכה לה, ולא מעלה שרת שני על אותם נתונים. המנעול משתחרר כשה-thread
+    שלקח אותו מסתיים."""
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
+    kernel32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    handle = kernel32.CreateMutexW(None, False, name)
+    if handle:
+        kernel32.WaitForSingleObject(handle, int(timeout * 1000))
+
+
+def start_server(token_path, log_path):
+    """True כשהאפליקציה עונה."""
+    wait_for_my_turn()
+    if port_open():   # הלחיצה הקודמת סיימה להעלות אותה
+        return True
+    before = _mtime(token_path)
+    with open(log_path, "a", encoding="utf-8") as log:
+        subprocess.Popen([os.path.join(ROOT, "python", "python.exe"), os.path.join(ROOT, "src", "entrypoints", "web_app.py")],
+                         cwd=ROOT, env=isolated_env(), stdout=log, stderr=subprocess.STDOUT,
+                         creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP)
+    return wait_for_server(token_path, before)
+
+
 def start_failed_text(language, log_path):
     """30.10.2026: ההודעה כשהשרת לא עלה - בשפת ההתקנה (ui_language.current), כמו תפריט המגש."""
     if language == "he":
@@ -150,13 +215,8 @@ def main():
         log_dir = data_paths.path(data_paths.LOGS)
         os.makedirs(log_dir, exist_ok=True)
         log_path = os.path.join(log_dir, "portable_launcher.log")
-        before = _mtime(token_path)
-        with open(log_path, "a", encoding="utf-8") as log:
-            subprocess.Popen([os.path.join(ROOT, "python", "python.exe"), os.path.join(ROOT, "src", "entrypoints", "web_app.py")],
-                             cwd=ROOT, env=isolated_env(), stdout=log, stderr=subprocess.STDOUT,
-                             creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP)
-        if not wait_for_server(token_path, before):
-            from utils.shared import ui_language
+        from utils.shared import ui_language
+        if not while_showing(starting_text(ui_language.current()), lambda: start_server(token_path, log_path)):
             _message(start_failed_text(ui_language.current(), log_path))
             return 1
     try:
