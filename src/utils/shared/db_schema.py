@@ -84,8 +84,10 @@ def _copy_before_upgrade(conn: sqlite3.Connection, old: int) -> None:
         os.makedirs(folder, exist_ok=True)
         with closing(sqlite3.connect(tmp)) as copy:
             conn.backup(copy)
-        os.replace(tmp, target)
+        os.rename(tmp, target)   # לא replace: העותק של מי שהגיע ראשון הוא מלפני השדרוג, ושלנו אולי כבר מאחריו
     except (OSError, sqlite3.Error) as e:
+        if os.path.exists(target):   # תהליך אחר שעלה באותו רגע כבר שמר עותק
+            return
         # השינויים כאן רק מוסיפים, אז עדיף להמשיך מאשר לחסום את האפליקציה כשאין מקום בדיסק
         print(f"[db] העותק לפני שדרוג מסד הנתונים נכשל: {e}")
     finally:

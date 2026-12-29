@@ -104,6 +104,23 @@ def test_processes_that_start_together_upgrade_once(old_db):
     assert [(p.communicate()[1], p.returncode) for p in started] == [(b"", 0)] * 4
 
 
+def test_the_copy_of_the_first_process_is_kept(old_db, monkeypatch, capsys):
+    """29.12.2026: two processes copy at the same moment. The first copy is from before the upgrade; the second may already
+    be from after it, and replacing a file that is open fails with "access denied" (seen on GitHub)."""
+    real = os.makedirs
+
+    def the_other_process_was_faster(folder, **kwargs):
+        real(folder, **kwargs)
+        with open(os.path.join(folder, f"db_before_schema_{db_schema.VERSION}_from_0.db"), "wb") as f:
+            f.write(b"first")
+    monkeypatch.setattr(db_schema.os, "makedirs", the_other_process_was_faster)
+    with closing(db.connect(str(old_db))) as conn:
+        db_schema.ensure(conn)
+    backups = old_db.parent / "backups"
+    assert [(p.name, p.read_bytes()) for p in backups.iterdir()] == [(f"db_before_schema_{db_schema.VERSION}_from_0.db", b"first")]
+    assert capsys.readouterr().out == ""
+
+
 def test_tables_are_defined_only_here():
     found = []
     for root, _dirs, files in os.walk(os.path.join(PROJECT_ROOT, "src")):
