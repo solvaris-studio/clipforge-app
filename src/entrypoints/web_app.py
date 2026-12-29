@@ -203,6 +203,8 @@ if __name__ == "__main__":
     sys.modules.setdefault("entrypoints.web_app", sys.modules[__name__])
 from entrypoints.web.frontend_assembly import assemble_page, build_assets
 from entrypoints.web.security_headers import apply_headers
+from entrypoints.web import request_body
+from entrypoints.web.request_body import read_json  # noqa: F401 - ה-routers קוראים W.read_json
 from utils.shared import db  # noqa: F401 - web/config_files.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
 from utils.shared.backup_sync import mirror_folder  # noqa: F401 - web/run_lifecycle.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
 from utils.shared.crash_supervisor import record_crash_and_check_giveup  # noqa: F401 - web/bot_process.py קורא W.<שם>, וטסטים מחליפים את web_app.<שם>
@@ -345,6 +347,7 @@ app = FastAPI(title="ClipForge - Web", docs_url=None, redoc_url=None, openapi_ur
 limiter = Limiter(key_func=get_remote_address, default_limits=["60/minute"])
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+request_body.install(app)
 app.add_middleware(SlowAPIMiddleware)
 
 
@@ -1169,6 +1172,8 @@ if __name__ == "__main__":
               f"ממשיך לעבוד (הטוקן ב-{TOKEN_PATH} לא השתנה).", flush=True)
         sys.exit(PORT_IN_USE_EXIT_CODE)
     _persist_token(ACCESS_TOKEN)
+    from utils.shared import db_recovery
+    db_recovery.repair_quietly()   # לפני שמישהו פותח את המסד
     if tailscale_ip:
         tailscale_dns = _tailscale.magicdns_name(tailscale_ip)
         trust_tailscale_hosts(tailscale_ip, tailscale_dns)

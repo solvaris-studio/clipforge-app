@@ -19,7 +19,7 @@ router = APIRouter()
 async def api_soundboard_play(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     sound = payload.get("sound")
     if sound not in W.SOUNDBOARD_SOUNDS:
         return JSONResponse({"error": "צליל לא מוכר."}, status_code=400)
@@ -43,7 +43,7 @@ def api_scheduler_tasks_list():
 async def api_scheduler_tasks_add(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
 
     script_id = str(payload.get("script_id", ""))
     safe_name = os.path.basename(script_id)
@@ -75,7 +75,7 @@ async def api_scheduler_tasks_add(request: Request):
 async def api_scheduler_tasks_toggle(task_id: str, request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     tasks = W.scheduler_store.load_tasks()
     if not any(t["id"] == task_id for t in tasks):
         return JSONResponse({"error": "משימה לא נמצאה."}, status_code=404)
@@ -100,7 +100,7 @@ async def api_scheduler_wake_timer_set(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     from utils.bot import wake_timer
-    payload = await request.json()
+    payload = await W.read_json(request)
     enabled = bool(payload.get("enabled"))
     wake_timer.set_enabled(enabled, W.scheduler_store.load_tasks())
     W.audit_log.record_action("web", "scheduler_wake_timer", details="on" if enabled else "off",
@@ -126,7 +126,7 @@ def api_rocket_settings_get():
     settings = W._load_rocket_settings()
     chain = W.auto_chain.settings_from(settings)
     naming = {**settings, **shorts_naming.missing_naming(settings)}
-    input_dir = settings.get("input_dir", W.BASE_DIR)
+    input_dir = settings.get("input_dir") or W.approval_store.default_rocket_dir()
     preset = next(
         (name for name, p in W.ROCKET_QUALITY_PRESETS.items()
          if p["encoder"] == settings.get("encoder") and p["ffmpeg_preset"] == settings.get("ffmpeg_preset")
@@ -135,7 +135,7 @@ def api_rocket_settings_get():
     )
     return {
         "input_dir": input_dir,
-        "output_dir": settings.get("output_dir", input_dir),
+        "output_dir": settings.get("output_dir") or (input_dir if settings.get("input_dir") else W.WORKSPACE_DIR),   # כמו בסקריפט
         # ריק כברירת מחדל, כמו ב-rocket_shorts_publisher.py: assets/overlay.png כבר לא בריפו
         "watermark_image_path": settings.get("watermark_image_path", ""),
         "preset": preset,
@@ -191,7 +191,7 @@ def api_rocket_settings_probe_nvenc(request: Request):
 async def api_rocket_settings_save(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
 
     new_dir = str(payload.get("input_dir", "")).strip()
     new_output = str(payload.get("output_dir", "")).strip()
@@ -231,7 +231,7 @@ async def api_rocket_settings_save(request: Request):
         data["output_resolution"] = shorts_naming.clean_resolution(payload.get("output_resolution"))
 
     preset = payload.get("preset")
-    if preset in W.ROCKET_QUALITY_PRESETS:
+    if isinstance(preset, str) and preset in W.ROCKET_QUALITY_PRESETS:
         p_data = W.ROCKET_QUALITY_PRESETS[preset]
         data["encoder"] = p_data["encoder"]
         data["ffmpeg_preset"] = p_data["ffmpeg_preset"]

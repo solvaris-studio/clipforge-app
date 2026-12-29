@@ -16,7 +16,7 @@ from starlette.concurrency import run_in_threadpool
 
 from utils.media import thumbnail_candidates
 from utils.video import media_pool
-from utils.media.clip_tagger import list_all_cached_tags, read_cached_tags
+from utils.media.clip_tagger import list_all_cached_tags, read_cached_tags, tags_cache_path
 
 from entrypoints import web_app as W
 
@@ -36,9 +36,11 @@ def api_download(path: str = ""):
 
 
 @router.get("/api/clips")
-def api_clips():
+def api_clips(details: bool = False):
     """workspace/clips/**/*.mp4, ממוין מהחדש לישן. 16.11.2026: גם תתי-תיקיות - story_cutter ממיין לתיקייה לכל משחק,
-    והגלריה ראתה רק את השורש. "folder" = תת-התיקייה היחסית ("" בשורש)."""
+    והגלריה ראתה רק את השורש. "folder" = תת-התיקייה היחסית ("" בשורש).
+    details=1 (29.12.2026): גם "tags" ו-"friends" מהמטמון, כמו /api/clips/tags ו-/api/clips/friend_tags - הגלריה מקבלת הכול
+    בבקשה אחת. קודם יצאו שתי בקשות לכל קליפ, ועם מאות קליפים הדפדפן התחיל להפיל בקשות."""
     clips = []
     for c in glob.glob(os.path.join(glob.escape(W.CLIPS_DIR), "**", "*.mp4"), recursive=True):
         try:
@@ -46,7 +48,27 @@ def api_clips():
         except OSError:   # הבוט אישר או דחה את הקליפ בזמן הקריאה - בלעדיו, לא 500 לכל הגלריה
             continue
         clips.append({"name": os.path.basename(c), "path": c, "size": stat.st_size, "mtime": stat.st_mtime, "folder": _clip_folder(c)})
+    if details:
+        # רשימת הקבצים במטמון נקראת פעם אחת - לרוב הקליפים אין תגיות, ואז אין מה לפתוח
+        tagged, friended = (_cache_names(folder) for folder in (W.TAGS_CACHE_DIR, W.approval_store.FRIEND_TAGS_CACHE_DIR))
+        for clip in clips:
+            clip["tags"] = _cached(clip["path"], W.TAGS_CACHE_DIR, tagged)
+            clip["friends"] = _cached(clip["path"], W.approval_store.FRIEND_TAGS_CACHE_DIR, friended)
     return sorted(clips, key=lambda clip: clip["mtime"], reverse=True)
+
+
+def _cache_names(folder):
+    try:
+        return set(os.listdir(folder))
+    except OSError:
+        return set()
+
+
+def _cached(path, folder, names):
+    try:
+        return read_cached_tags(path, folder) if names and os.path.basename(tags_cache_path(path, folder)) in names else None
+    except OSError:   # הקליפ הועבר בזמן הקריאה
+        return None
 
 
 def _clip_folder(path):
@@ -132,7 +154,7 @@ async def api_clips_generate_tags(request: Request):
     שוב על אותו קליפ (אותו נתיב+mtime) בפעם הבאה."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     validated = W._validate_clip_path(payload.get("path", ""))
     if not validated:
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)
@@ -176,7 +198,7 @@ async def api_clips_tiktok_export(request: Request):
     לא לחסום את השרת, והכיתוב חוזר ללקוח - שמעתיק אותו ללוח לפני שנפתח TikTok."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     validated = W._validate_publishable_path(payload.get("path", ""))   # כל תוצר, לא רק קליפ (23.10.2026, באישור המפנה)
     if not validated:
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)
@@ -201,7 +223,7 @@ async def api_publish_package(request: Request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     from utils.bot import upload_package
     from entrypoints.web.routes import publish
-    payload = await request.json()
+    payload = await W.read_json(request)
     validated = W._validate_publishable_path(payload.get("path", ""))
     if not validated:
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)
@@ -233,7 +255,7 @@ async def api_publish_discord(request: Request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     from entrypoints.web.routes import publish
     from utils.bot import discord_outbox, publish_form
-    payload = await request.json()
+    payload = await W.read_json(request)
     validated = W._validate_publishable_path(payload.get("path", ""))
     if not validated:
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)
@@ -282,7 +304,7 @@ async def api_clips_youtube_export(request: Request):
     שיכולה לקחת דקות), עם התקדמות שנקראת דרך /api/clips/youtube_status."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     validated = W._validate_publishable_path(payload.get("path", ""))   # כל תוצר, לא רק קליפ (23.10.2026, באישור המפנה)
     if not validated:
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)
@@ -422,7 +444,7 @@ async def api_youtube_set_thumbnail(video_id: str, request: Request):
     A/B thumbnail testing)."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         candidate_index = int(payload.get("candidate_index"))
     except (TypeError, ValueError):
@@ -516,7 +538,7 @@ async def api_approvals_decide(pending_id: int, request: Request):
     ומעדכן status/resolved_at), רק דרך endpoint סינכרוני במקום כפתור דיסקורד."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     approved = bool(payload.get("approved"))
 
     pending = {row[0]: row[1] for row in W.approval_store.get_pending_approvals()}

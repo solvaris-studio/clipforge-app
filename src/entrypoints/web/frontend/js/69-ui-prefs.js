@@ -295,10 +295,20 @@ function _uiSyncTranslationNote(info) {
   document.querySelector("#uiPrefsMenu .prefs-langs").after(note);
 }
 
-async function setUiLanguage(lang) {
+// שתי החלפות יחד (בחירה בזמן שהשפה של ההפעלה עוד נטענת) התערבבו: טקסט בשפה אחת וכיוון של השנייה. אחת אחרי השנייה - האחרונה קובעת
+let _uiLangChosen = false;   // נבחרה שפה לפני שהתשובה על שפת ההתקנה הגיעה - הבחירה קובעת
+let _uiLangTurn = Promise.resolve();
+function setUiLanguage(lang) {
+  _uiLangChosen = true;
+  const turn = _uiLangTurn.then(() => _uiApplyLanguage(lang));
+  _uiLangTurn = turn.catch(() => {});
+  return turn;
+}
+
+async function _uiApplyLanguage(lang) {
   const info = UI_LANGUAGES.find((l) => l.code === lang) || UI_LANGUAGES[0];   // קוד לא מוכר - עברית, המקור
   lang = info.code;
-  if (lang === _uiLang && (lang === "he" || _uiI18nObserver)) { _uiSyncPrefsMenu(); return; }
+  if (lang === _uiLang && (lang === "he" || _uiI18nObserver)) { _uiPrefSet("uiLang", lang); _uiSyncPrefsMenu(); return; }
   const root = document.documentElement;
   let dict = null;
   if (lang !== "he") {
@@ -365,6 +375,6 @@ function _uiInitPrefs() {
   if (saved) { if (saved !== "he") setUiLanguage(saved).finally(_uiLangReady); else { _uiSyncPrefsMenu(); _uiLangReady(); } return; }
   // 30.10.2026: בדפדפן עוד אין בחירה - השפה של ההתקנה (אנגלית בחדשה, עברית נשמרת בקיימת - utils/shared/ui_language.py)
   _uiSyncPrefsMenu();
-  fetch("/api/settings/style").then(r => r.json()).then(s => s.language === "he" ? _uiPrefSet("uiLang", "he") : setUiLanguage(_uiBrowserLanguage()))
-    .catch(() => setUiLanguage("en")).finally(_uiLangReady);
+  fetch("/api/settings/style").then(r => r.json()).then(s => s.language === "he" ? "he" : _uiBrowserLanguage()).catch(() => "en")
+    .then((lang) => _uiPrefGet("uiLang", "") || _uiLangChosen ? null : setUiLanguage(lang)).finally(_uiLangReady);
 }

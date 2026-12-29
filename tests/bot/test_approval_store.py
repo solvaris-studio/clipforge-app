@@ -9,7 +9,7 @@ import os
 
 
 import utils.bot.approval_store as approval_store
-from utils.shared import db
+from utils.shared import data_paths, db
 from utils.bot.approval_store import get_pending_approvals, resolve_pending, validate_pending_video_path
 
 
@@ -166,11 +166,17 @@ def test_get_rocket_input_dir_reads_from_settings_file(tmp_path, monkeypatch):
     assert approval_store.get_rocket_input_dir() == "E:/somewhere"
 
 
-def test_get_rocket_input_dir_falls_back_to_base_dir_when_missing(tmp_path, monkeypatch):
+def test_without_a_chosen_folder_approved_clips_go_where_the_shorts_script_looks(tmp_path, monkeypatch):
+    # עד 2.0.1: תיקיית ההתקנה - הסקריפט חיפש ב-workspace/imports ולא מצא את הקליפ שאושר
     monkeypatch.setattr(approval_store, "DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setattr(approval_store, "BASE_DIR", str(tmp_path))
-
-    assert approval_store.get_rocket_input_dir() == str(tmp_path)
+    monkeypatch.setattr(approval_store, "CLIPS_REVIEW_DIR", str(tmp_path / "ws" / "clips"))
+    expected = str(tmp_path / "ws" / "imports")
+    assert approval_store.get_rocket_input_dir() == expected
+    settings = data_paths.path(data_paths.ROCKET_SETTINGS, str(tmp_path / "data"))
+    os.makedirs(os.path.dirname(settings), exist_ok=True)
+    with open(settings, "w", encoding="utf-8") as f:
+        f.write('{"input_dir": ""}')
+    assert approval_store.get_rocket_input_dir() == expected
 
 
 # --- 16.11.2026: העברה בין כוננים, ושם תפוס ---

@@ -67,7 +67,7 @@ def api_privacy_faces(folder: str = "", file: str = ""):
 async def api_privacy_words(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    body = await request.json()
+    body = await W.read_json(request)
     from utils.media.tesseract_locator import get_tesseract_exe, is_tesseract_available
     if not is_tesseract_available():
         return JSONResponse({"error": "לחיפוש טקסט צריך להתקין את Tesseract. אפשר גם לסמן את האזור ידנית."}, status_code=409)
@@ -91,7 +91,7 @@ async def api_save_privacy_set(request: Request):
     """{name, regions} שומר ערכה; בלי אזורים - מוחק אותה."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    body = await request.json()
+    body = await W.read_json(request)
     name = " ".join(str(body.get("name") or "").split())[:60]
     if not name:
         return JSONResponse({"error": "חסר שם לערכה."}, status_code=400)

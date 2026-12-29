@@ -94,7 +94,7 @@ async def api_video_editor_reset_counter(request: Request):
     הדרך היחידה בפועל "לשנות את המספור ידנית" אחרי הריצה הראשונה)."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         value = max(1, int(payload.get("value")))
     except (TypeError, ValueError):
@@ -107,7 +107,7 @@ async def api_video_editor_reset_counter(request: Request):
 async def api_video_editor_transcribe(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     path, error = W._validated_caption_source(payload.get("path"))
     if error:
         return error
@@ -153,7 +153,7 @@ def api_video_editor_captions_edit_get(path: str = ""):
 async def api_video_editor_captions_edit_save(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     source, error = W._validated_caption_source(payload.get("path"))
     if error:
         return error
@@ -176,7 +176,7 @@ async def api_video_editor_caption_words(request: Request):
     """28.12.2026: הצעת מילים להדגשה מ-Gemini, לפי הטקסט שבעורך (utils/media/caption_keywords.py)."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    segments = W._sanitize_caption_segments((await request.json()).get("segments"))
+    segments = W._sanitize_caption_segments((await W.read_json(request)).get("segments"))
     if not segments:
         return JSONResponse({"error": "אין טקסט בכתוביות."}, status_code=400)
     from utils.media import caption_keywords
@@ -782,7 +782,7 @@ def api_video_editor_run_control_get():
 async def api_video_editor_run_control_set(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     path = W._current_run.get("control_file")
     if not path or not W.worker.is_running or not os.path.isfile(path):
         return JSONResponse({"error": "אין ריצה פעילה של עורך-העל."}, status_code=404)
@@ -820,7 +820,7 @@ async def api_video_editor_rerun(run_id: str, request: Request):
         payload["ve_profile_name"] = run["profile_name"]
     # העדפות-הריצה של מי שלוחץ "הרץ שוב" עכשיו (פעולות סוף-ריצה/פרסום), לא של הריצה המקורית
     try:
-        extras = await request.json()
+        extras = await W.read_json(request)
     except ValueError:
         extras = {}
     if isinstance(extras, dict):
@@ -844,7 +844,7 @@ async def api_video_editor_run_label(run_id: str, request: Request):
     """גל 36: שם ותגיות לריצה בהיסטוריה (utils/editor_runs.set_run_label)."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    body = await request.json()
+    body = await W.read_json(request)
     tags = body.get("tags") if isinstance(body.get("tags"), list) else []
     run = W.editor_runs.set_run_label(W._editor_runs_path(), run_id, str(body.get("name") or ""), tags)
     if run is None:
@@ -857,7 +857,7 @@ async def api_video_editor_run_label(run_id: str, request: Request):
 async def api_video_editor_schedule(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    body = await request.json()
+    body = await W.read_json(request)
     payload = body.get("options") if isinstance(body.get("options"), dict) else {}
     folder = str(body.get("folder", ""))
     if not folder or not os.path.isdir(folder):

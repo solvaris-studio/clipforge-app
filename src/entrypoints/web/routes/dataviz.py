@@ -170,7 +170,7 @@ async def api_dataviz_send(orientation: str, name: str, request: Request):
     if not path:
         return JSONResponse({"error": "החבילה לא נמצאה."}, status_code=404)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = {}
     payload = payload if isinstance(payload, dict) else {}
@@ -273,7 +273,7 @@ async def api_dataviz_package_metadata(orientation: str, name: str, request: Req
     if not path:
         return JSONResponse({"error": "החבילה לא נמצאה."}, status_code=404)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -294,7 +294,7 @@ async def api_dataviz_decide(orientation: str, name: str, request: Request):
     if not path:
         return JSONResponse({"error": "החבילה לא נמצאה."}, status_code=404)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = {}
     decision = payload.get("decision") if isinstance(payload, dict) else None
@@ -709,7 +709,7 @@ async def api_dataviz_run(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -919,7 +919,7 @@ async def api_dataviz_create_episode(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -946,7 +946,7 @@ async def api_dataviz_import_folder(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -1054,7 +1054,7 @@ async def api_dataviz_source_mapping(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict) or not isinstance(payload.get("mapping"), dict):
@@ -1095,7 +1095,7 @@ async def api_dataviz_hide_episode(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict) or not isinstance(payload.get("hidden"), bool):
@@ -1138,7 +1138,7 @@ async def api_dataviz_save_episode_settings(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict) or not (payload.get("settings") is None or isinstance(payload.get("settings"), dict)):
@@ -1354,7 +1354,7 @@ async def api_dataviz_episode_override(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict) or not isinstance(payload.get("set") or {}, dict) or not isinstance(payload.get("unset") or [], list):
@@ -1420,7 +1420,7 @@ async def api_dataviz_convert_table(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -1439,7 +1439,7 @@ async def api_dataviz_update_data(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -1467,7 +1467,7 @@ async def api_dataviz_add_source(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -1552,7 +1552,7 @@ async def _json_body(request: Request):
     if not W._is_same_origin(request):
         return None, JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
@@ -1679,7 +1679,7 @@ async def api_dataviz_csv_columns(request: Request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     """כותרות העמודות של CSV שנבחר בדפדפן (לא נכתב דבר) - למילוי רשימות הבחירה בטופס."""
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     text = payload.get("csv_text") if isinstance(payload, dict) else None
@@ -1697,7 +1697,7 @@ async def api_dataviz_smart_guess(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = None
     files = payload.get("files") if isinstance(payload, dict) else None

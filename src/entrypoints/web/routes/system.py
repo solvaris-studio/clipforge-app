@@ -65,7 +65,7 @@ async def api_remote_access_set(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     from utils.shared import tailscale
-    payload = await request.json()
+    payload = await W.read_json(request)
     tailscale.save_enabled(bool(payload.get("tailscale")))
     W.audit_log.record_action("web", "remote_access_tailscale", details="on" if payload.get("tailscale") else "off",
                               username=request.client.host if request.client else None)
@@ -102,7 +102,7 @@ async def api_export_dir_set(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     from utils.shared import export_dir
-    payload = await request.json()
+    payload = await W.read_json(request)
     root = str(payload.get("root") or "").strip()
     tool = str(payload.get("tool") or "")
     if tool and tool not in export_dir.TOOL_FOLDERS:
@@ -152,7 +152,7 @@ async def api_encoders_set(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     from utils.media import encoders
-    payload = await request.json()
+    payload = await W.read_json(request)
     backend = str(payload.get("backend") or "").lower()
     if backend not in encoders.CHOICES:
         return JSONResponse({"error": "מקודד לא מוכר."}, status_code=400)
@@ -248,7 +248,7 @@ async def api_credentials_rotate(request: Request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     if not W.is_vault_available():
         return JSONResponse({"error": "חבילת keyring אינה מותקנת - לא ניתן לשמור ל-Credential Manager."}, status_code=400)
-    payload = await request.json()
+    payload = await W.read_json(request)
     name = str(payload.get("name", ""))
     value = str(payload.get("value", ""))
     if name not in CREDENTIAL_NAMES:
@@ -380,7 +380,7 @@ async def api_open_folder(request: Request):
     מוגבל ל-workspace/ - זה לא "פתח כל נתיב שרירותי"."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     path = str(payload.get("path", ""))
     target = path if os.path.isdir(path) else os.path.dirname(path)
     if not target or not os.path.isdir(target) or not W._is_under_workspace(target):
@@ -431,7 +431,7 @@ def api_settings_global_get():
 async def api_settings_global_save(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     with file_lock(CONFIG_LOCK_FILE):
         config = W._load_raw_config()
         config["webhook"] = str(payload.get("webhook", "")).strip()
@@ -495,7 +495,7 @@ def api_settings_style_get():
 async def api_settings_style_save(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     with file_lock(CONFIG_LOCK_FILE):
         config = W._load_raw_config()
 
@@ -556,7 +556,7 @@ def api_hardware_history(hours: int = 24):
     """היסטוריית CPU/RAM/GPU מעבר לדגימה הרגעית (item: historical hardware usage
     graph) - utils/shared/hardware_history.py, נשמר ל-DB (לא רק בזיכרון כמו hw-panel
     החי בסיידבר) כדי לשרוד restart של השרת."""
-    rows = W.hardware_history.get_recent_samples(hours=hours)
+    rows = W.hardware_history.get_recent_samples(hours=max(1, min(hours, 24 * 366)))
     return {
         "recorded_at": [row[0] for row in rows],
         "cpu": [row[1] for row in rows],
@@ -581,7 +581,7 @@ def api_clips_captured_by_day(days: int = 30):
     """קליפים שנלכדו ליום, days האחרונים (item: personal stats dashboard) -
     utils/media/clip_stats.py, נגזר מ-mtime של workspace/clips בפועל - בכוונה בלי
     פירוק לפי משחק (ראו utils/media/clip_stats.py's הערת הראש)."""
-    counts = get_clips_captured_by_day(W.CLIPS_DIR, days=days)
+    counts = get_clips_captured_by_day(W.CLIPS_DIR, days=max(1, min(days, 366 * 10)))
     return {"dates": list(counts.keys()), "counts": list(counts.values())}
 
 
@@ -605,7 +605,7 @@ async def api_settings_import(request: Request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
 
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except Exception:
         return JSONResponse({"error": "קובץ JSON לא תקין."}, status_code=400)
     if not isinstance(payload, dict):
@@ -635,7 +635,7 @@ def api_backup_daily():
 async def api_backup_daily_settings(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     try:
         auto_backup.save_settings(payload.get("enabled") is not False, str(payload.get("folder") or ""), W.DATA_DIR)
     except auto_backup.BackupError as e:
@@ -663,7 +663,7 @@ async def api_backup_daily_restore(request: Request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     if W.worker.is_running:
         return JSONResponse({"error": "יש ריצה פעילה. חכה שתסתיים ואז שחזר."}, status_code=409)
-    backup_id = str((await request.json()).get("id") or "")
+    backup_id = str((await W.read_json(request)).get("id") or "")
     try:
         result = await run_in_threadpool(auto_backup.restore, backup_id, W.DATA_DIR)
     except auto_backup.BackupError as e:
@@ -681,7 +681,7 @@ async def api_backup_create_encrypted(request: Request):
     ענן) - הסיסמה נדרשת בכל קריאה ולא נשמרת בשום מקום."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     passphrase = str(payload.get("passphrase", ""))
 
     filename = f"encrypted_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.ibkp"
@@ -724,7 +724,7 @@ async def api_backup_restore(request: Request):
     מחזיק פתוח לכתיבה כרגע."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     passphrase = str(payload.get("passphrase", ""))
     validated = W._validate_backup_filename(payload.get("filename", ""))
     if not validated:

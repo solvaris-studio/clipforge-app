@@ -71,7 +71,7 @@ async def api_publish_suggest(request: Request):
     """כותרת, תיאור ותגיות מוצעים (Gemini כשיש מפתח, אחרת תבנית). רק בלחיצה - זו קריאה לרשת."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     validated = W._validate_publishable_path(payload.get("path", ""))
     if not validated:
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)
@@ -88,7 +88,7 @@ async def api_publish_check(request: Request):
     """שורה לכל פלטפורמה: כמה תווים מתוך המגבלה, ואזהרות על הקובץ. סרטון אנכי עד 3 דקות מופיע כ-Shorts ולא כ-YouTube."""
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
-    payload = await request.json()
+    payload = await W.read_json(request)
     validated = W._validate_publishable_path(payload.get("path", ""))
     if not validated:
         return JSONResponse({"error": "קובץ לא נמצא."}, status_code=400)

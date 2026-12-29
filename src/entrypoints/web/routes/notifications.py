@@ -28,7 +28,7 @@ async def api_notifications_read(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = {}
     up_to = payload.get("up_to") if isinstance(payload, dict) else None

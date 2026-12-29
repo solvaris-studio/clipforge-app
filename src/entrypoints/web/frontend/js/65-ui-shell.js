@@ -81,6 +81,7 @@ function _uiSyncShell() {
   const panel = document.querySelector("[data-tab-panel]:not([hidden])").dataset.tabPanel;
   if (_UI_SCREEN_PARENT[panel]) document.querySelector(`.nav-rail .tab-btn[data-tab="${_UI_SCREEN_PARENT[panel]}"]`).classList.add("active");
   _uiSyncScreenTitle();
+  _uiShowActiveTab();
   const drawer = document.getElementById("consoleDrawer");
   if (!hasSelection) drawer.classList.add("collapsed");
   else drawer.classList.toggle("collapsed", (editorSelected || !state.running) && _uiLoadConsolePref(editorSelected));   // 24.10: בסטודיו - לפי ההעדפה
@@ -102,6 +103,15 @@ function _uiSyncScreenTitle() {
   const btn = document.querySelector(".nav-rail :is(.tab-btn.active, .tab-btn.rail-active)");
   const title = document.getElementById("screenTitle");
   if (btn && title.dataset.screen !== _uiScreenNames.get(btn)) title.textContent = title.dataset.screen = _uiScreenNames.get(btn);
+}
+
+// בטלפון הסרגל נגלל לרוחב - היעד הפעיל תמיד נראה במלואו (בלי scrollIntoView, שגולל גם את הדף)
+function _uiShowActiveTab() {
+  const rail = document.querySelector(".nav-rail");
+  const btn = rail.querySelector(".tab-btn.active, .tab-btn.rail-active");
+  if (!btn || rail.scrollWidth <= rail.clientWidth) return;
+  const a = btn.getBoundingClientRect(), b = rail.getBoundingClientRect();
+  if (a.left < b.left || a.right > b.right) rail.scrollLeft += (a.left + a.right - b.left - b.right) / 2;
 }
 
 function dvzToggleNav() {

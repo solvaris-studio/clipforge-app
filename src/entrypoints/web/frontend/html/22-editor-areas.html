@@ -39,7 +39,7 @@
             <nav id="veCrumbs" class="ve-crumbs" aria-label="מיקום בעורך"></nav>
             <!-- גל 33: חיפוש ו"רק מה ששיניתי" בתוך המפקח (החיפוש עבר לכאן מהפס העליון) -->
             <div id="veInspectorTools" class="ve-inspector-tools" role="toolbar" aria-label="כלי ההגדרות">
-              <input type="search" id="veSearchInput" placeholder="🔍 חפש הגדרה... ( / )" aria-label="חיפוש הגדרה בעורך" oninput="onVeSearchInput()" onkeydown="if (event.key === 'Escape') { this.value = ''; onVeSearchInput(); }">
+              <input type="search" id="veSearchInput" placeholder="חפש הגדרה... ( / )" aria-label="חיפוש הגדרה בעורך" oninput="onVeSearchInput()" onkeydown="if (event.key === 'Escape') { this.value = ''; onVeSearchInput(); }">
               <button type="button" id="veChangedChip" class="ve-chip" aria-pressed="false" onclick="toggleVeChangedChip()" title="מציג רק הגדרות שאינן בברירת המחדל">✎ רק מה ששיניתי</button>
               <!-- גל 34: ספרייה אחת לסגנונות, מיתוג, יעדים ושכבות מוכנות -->
               <button type="button" id="veLibraryBtn" onclick="openVeLibrary()" title="סגנונות, מיתוג, יעדים ושכבות מוכנות במקום אחד">📚 ספרייה</button>
@@ -74,8 +74,8 @@
                     <label title="מהירות קבועה (0.25x-4x, בלי שינוי גובה-הצליל), או טיימלאפס - כיווץ כל הקליפ לאורך יעד.">מהירות:</label>
                     <select id="veSpeedMode">
                       <option value="normal">רגילה</option>
-                      <option value="speed">⚡ מהירות קבועה</option>
-                      <option value="timelapse">⏩ טיימלאפס לאורך יעד</option>
+                      <option value="speed">מהירות קבועה</option>
+                      <option value="timelapse">טיימלאפס לאורך יעד</option>
                     </select>
                     <span id="veSpeedSliderWrap" hidden>
                       <input type="range" id="veSpeed" value="1" min="0.25" max="4" step="0.05" class="u-width-120px" aria-label="מהירות">
@@ -340,12 +340,12 @@
                       <label title="היכן הלוגו מוצב - נדרס אם גררת אותו על התצוגה המקדימה.">מיקום:</label>
                       <select id="veWatermarkPosition" onchange="onWatermarkPositionSelected()">
                         <option value="bottom-right">⬇️➡️ ימין-תחתון</option>
-                        <option value="bottom-center">⬇️ מרכז-תחתון</option>
+                        <option value="bottom-center">מרכז-תחתון</option>
                         <option value="bottom-left">⬇️⬅️ שמאל-תחתון</option>
                         <option value="top-right">⬆️➡️ ימין-עליון</option>
-                        <option value="top-center">⬆️ מרכז-עליון</option>
+                        <option value="top-center">מרכז-עליון</option>
                         <option value="top-left">⬆️⬅️ שמאל-עליון</option>
-                        <option value="center">⏺️ מרכז</option>
+                        <option value="center">מרכז</option>
                       </select>
                       <span id="veWmDragCoords" class="u-fs-xs u-semibold u-muted"></span>
                       <button type="button" onclick="clearWatermarkCustomPosition()" class="u-fs-xs" title="חזרה למיקום מהרשימה">↩️ בטל גרירה</button>
@@ -363,12 +363,12 @@
                       <select id="veWatermarkPositionVertical">
                         <option value="">כמו באופקי</option>
                         <option value="bottom-right">⬇️➡️ ימין-תחתון</option>
-                        <option value="bottom-center">⬇️ מרכז-תחתון</option>
+                        <option value="bottom-center">מרכז-תחתון</option>
                         <option value="bottom-left">⬇️⬅️ שמאל-תחתון</option>
                         <option value="top-right">⬆️➡️ ימין-עליון</option>
-                        <option value="top-center">⬆️ מרכז-עליון</option>
+                        <option value="top-center">מרכז-עליון</option>
                         <option value="top-left">⬆️⬅️ שמאל-עליון</option>
-                        <option value="center">⏺️ מרכז</option>
+                        <option value="center">מרכז</option>
                       </select>
                       <label title="מעביר את הלוגו בין ארבע הפינות כל N שניות (0 = קבוע).">נודד כל (שנ'):</label>
                       <input type="number" id="veWatermarkMoveSeconds" value="0" min="0" max="3600" step="1" class="u-width-64px">
@@ -388,12 +388,12 @@
                       <label title="היכן ה-PiP מוצב - נדרס אם גררת אותו על התצוגה המקדימה.">מיקום:</label>
                       <select id="vePipPosition" onchange="clearVePipCustomPosition()">
                         <option value="bottom-right">⬇️➡️ ימין-תחתון</option>
-                        <option value="bottom-center">⬇️ מרכז-תחתון</option>
+                        <option value="bottom-center">מרכז-תחתון</option>
                         <option value="bottom-left">⬇️⬅️ שמאל-תחתון</option>
                         <option value="top-right">⬆️➡️ ימין-עליון</option>
-                        <option value="top-center">⬆️ מרכז-עליון</option>
+                        <option value="top-center">מרכז-עליון</option>
                         <option value="top-left">⬆️⬅️ שמאל-עליון</option>
-                        <option value="center">⏺️ מרכז</option>
+                        <option value="center">מרכז</option>
                       </select>
                       <input type="hidden" id="vePipX" value="">
                       <input type="hidden" id="vePipY" value="">
@@ -464,8 +464,8 @@
                         <option value="bottom-left">⬇️⬅️ שמאל-תחתון</option>
                         <option value="top-right">⬆️➡️ ימין-עליון</option>
                         <option value="top-left">⬆️⬅️ שמאל-עליון</option>
-                        <option value="bottom-center">⬇️ מרכז-תחתון</option>
-                        <option value="top-center">⬆️ מרכז-עליון</option>
+                        <option value="bottom-center">מרכז-תחתון</option>
+                        <option value="top-center">מרכז-עליון</option>
                       </select>
                       <button type="button" id="veRegionClearBtn" onclick="clearVeRegion()" class="u-fs-xs u-padding-3px-8px" hidden>✖ נקה</button>
                     </div>
@@ -478,9 +478,9 @@
                   <div class="ve-row ve-composite-row" data-composite="audio">
                     <label title="בלי שמע, השמע המקורי (אפשר לבחור ערוץ בקבצים עם כמה ערוצים), או פס-קול מקובץ אחר.">שמע:</label>
                     <select id="veAudioSource">
-                      <option value="none">🔇 בלי שמע</option>
-                      <option value="original">🔊 השמע המקורי</option>
-                      <option value="file">🎵 מקובץ אחר</option>
+                      <option value="none">בלי שמע</option>
+                      <option value="original">השמע המקורי</option>
+                      <option value="file">מקובץ אחר</option>
                     </select>
                     <span id="veAudioTrackWrap" hidden data-adv>
                       <label title="איזה ערוץ-שמע לקחת (0 = הראשון) - למשל OBS: משחק + מיקרופון.">ערוץ:</label>
@@ -658,13 +658,13 @@
                     <label title="איך התמונה ממלאת את המסגרת: חיתוך במרכז, חיתוך חכם שעוקב אחרי הפעולה או הפנים, שוליים בצבע (כל הפריים נכנס), או רקע מטושטש מהסרטון עצמו.">מילוי המסגרת:</label>
                     <select id="veFillMode">
                       <option value="auto">אוטומטי (חיתוך לאנכי/ריבוע, שוליים לרחב)</option>
-                      <option value="center">✂️ חיתוך במרכז</option>
-                      <option value="follow">🎥 עוקב אחרי הפעולה</option>
-                      <option value="follow_face">🙂 עוקב אחרי הפנים</option>
-                      <option value="smart">🎯 מקום אחד, לפי הפעולה</option>
-                      <option value="face">🙂 מקום אחד, לפי הפנים</option>
-                      <option value="pad">▭ שוליים (כל הפריים)</option>
-                      <option value="blur">🌫️ רקע מטושטש (כל הפריים)</option>
+                      <option value="center">חיתוך במרכז</option>
+                      <option value="follow">עוקב אחרי הפעולה</option>
+                      <option value="follow_face">עוקב אחרי הפנים</option>
+                      <option value="smart">מקום אחד, לפי הפעולה</option>
+                      <option value="face">מקום אחד, לפי הפנים</option>
+                      <option value="pad">שוליים (כל הפריים)</option>
+                      <option value="blur">רקע מטושטש (כל הפריים)</option>
                     </select>
                   </div>
                   <div class="ve-row ve-composite-sub u-indent" id="veCropPathRow" hidden>
@@ -739,7 +739,7 @@
                       <option value="best">מקסימלית (קבצים גדולים)</option>
                       <option value="balanced">מאוזנת</option>
                       <option value="small">חסכונית (קבצים קטנים)</option>
-                      <option value="size">🎯 יעד גודל קובץ...</option>
+                      <option value="size">יעד גודל קובץ...</option>
                       <option value="manual" data-adv>ידני (CRF/CQ)</option>
                     </select>
                     <span id="veTargetSizeWrap" hidden>
@@ -811,8 +811,8 @@
                     <label title="כמה מהעבודה עוברת לכרטיס NVIDIA: כבוי (הכל במעבד), פענוח בלבד (NVDEC - מתאים לכל קודק), או מלא (פענוח+עיבוד+קידוד, HEVC/AV1). פילטרים שאין להם גרסת GPU רצים על פריימים שכבר הוקטנו ב-GPU.">GPU:</label>
                     <select id="veGpuMode">
                       <option value="off">כבוי (מעבד)</option>
-                      <option value="decode">⚡ פענוח בלבד (NVDEC)</option>
-                      <option value="full">🚀 מלא (HEVC/AV1)</option>
+                      <option value="decode">פענוח בלבד (NVDEC)</option>
+                      <option value="full">מלא (HEVC/AV1)</option>
                     </select>
                   </div>
                   <div class="ve-row">

@@ -1,5 +1,15 @@
 {
  "strings": {
+  "Loading the gallery failed": "Falha ao carregar a galeria",
+  "The request is not valid.": "A solicitação não é válida.",
+  "The number that was sent is too large.": "O número enviado é grande demais.",
+  "The database is busy right now. Try again in a moment.": "O banco de dados está ocupado. Tente novamente em instantes.",
+  "The database is damaged. Close ClipForge and start it again - it will be repaired from the last backup.": "O banco de dados está danificado. Feche o ClipForge e abra-o novamente: ele será reparado com o último backup.",
+  "Something went wrong in the server. The details were saved in the log.": "Algo deu errado no servidor. Os detalhes foram salvos no log.",
+  "The settings that were sent are not valid": "As configurações enviadas não são válidas",
+  "The database was damaged and has been repaired": "O banco de dados estava danificado e foi reparado",
+  "The backup from $1 was restored. The damaged file was kept: $2": "O backup de $1 foi restaurado. O arquivo danificado foi mantido: $2",
+  "No good backup was found, so the history started over. The damaged file was kept: $1": "Nenhum backup válido foi encontrado, então o histórico recomeçou. O arquivo danificado foi mantido: $1",
   "Last 10 years": "Últimos 10 anos",
   "Last 5 years": "Últimos 5 anos",
   "FFmpeg was not found, and recording needs it. Install it as the install guide says, then restart ClipForge": "O FFmpeg não foi encontrado e a gravação precisa dele. Instale-o conforme o guia de instalação diz, depois reinicie o ClipForge",

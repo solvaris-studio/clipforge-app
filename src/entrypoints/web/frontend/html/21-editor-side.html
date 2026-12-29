@@ -10,7 +10,7 @@
                 <span id="veQueueDropStatus" class="ve-field-msg"></span>
                 <div id="veQueueToolbar" class="ve-queue-toolbar" hidden>
                   <div class="ve-row u-gap-4px">
-                    <input type="search" id="veQueueSearch" class="u-grow" placeholder="🔍 חיפוש קובץ..." aria-label="חיפוש קובץ בתור" oninput="applyVeQueueSearch()" title="לחיצה על שורה בוחרת אותה (Ctrl מוסיף, Shift טווח) - ואז מופיעות הפעולות">
+                    <input type="search" id="veQueueSearch" class="u-grow" placeholder="חיפוש קובץ..." aria-label="חיפוש קובץ בתור" oninput="applyVeQueueSearch()" title="לחיצה על שורה בוחרת אותה (Ctrl מוסיף, Shift טווח) - ואז מופיעות הפעולות">
                     <button type="button" id="veQueueFilterBtn" onclick="toggleVeQueueFilters()" aria-expanded="false" aria-controls="veQueueFilters" title="סינון לפי תאריך, אורך ומה שעוד לא עובד">🎚️ סינון</button>
                     <button type="button" onclick="veQueueBulk('pickAll')" title="בחר את כל השורות" aria-label="בחר הכל">☑</button>
                     <button type="button" id="veQueueGridBtn" onclick="toggleVeQueueGrid()" aria-pressed="false" aria-label="תצוגת רשת" title="תצוגת רשת עם תמונות גדולות">🖼️</button>
@@ -145,7 +145,7 @@
                   <div class="ve-stage-tools" role="toolbar" aria-label="כלי הנגן">
                     <label class="ve-stage-tool" title="ידיות על הפריים לגרירת הלוגו, ה-PiP והשכבות למיקום מדויק"><input type="checkbox" id="vePreviewHandles" checked onchange="_veSavePref('vePreviewHandles', this.checked); _veRenderDragHandles()"> ✋</label>
                     <select id="veSafeZones" class="ve-stage-tool" onchange="applyVeSafeZones()" aria-label="אזורי בטיחות" title="מסמן על הפריים איפה ממשק האפליקציה מסתיר את הסרטון - כדי שטקסט/לוגו לא ייפלו מתחתיו">
-                      <option value="">📱 בלי אזורי-בטיחות</option>
+                      <option value="">בלי אזורי-בטיחות</option>
                       <option value="shorts">YouTube Shorts</option>
                       <option value="tiktok">TikTok</option>
                       <option value="reels">Instagram Reels</option>

@@ -28,7 +28,7 @@ async def api_output_to_studio(request: Request):
     if not W._is_same_origin(request):
         return JSONResponse({"error": "הבקשה נדחתה (Origin לא תואם)."}, status_code=403)
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         payload = {}
     found = outputs_index.locate(str(payload.get("path", "")) if isinstance(payload, dict) else "", W.WORKSPACE_DIR)

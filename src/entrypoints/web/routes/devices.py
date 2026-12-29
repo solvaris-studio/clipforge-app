@@ -37,7 +37,7 @@ def _client_ip(request):
 
 async def _json_body(request):
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except (ValueError, UnicodeDecodeError):
         return {}
     return payload if isinstance(payload, dict) else {}

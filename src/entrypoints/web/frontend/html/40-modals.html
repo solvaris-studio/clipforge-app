@@ -247,7 +247,7 @@
 
   <div class="modal-bg" id="paletteModalBg">
     <div class="modal">
-      <input id="paletteInput" placeholder="🔍 חפש סקריפט... (Ctrl+K)" oninput="_renderPaletteList(this.value)" onkeydown="if (event.key === 'Escape') closeCommandPalette()" class="u-w-full u-padding-8px u-margin-bottom-10px u-bg-surface u-border u-rounded u-text">
+      <input id="paletteInput" placeholder="חפש סקריפט... (Ctrl+K)" oninput="_renderPaletteList(this.value)" onkeydown="if (event.key === 'Escape') closeCommandPalette()" class="u-w-full u-padding-8px u-margin-bottom-10px u-bg-surface u-border u-rounded u-text">
       <div class="list" id="paletteList"></div>
       <div class="actions">
         <span></span>
@@ -499,7 +499,7 @@
   <div class="modal-bg" id="dvzHelpBg" onclick="if (event.target === this) dvzCloseHelp()">
     <div class="modal u-width-min-92vw-460px dvz-help-modal" role="dialog" aria-labelledby="dvzHelpTitle">
       <h3 class="u-margin-0-0-10px" id="dvzHelpTitle">📖 מדריך המנוע</h3>
-      <input type="search" id="dvzHelpSearch" placeholder="🔍 חיפוש בהסברים..." aria-label="חיפוש במדריך" oninput="dvzRenderHelp()">
+      <input type="search" id="dvzHelpSearch" placeholder="חיפוש בהסברים..." aria-label="חיפוש במדריך" oninput="dvzRenderHelp()">
       <nav id="dvzHelpToc" class="dvz-help-toc" aria-label="פרקי המדריך"></nav>
       <div id="dvzHelpBody" class="dvz-help-body"></div>
       <div class="actions u-margin-top-12px">

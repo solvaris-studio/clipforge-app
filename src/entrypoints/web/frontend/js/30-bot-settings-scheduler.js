@@ -224,7 +224,7 @@ function populateSchedulerScriptDropdown() {
   for (const s of state.scripts) {
     const opt = document.createElement("option");
     opt.value = s.id;
-    opt.textContent = s.name;
+    opt.textContent = s.name.replace(/^[^\p{L}]+/u, "");
     select.appendChild(opt);
   }
 }
@@ -369,7 +369,7 @@ async function loadRocketSettings() {
   for (const name of presetsData.presets) {
     const opt = document.createElement("option");
     opt.value = name;
-    opt.textContent = name;
+    opt.textContent = name.replace(/^[^\p{L}]+/u, "");
     presetSelect.appendChild(opt);
   }
   if (settings.preset) presetSelect.value = settings.preset;
@@ -469,8 +469,7 @@ async function playSoundboardSound(sound) {
 // --- גלריית קליפים + אשף יצוא ל-TikTok/YouTube (זהה ל-ui/stats_tab.py) ---
 let _selectedClipPath = null;
 let _youtubeStatusPoll = null;
-// תגיות שכבר נטענו לכל קליפ (path -> tags[]), למסנן "סנן לפי תגית" - נמלא
-// אסינכרונית תוך כדי loadClipTags, אז filterGallery() נקרא שוב בכל פעם שתגית
-// חדשה מגיעה (item: clip gallery search/filter by tag).
+// תגיות שכבר נטענו לכל קליפ (path -> tags[]), למסנן "סנן לפי תגית" - מגיע
+// עם רשימת הקליפים ב-loadGallery (item: clip gallery search/filter by tag).
 let _clipTagsByPath = {};
 

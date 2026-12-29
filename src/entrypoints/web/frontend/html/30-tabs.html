@@ -75,9 +75,6 @@
       <div class="tc-row u-margin-top-12px">
         <button onclick="saveGlobalSettings()" class="u-grow">💾 שמור הגדרות כלליות</button>
       </div>
-      <div class="tc-row">
-        <button onclick="resetAllSettings()" class="u-grow u-bg-danger u-on-solid">🔄 איפוס הגדרות לברירת מחדל</button>
-      </div>
     </div>
 
     <div class="tc-section">
@@ -138,6 +135,10 @@
         <label class="u-flex-0">🌐 שפת ה-GUI השולחני:</label>
         <select id="gsLanguage"><option value="he">עברית</option><option value="en">English</option></select>
       </div>
+    </div>
+
+    <div class="tc-section">
+      <button class="btn-danger" onclick="resetAllSettings()">🔄 איפוס הגדרות לברירת מחדל</button>
     </div>
   </div>
 
@@ -306,10 +307,10 @@
     </div>
     <div class="tc-section">
       <h3>🎬 גלריית קליפים מסווגים</h3>
-      <div class="tc-row">
-        <input type="text" id="galleryFilterName" placeholder="🔍 חפש לפי שם קליפ..." oninput="filterGallery()">
+      <div class="tc-row filter-row">
+        <input type="text" id="galleryFilterName" placeholder="חפש לפי שם קליפ..." oninput="filterGallery()">
         <select id="galleryFilterTag" onchange="filterGallery()">
-          <option value="">🏷️ כל התגיות</option>
+          <option value="">כל התגיות</option>
         </select>
       </div>
       <div class="hint u-margin-bottom-8px" id="galleryFilterHint" style="display:none"></div>

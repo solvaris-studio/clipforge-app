@@ -25,12 +25,14 @@ except ImportError:
     DND_FILES = None
     _DND_AVAILABLE = False
 
+from utils.bot.approval_store import default_rocket_dir
 from utils.shared.state import state, PALETTE
 from utils.shared.i18n import t
 from utils.shared.ffmpeg_locator import get_ffmpeg_exe
 from utils.media.nvenc_probe import probe_max_concurrent_nvenc_sessions
 from utils.shared.subprocess_flags import NO_WINDOW_FLAGS
 from utils.shared import data_paths
+from utils.shared.workspace_dir import WORKSPACE_DIR
 from ui.widgets import FONT_HEBREW_TEXT, FONT_BADGE, Spinner
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -68,8 +70,8 @@ class RocketSettingsTabComponent(ctk.CTkFrame):
         card.pack(fill="x", padx=15, pady=15)
 
         saved_settings = self.get_rocket_settings()
-        self.input_dir_var = ctk.StringVar(value=saved_settings.get("input_dir", BASE_DIR))
-        self.output_dir_var = ctk.StringVar(value=saved_settings.get("output_dir", saved_settings.get("input_dir", BASE_DIR)))
+        self.input_dir_var = ctk.StringVar(value=saved_settings.get("input_dir") or default_rocket_dir())
+        self.output_dir_var = ctk.StringVar(value=saved_settings.get("output_dir") or saved_settings.get("input_dir") or WORKSPACE_DIR)
         # ריק כשעוד לא נבחר לוגו - assets/overlay.png כבר לא בריפו (כמו rocket_shorts_publisher.py ו-/api/rocket_settings)
         self.overlay_path_var = ctk.StringVar(value=saved_settings.get("watermark_image_path", ""))
 
@@ -396,7 +398,7 @@ class RocketSettingsTabComponent(ctk.CTkFrame):
     def open_export_directory(self):
         self.app.play_ui_sound()
         settings = self.get_rocket_settings()
-        export_path = settings.get("output_dir", BASE_DIR)
+        export_path = settings.get("output_dir") or settings.get("input_dir") or WORKSPACE_DIR
         if os.path.exists(export_path):
             if sys.platform == "win32":
                 os.startfile(export_path)

@@ -276,6 +276,8 @@ def save_profile(name: str, settings: Dict[str, Any]) -> Dict[str, Any]:
     name = (name or "").strip()
     if not name:
         raise ValueError("שם פרופיל לא יכול להיות ריק")
+    if not isinstance(settings, dict):
+        raise ValueError("ההגדרות שנשלחו לא תקינות")
     profiles = load_profiles()
     if name in profiles:
         _push_profile_history(name, profiles[name])
@@ -546,7 +548,7 @@ def annotate_profile(name: str, tags: Optional[List[str]] = None, color: Optiona
 
 def set_default_profile(name: Optional[str]) -> None:
     """item 63: פרופיל ברירת-מחדל מפורש - לכל היותר אחד. None מבטל."""
-    if name is not None and name not in load_profiles():
+    if name is not None and (not isinstance(name, str) or name not in load_profiles()):
         raise ValueError(f"פרופיל בשם {name!r} לא נמצא")
     all_meta = _load_json_dict(META_PATH)
     for other, entry in all_meta.items():
@@ -644,7 +646,7 @@ def set_profile_parent(name: str, parent: Optional[str]) -> Dict[str, Any]:
     if name not in profiles:
         raise ValueError(f"פרופיל בשם {name!r} לא נמצא")
     if parent is not None:
-        if parent not in profiles:
+        if not isinstance(parent, str) or parent not in profiles:
             raise ValueError(f"פרופיל-ההורה {parent!r} לא נמצא")
         if parent == name:
             raise ValueError("פרופיל לא יכול לרשת מעצמו")

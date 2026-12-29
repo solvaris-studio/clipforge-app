@@ -322,7 +322,8 @@ def test_api_rocket_settings_get_defaults(tmp_path, monkeypatch):
 
     assert resp.status_code == 200
     data = resp.json()
-    assert data["input_dir"] == web_app.BASE_DIR
+    assert data["input_dir"] == web_app.approval_store.default_rocket_dir()
+    assert data["output_dir"] == web_app.WORKSPACE_DIR   # כמו ברירת המחדל של rocket_shorts_publisher.py
     assert data["watermark_image_path"] == ""
     assert data["preset"] is None
     assert data["enable_weekly_recap"] is False

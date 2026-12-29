@@ -31,8 +31,8 @@ function _datavizCard(pkg) {
 
   if (pkg.has_thumbnail) {
     const img = document.createElement("img");
-    img.src = _datavizPackageUrl(pkg, "/thumbnail");
     img.loading = "lazy";
+    img.src = _datavizPackageUrl(pkg, "/thumbnail");
     img.alt = pkg.title || pkg.name;
     img.onerror = () => { img.hidden = true; };
     card.appendChild(img);

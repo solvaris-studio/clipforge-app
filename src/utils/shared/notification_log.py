@@ -63,4 +63,4 @@ def mark_read(up_to: Optional[int] = None, path: str = "") -> None:
         if up_to is None:
             conn.execute("UPDATE notifications SET read = 1 WHERE read = 0")
         else:
-            conn.execute("UPDATE notifications SET read = 1 WHERE read = 0 AND id <= ?", (int(up_to),))
+            conn.execute("UPDATE notifications SET read = 1 WHERE read = 0 AND id <= ?", (min(int(up_to), 2 ** 62),))

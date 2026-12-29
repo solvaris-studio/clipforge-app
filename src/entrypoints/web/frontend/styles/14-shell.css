@@ -196,8 +196,12 @@
       background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--r-md);
     }
     .tc-section h3 { margin: 0 0 var(--sp-3); font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--color-text); }
+    #gsExportInfo { overflow-wrap: anywhere; }
     .tc-row { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-2); align-items: center; flex-wrap: wrap; }
+    .tc-row:has(> .form-field) { align-items: flex-end; }   /* שדה עם תווית מעליו ליד כפתור או רשימה: אותו קו תחתון */
     .tc-row input, .tc-row select { flex: 1; }
+    [data-tab-panel="gallery"] > .tc-section, [data-tab-panel="outputs"] > .tc-section { max-width: 1400px; }   /* רשת כרטיסים מנצלת מסך רחב */
+    [data-tab-panel="outputs"] #outputsDetails { max-width: 900px; }
     .tc-list-row { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 10px; border-bottom: 1px solid var(--color-border); font-size: var(--fs-sm); }
     .tc-list-row:last-child { border-bottom: none; }
     .tc-list-row button { font-size: var(--fs-xs); padding: 3px 10px; background: transparent; border-color: var(--color-border-strong); color: var(--color-danger); }
@@ -285,6 +289,8 @@
       }
       .topbar { flex-wrap: wrap; padding: var(--sp-2) var(--sp-3); gap: var(--sp-2); }
       .topbar-search { order: 5; flex-basis: 100%; }
+      .topbar-search .kbd-combo { display: none; }
+      .filter-row > input, .filter-row > .form-field { flex-basis: 100%; }
       .topbar-status { display: none; }
       .nav-rail {
         position: sticky; bottom: 0; z-index: var(--z-sticky); flex-direction: row; overflow-x: auto; overflow-y: hidden;

@@ -82,7 +82,7 @@ def _act(request: Request, action):
 async def _body(request: Request):
     """גוף הבקשה כ-dict; ריק, לא JSON או לא אובייקט - {}."""
     try:
-        payload = await request.json()
+        payload = await W.read_json(request)
     except ValueError:
         return {}
     return payload if isinstance(payload, dict) else {}

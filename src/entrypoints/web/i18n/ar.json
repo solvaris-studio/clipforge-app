@@ -1,5 +1,15 @@
 {
  "strings": {
+  "Loading the gallery failed": "تعذّر تحميل المعرض",
+  "The request is not valid.": "الطلب غير صالح.",
+  "The number that was sent is too large.": "الرقم المُرسَل كبير جدًا.",
+  "The database is busy right now. Try again in a moment.": "قاعدة البيانات مشغولة حاليًا. حاول مرة أخرى بعد لحظات.",
+  "The database is damaged. Close ClipForge and start it again - it will be repaired from the last backup.": "قاعدة البيانات تالفة. أغلق ClipForge ثم شغّله من جديد - سيتم إصلاحها من آخر نسخة احتياطية.",
+  "Something went wrong in the server. The details were saved in the log.": "حدث خطأ في الخادم. حُفظت التفاصيل في السجل.",
+  "The settings that were sent are not valid": "الإعدادات المُرسَلة غير صالحة",
+  "The database was damaged and has been repaired": "كانت قاعدة البيانات تالفة وتم إصلاحها",
+  "The backup from $1 was restored. The damaged file was kept: $2": "تمت استعادة النسخة الاحتياطية بتاريخ $1. تم الاحتفاظ بالملف التالف: $2",
+  "No good backup was found, so the history started over. The damaged file was kept: $1": "لم يُعثر على نسخة احتياطية سليمة، لذلك بدأ السجل من جديد. تم الاحتفاظ بالملف التالف: $1",
   "Last 10 years": "آخر 10 سنوات",
   "Last 5 years": "آخر 5 سنوات",
   "FFmpeg was not found, and recording needs it. Install it as the install guide says, then restart ClipForge": "لم يتم العثور على FFmpeg، وهو مطلوب للتسجيل. قم بتثبيته كما هو موضح في دليل التثبيت، ثم أعد تشغيل ClipForge",

@@ -1,6 +1,14 @@
 {
  "_comment": "Wave 21: English UI dictionary. exact = Hebrew text (without leading emoji) -> English; patterns = [JS regex, replacement] applied to dynamic text. tests/test_web_i18n.py checks every static Hebrew string in frontend/html has a translation.",
  "exact": {
+  "טעינת הגלריה נכשלה": "Loading the gallery failed",
+  "הבקשה לא תקינה.": "The request is not valid.",
+  "המספר שנשלח גדול מדי.": "The number that was sent is too large.",
+  "מסד הנתונים תפוס כרגע. נסה שוב בעוד רגע.": "The database is busy right now. Try again in a moment.",
+  "מסד הנתונים פגום. סגור את ClipForge והפעל אותו מחדש - הוא יתוקן מהגיבוי האחרון.": "The database is damaged. Close ClipForge and start it again - it will be repaired from the last backup.",
+  "משהו השתבש בשרת. הפרטים נשמרו ביומן.": "Something went wrong in the server. The details were saved in the log.",
+  "ההגדרות שנשלחו לא תקינות": "The settings that were sent are not valid",
+  "מסד הנתונים היה פגום ותוקן": "The database was damaged and has been repaired",
   "10 שנים אחרונות": "Last 10 years",
   "5 שנים אחרונות": "Last 5 years",
   "FFmpeg לא נמצא, ובלעדיו אי אפשר להקליט. מתקינים אותו לפי מדריך ההתקנה ומפעילים מחדש את ClipForge": "FFmpeg was not found, and recording needs it. Install it as the install guide says, then restart ClipForge",
@@ -4094,6 +4102,14 @@
   "בחבילה הניידת מעדכנים בהורדת הגרסה החדשה מעמוד ההורדה.": "In the portable package, update by downloading the new version from the download page."
  },
  "patterns": [
+  [
+   "^שוחזר הגיבוי מ-(\\S+)\\. הקובץ הפגום נשמר: (.+)$",
+   "The backup from $1 was restored. The damaged file was kept: $2"
+  ],
+  [
+   "^לא נמצא גיבוי תקין, ולכן ההיסטוריה התחילה מחדש\\. הקובץ הפגום נשמר: (.+)$",
+   "No good backup was found, so the history started over. The damaged file was kept: $1"
+  ],
   ["^הביטול נכשל: (.+)$", "Undo failed: $1"],
   ["^(\\d+) הגדרות אופסו$", "$1 settings were reset"],
   ["^הסגנון \"(.+)\" נמחק$", "Style \"$1\" was deleted"],

@@ -175,6 +175,26 @@ def test_api_clips_includes_the_story_cutter_game_subfolders(tmp_path, monkeypat
     assert client.get("/api/clips/stream", params={"path": by_name["goal.mp4"]["path"]}).status_code != 400
 
 
+def test_the_gallery_gets_tags_and_friends_with_the_list(tmp_path, monkeypatch):
+    from utils.media.clip_tagger import tags_cache_path
+    clips, tags, friends = (tmp_path / name for name in ("clips", "tags", "friends"))
+    for folder in (clips, tags, friends):
+        folder.mkdir()
+    monkeypatch.setattr(web_app, "CLIPS_DIR", str(clips))
+    monkeypatch.setattr(web_app, "TAGS_CACHE_DIR", str(tags))
+    monkeypatch.setattr(web_app.approval_store, "FRIEND_TAGS_CACHE_DIR", str(friends))
+    for name in ("a.mp4", "b.mp4"):
+        (clips / name).write_bytes(b"x")
+    for folder, value in ((tags, "goal"), (friends, "Dana")):
+        with open(tags_cache_path(str(clips / "a.mp4"), str(folder)), "w", encoding="utf-8") as f:
+            json.dump({"tags": [value]}, f)
+
+    got = {c["name"]: (c["tags"], c["friends"]) for c in client.get("/api/clips?details=1").json()}
+
+    assert got == {"a.mp4": (["goal"], ["Dana"]), "b.mp4": (None, None)}
+    assert "tags" not in client.get("/api/clips").json()[0]
+
+
 # --- /api/clips/thumbnail (item: gallery thumbnails) ---
 
 def test_api_clips_thumbnail_rejects_path_outside_clips_dir(tmp_path, monkeypatch):

@@ -1,5 +1,15 @@
 {
  "strings": {
+  "Loading the gallery failed": "Не удалось загрузить галерею",
+  "The request is not valid.": "Некорректный запрос.",
+  "The number that was sent is too large.": "Отправленное число слишком велико.",
+  "The database is busy right now. Try again in a moment.": "База данных сейчас занята. Повторите попытку через мгновение.",
+  "The database is damaged. Close ClipForge and start it again - it will be repaired from the last backup.": "База данных повреждена. Закройте ClipForge и запустите его снова - она будет восстановлена из последней резервной копии.",
+  "Something went wrong in the server. The details were saved in the log.": "На сервере произошла ошибка. Подробности сохранены в журнале.",
+  "The settings that were sent are not valid": "Отправленные настройки некорректны",
+  "The database was damaged and has been repaired": "База данных была повреждена и восстановлена",
+  "The backup from $1 was restored. The damaged file was kept: $2": "Восстановлена резервная копия от $1. Повреждённый файл сохранён: $2",
+  "No good backup was found, so the history started over. The damaged file was kept: $1": "Исправная резервная копия не найдена, поэтому история начата заново. Повреждённый файл сохранён: $1",
   "Last 10 years": "Последние 10 лет",
   "Last 5 years": "Последние 5 лет",
   "FFmpeg was not found, and recording needs it. Install it as the install guide says, then restart ClipForge": "FFmpeg не найден, но запись требует его. Установите по инструкции и перезапустите ClipForge",

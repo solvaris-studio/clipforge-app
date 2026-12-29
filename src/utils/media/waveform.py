@@ -37,9 +37,9 @@ def _peaks_of(stream: Any, rate: int, channels: int = 1, points: int = POINTS) -
         whole = len(chunk) if not data else len(chunk) - len(chunk) % (bucket * channels * 2)
         whole -= whole % (channels * 2)
         pending = chunk[whole:]
-        samples = np.frombuffer(chunk[:whole], dtype="<i2").astype(np.int32)
+        samples: Any = np.frombuffer(chunk[:whole], dtype="<i2").astype(np.int32)
         if channels > 1:
-            samples = samples.reshape(-1, channels).mean(axis=1)
+            samples = samples.reshape(-1, channels).sum(axis=1) // channels
         samples = np.abs(samples)
         if samples.size:
             if total < bucket * points:

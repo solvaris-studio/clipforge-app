@@ -63,6 +63,8 @@ blur, two new kinds of data video, and a round of work on security and reliabili
 
 - 10-bit and HDR videos are decoded and scaled on an NVIDIA card instead of the CPU.
 - FFmpeg 9.1.
+- A recording of several hours opens in the studio without filling the memory: the waveform is read piece by piece.
+- A gallery with hundreds of clips opens with one request and loads only the pictures you can see.
 - Fixed: Shorts from an HDR recording came out washed out.
 - Fixed: a logo added on the graphics card could leave a thin green strip at the bottom of the picture.
 
@@ -74,6 +76,9 @@ blur, two new kinds of data video, and a round of work on security and reliabili
   names it knows, and data from a link cannot reach your PC or your home network.
 - A daily backup of settings, projects and history, also without the Discord bot, with a screen to restore from it. It
   warns when the backup is on the same drive as the data.
+- A damaged database is repaired from the last backup when ClipForge starts. The damaged file is kept, and a notification
+  says what was done.
+- Closing ClipForge in the middle of an export also stops its FFmpeg, however it was closed.
 - A problem report you can read, edit and save, to attach to an issue. It never leaves your PC by itself.
 
 ### Fixes
@@ -85,6 +90,8 @@ blur, two new kinds of data video, and a round of work on security and reliabili
 - A clip is never posted twice to Discord, and a clip that could not be moved is no longer reported as approved.
 - A recording whose FFmpeg stopped is saved as an MP4, and the reason is shown.
 - WebM clips from a PlayStation 5 reach the Shorts publisher.
+- Until you choose a folder, approved clips go to the import folder that the Shorts publisher reads, not to the folder
+  ClipForge is installed in.
 - Captions stay in time after a trim, a removed part or a speed change.
 - The studio works on a phone again.
 

@@ -582,7 +582,7 @@ function _dvzFieldSearch(body) {
   const input = _dvzEdEl("input", "dvz-field-search");
   input.type = "search";
   input.id = "dvzFieldSearch";
-  input.placeholder = "🔍 חיפוש הגדרה (שם, הסבר או נתיב)...";
+  input.placeholder = "חיפוש הגדרה (שם, הסבר או נתיב)...";
   input.setAttribute("aria-label", "חיפוש הגדרה");
   input.value = dvzEd.search || "";
   const apply = () => {

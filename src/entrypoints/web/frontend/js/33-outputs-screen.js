@@ -17,7 +17,7 @@ async function loadOutputs() {
     _outputs = data.outputs;
     const select = document.getElementById("outputsFilterTool");
     const chosen = select.value;
-    select.replaceChildren(new Option("כל הכלים", ""), ...data.tools.map((tool) => new Option(OUTPUT_TOOL_LABELS[tool] || tool, tool)));
+    select.replaceChildren(new Option("כל הכלים", ""), ...data.tools.map((tool) => new Option((OUTPUT_TOOL_LABELS[tool] || tool).replace(/^[^\p{L}]+/u, ""), tool)));
     select.value = chosen;
   } catch (e) {
     _outputs = [];
@@ -61,8 +61,8 @@ function renderOutputs() {
     card.classList.toggle("selected", _selectedOutput?.path === item.path);
     card.dataset.path = item.path;
     const img = document.createElement("img");
-    img.src = "/api/video_editor/output_thumbnail?path=" + encodeURIComponent(item.path);
     img.loading = "lazy";
+    img.src = "/api/video_editor/output_thumbnail?path=" + encodeURIComponent(item.path);
     img.alt = "";
     img.onerror = () => { img.style.display = "none"; };
     const name = document.createElement("div");
@@ -81,6 +81,7 @@ function renderOutputs() {
 
 function selectOutput(item, card) {
   _selectedOutput = item;
+  document.getElementById("outputsDetails").hidden = false;
   document.getElementById("outputsStatus").textContent = "נבחר: " + item.name;
   for (const btn of document.querySelectorAll(".output-action")) btn.disabled = false;
   const preview = document.getElementById("outputsPreview");
