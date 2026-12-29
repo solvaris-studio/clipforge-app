@@ -96,6 +96,7 @@ blur, two new kinds of data video, and a round of work on security and reliabili
 - The studio works on a phone again.
 - The desktop control center showed about 175 texts in Hebrew also when it was set to English, and most of its Hebrew
   titles with the words in reverse order.
+- The Hebrew titles in the yearly Wrapped video, and Hebrew file names in a contact sheet, had their letters reversed.
 
 ### Good to know
 

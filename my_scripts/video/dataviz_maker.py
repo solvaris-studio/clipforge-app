@@ -48,7 +48,7 @@ EPISODE_FILE = "config.yaml"
 
 def say(text, **kwargs):
     from utils.i18n import t
-    print(t(text, _fix_word_order=False, **kwargs), flush=True)
+    print(t(text, **kwargs), flush=True)
 
 
 def find_episodes(input_dir, episode, episodes_root):

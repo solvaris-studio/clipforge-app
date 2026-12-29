@@ -57,7 +57,7 @@ async function loadStyleSettings() {
   _selectedThemeName = style.theme;
   document.getElementById("gsCustomColor").value = style.custom_accent_hex;
   const language = document.getElementById("gsLanguage");
-  language.innerHTML = UI_LANGUAGES.map(({code, name}) => `<option value="${code}">${uiEscape(name)}</option>`).join("");
+  language.replaceChildren(...UI_LANGUAGES.map((item) => new Option(item.name, item.code)));
   language.value = style.language;
   renderThemeSwatches();
 }
