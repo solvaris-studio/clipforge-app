@@ -57,4 +57,4 @@ def test_the_real_server_starts_and_answers(tmp_path, tailscale):
         server.kill()
         server.wait(30)
     hosts = {urlsplit(url).hostname for url in re.findall(r"https?://\S+", log.read_text(encoding="utf-8", errors="replace"))}
-    assert ("pc.example.ts.net" in hosts) is tailscale, hosts
+    assert any(host == "pc.example.ts.net" for host in hosts) is tailscale, hosts
