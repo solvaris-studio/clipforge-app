@@ -114,12 +114,13 @@ def test_jobs_screen_lists_projects_and_opens_one(editor_page, tmp_path):
         body: JSON.stringify({folder, targets: ['shorts'], clip_edits: {'a.mp4': {trim_start: '3'}}, profile_name: 'RL'})}); }""", str(folder))
     page.click("#veFolderChip")  # גל 27: "כל העבודות" בתפריט של שבב התיקייה
     page.click("#veJobsBtn")
-    page.wait_for_selector("#veJobsList .ve-job-card")
-    page.wait_for_function("() => (document.querySelector('#veJobsList .ve-job-card') || {}).innerText && document.querySelector('#veJobsList .ve-job-card').innerText.trim().length > 0")
-    card = page.inner_text("#veJobsList .ve-job-card")
+    # הכרטיס של התיקייה הזאת, ולא הראשון ברשימה: שמירה מאוחרת של הטסט הקודם על אותו שרת יכולה להקפיץ את הפרויקט שלו לראש
+    job = page.locator("#veJobsList .ve-job-card", has_text=str(folder))
+    job.wait_for()
+    card = job.inner_text()
     assert "match_day" in card and "Shorts" in card and "1 קליפים" in card and "טרם הורץ" in card
     assert page.evaluate("() => getComputedStyle(document.querySelector('.ve-shell')).display") == "none"
-    page.click("#veJobsList .ve-job-card button:has-text('פתח')")
+    job.locator("button:has-text('פתח')").click()
     page.wait_for_function(f"() => state.folder === {str(folder)!r}")
     assert page.evaluate("() => document.getElementById('veJobsView').hidden")
     page.wait_for_function("() => _veClipEdits['a.mp4'] && _veClipEdits['a.mp4'].trim_start === '3'", timeout=10000)
