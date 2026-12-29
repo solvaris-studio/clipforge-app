@@ -56,6 +56,9 @@ dependencies = [
 # install; עדיין אין כוונה לפרסם חבילה, אז לא צריך build backend בכלל.
 [tool.uv]
 package = false
+# 29.12.2026: PyAV 19 dropped an argument that faster-whisper 1.2.1 passes to av.open, so every automatic caption failed.
+# 18.1.0 was withdrawn for a memory fault. Remove when faster-whisper works with PyAV 19 (tests/bot/test_captions_real_audio.py).
+constraint-dependencies = ["av>=18.1.1,<19"]
 
 [dependency-groups]
 dev = [

@@ -36,7 +36,7 @@ These are not in the repository; `dev/build_portable.py` adds them to `ClipForge
 | anyio | 4.15.1 | MIT |
 | attrs | 26.1.0 | MIT |
 | audioop-lts | 0.2.2 | PSF-2.0 |
-| av | 19.1.0 | BSD-3-Clause |
+| av | 18.1.1 | BSD-3-Clause |
 | certifi | 2026.10.19 | Mozilla Public License 2.0 (MPL 2.0) |
 | cffi | 2.1.1 | MIT-0 |
 | charset-normalizer | 3.5.2 | MIT |

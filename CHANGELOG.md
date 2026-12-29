@@ -78,6 +78,7 @@ blur, two new kinds of data video, and a round of work on security and reliabili
 
 ### Fixes
 
+- Automatic captions work again. In 2.0.1 they always failed, because of an incompatible audio library.
 - A folder with `[` or `]` in its name is no longer treated as empty.
 - Captions, an intro or a boomerang no longer push a video past the size limit chosen for Discord.
 - YouTube descriptions fit the limit without cutting a chapter, and the time you schedule is sent with its time zone.
@@ -86,7 +87,6 @@ blur, two new kinds of data video, and a round of work on security and reliabili
 - WebM clips from a PlayStation 5 reach the Shorts publisher.
 - Captions stay in time after a trim, a removed part or a speed change.
 - The studio works on a phone again.
-- The library that reads audio for automatic captions moved off a version with a memory fault.
 
 ### Good to know
 
