@@ -88,8 +88,8 @@ def generate_tags_with_gemini(frame_paths, model=DEFAULT_GEMINI_MODEL):
     if not images:
         return []
     try:
-        from google import genai
-        client = genai.Client(api_key=gemini_api_key)
+        from utils.shared.gemini_client import open_client
+        client = open_client(gemini_api_key)
         response = client.models.generate_content(model=model, contents=[*images, TAG_PROMPT])
         return _parse_tags_response(response.text)
     except Exception:

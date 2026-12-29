@@ -25,9 +25,18 @@ REPLACE_TRIES, REPLACE_WAIT = 15, 0.1
 def replace_file(source, target):
     """os.replace שמחכה רגע. ב-Windows ההחלפה נדחית כשתהליך או thread אחר (גם אנטי-וירוס) קורא את היעד באותו רגע,
     והמסכים קוראים את קובצי המצב כל הזמן. אחרי כשנייה וחצי השגיאה האמיתית נזרקת."""
+    _when_free(lambda: os.replace(source, target))
+
+
+def remove_file(path):
+    """os.remove שמחכה רגע, מאותה סיבה. קובץ שלא קיים - FileNotFoundError מיד."""
+    _when_free(lambda: os.remove(path))   # safe: הקורא בוחר קובץ שהאפליקציה יצרה
+
+
+def _when_free(action):
     for attempt in range(REPLACE_TRIES):
         try:
-            os.replace(source, target)
+            action()
             return
         except PermissionError:
             if attempt == REPLACE_TRIES - 1:

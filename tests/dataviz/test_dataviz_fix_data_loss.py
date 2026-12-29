@@ -7,6 +7,7 @@
 import os
 import subprocess
 import sys
+import threading
 
 import psutil
 import pytest
@@ -74,6 +75,19 @@ def test_a_move_that_fails_midway_is_rolled_back(env, monkeypatch):
 
 
 # ---------- ק8: הטופס הבסיסי ו"אפס הכל" ----------
+def test_reset_all_waits_while_the_screen_reads_the_changes_file(env):
+    # 29.12.2026: קריאה של המסך באותו רגע נעלה את הקובץ (WinError 32) והאיפוס נפל בשגיאת שרת
+    de.set_overrides(str(env), "ep1", {"title": "זמני"})
+    reader = open(de.overrides_path(str(env), "ep1"), encoding="utf-8")   # קורא אמיתי, שמשחרר אחרי רגע
+    timer = threading.Timer(0.3, reader.close)
+    timer.start()
+    try:
+        de.set_overrides(str(env), "ep1", None)
+    finally:
+        timer.join()
+    assert not os.path.exists(de.overrides_path(str(env), "ep1"))
+
+
 def test_reset_all_after_the_basic_form_can_be_undone_from_history(env):
     de.set_overrides(str(env), "ep1", {"title": "כותרת מהטופס"})
     de.set_overrides(str(env), "ep1", None)                                      # "↩️ אפס הכל"

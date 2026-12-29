@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 QUOTA_BODY = {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED",
                         "message": "You exceeded your current quota, please check your plan and billing details."}}
+NOT_FOUND_BODY = {"error": {"code": 404, "status": "NOT_FOUND", "message": "The model is not found for this API version."}}
 
 
 def ok_reply(text):
@@ -33,6 +34,8 @@ class FakeGemini:
                     outer.requests.append(self.path)
                 kind, text = outer.script[min(index, len(outer.script) - 1)]
                 status, body = (429, QUOTA_BODY) if kind == "429" else (200, ok_reply(text))
+                if not self.path.startswith("/v1beta/"):   # גוגל: הדגמים שבשימוש כאן לא קיימים ב-v1
+                    status, body = 404, NOT_FOUND_BODY
                 payload = json.dumps(body).encode("utf-8")
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")

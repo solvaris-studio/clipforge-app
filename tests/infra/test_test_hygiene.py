@@ -3,6 +3,7 @@
 # גל 23: טסטים יציבים ומהירים. המתנה עיוורת (page.wait_for_timeout / time.sleep בלולאה)
 # גם מאטה את החבילה וגם נכשלת כשמכונת ה-CI איטית - מחכים לתנאי (wait_for_function,
 # expect(...), _until/_settle). המונה כאן רק יורד: טסט חדש לא מוסיף המתנות עיוורות.
+import importlib.metadata
 import os
 from tests import TESTS_DIR
 import re
@@ -37,7 +38,10 @@ def test_xdist_groups_really_apply(pytestconfig, request):
                  if str(getattr(p, "__file__", "")).endswith(os.path.join("tests", "conftest.py"))]
     assert conftests and conftests[0].pytest_collection_modifyitems.pytest_impl.get("tryfirst")
     if os.environ.get("PYTEST_XDIST_WORKER") and pytestconfig.getvalue("loadgroup"):
-        assert request.node.nodeid.endswith("@test_test_hygiene")
+        assert request.node.get_closest_marker("xdist_group").args == ("test_test_hygiene",)
+        # עד xdist 3.8 שם הקבוצה נוסף ל-nodeid; מ-3.9 ה-worker שולח אותו בנפרד, אחרי שכל ה-hooks רצו
+        if tuple(int(n) for n in importlib.metadata.version("pytest-xdist").split(".")[:2]) < (3, 9):
+            assert request.node.nodeid.endswith("@test_test_hygiene")
 
 
 def test_every_browser_test_file_is_collected_with_the_browser_marker():

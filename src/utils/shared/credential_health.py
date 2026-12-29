@@ -45,8 +45,8 @@ def get_rotation_status(stale_after_days=DEFAULT_STALE_AFTER_DAYS):
 
 def _validate_gemini(api_key):
     try:
-        from google import genai
-        client = genai.Client(api_key=api_key)
+        from utils.shared.gemini_client import open_client
+        client = open_client(api_key)
         # models.list() - לא צורך מכסת generate_content, רק מוודא שהמפתח מתקבל.
         next(iter(client.models.list()), None)
         return True, "תקין"

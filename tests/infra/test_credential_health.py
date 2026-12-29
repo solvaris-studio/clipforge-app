@@ -77,7 +77,7 @@ def test_validate_gemini_success(monkeypatch):
             return iter(["model-a"])
 
     class _FakeClient:
-        def __init__(self, api_key):
+        def __init__(self, api_key, http_options=None):
             self.models = _FakeModels()
 
     fake_genai_module = type("FakeGenaiModule", (), {"Client": _FakeClient})()
@@ -92,7 +92,7 @@ def test_validate_gemini_success(monkeypatch):
 
 def test_validate_gemini_failure(monkeypatch):
     class _FakeClient:
-        def __init__(self, api_key):
+        def __init__(self, api_key, http_options=None):
             raise RuntimeError("invalid API key")
 
     fake_genai_module = type("FakeGenaiModule", (), {"Client": _FakeClient})()

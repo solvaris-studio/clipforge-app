@@ -22,10 +22,9 @@ Captions:
 
 
 def _gemini(prompt: str) -> str:
-    from google import genai
-
+    from utils.shared.gemini_client import open_client
     from utils.shared.secrets_vault import get_secret
-    client = genai.Client(api_key=get_secret("GEMINI_API_KEY"))
+    client = open_client(get_secret("GEMINI_API_KEY"))
     return str(client.models.generate_content(model=MODEL_NAME, contents=prompt).text or "")
 
 
