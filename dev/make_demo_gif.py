@@ -8,6 +8,7 @@
 #
 #   uv run python dev/make_demo_gif.py
 import argparse
+import base64
 import os
 import shutil
 import subprocess
@@ -25,17 +26,46 @@ HIDE_PATHS = """document.addEventListener('DOMContentLoaded', () => { const styl
 STYLE = "Vertical Short"   # סגנון דוגמה שנוצר לפני ההקלטה - בתסריט בוחרים אותו מהבורר
 
 
+class Screencast:
+    """The page as sharp JPEG frames with their times. Playwright's own recorder is a 1 Mbit video, and it shows in a GIF."""
+
+    def __init__(self, page, folder):
+        self.folder, self.frames = folder, []
+        os.makedirs(folder, exist_ok=True)
+        self.session = page.context.new_cdp_session(page)
+        self.session.on("Page.screencastFrame", self._frame)
+        self.session.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "everyNthFrame": 3})
+
+    def _frame(self, event):
+        path = os.path.join(self.folder, f"{len(self.frames):05d}.jpg")
+        with open(path, "wb") as f:
+            f.write(base64.b64decode(event["data"]))
+        self.frames.append((time.monotonic(), path))
+        self.session.send("Page.screencastFrameAck", {"sessionId": event["sessionId"]})
+
+    def save(self, start, end):
+        """The frame list for FFmpeg's concat demuxer. Each frame stays until the next one; the first also covers the time before it."""
+        self.session.send("Page.stopScreencast")
+        times = [start] + [at for at, _ in self.frames[1:]] + [end]
+        path = os.path.join(self.folder, "frames.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            for (_, picture), at, until in zip(self.frames, times, times[1:], strict=False):
+                f.write(f"file '{os.path.basename(picture)}'\nduration {max(until - at, 0.001):.4f}\n")
+        return path
+
+
 def record(browser, url, demo, video_dir, lang="en"):
-    """מקליט את התסריט; מחזיר (נתיב הווידאו, זמני השלבים בשניות מתחילת ההקלטה)."""
+    """מקליט את התסריט; מחזיר (רשימת הפריימים, זמני השלבים בשניות מתחילת ההקלטה)."""
     clip_folder, tmp = demo
-    context = browser.new_context(viewport=SIZE, record_video_dir=video_dir, record_video_size=SIZE,
+    context = browser.new_context(viewport=SIZE,
                                   locale="he-IL" if lang == "he" else "en-US", service_workers="block")
     context.add_init_script(f"""try {{ localStorage.setItem('uiLang', '{lang}'); localStorage.setItem('veMode', JSON.stringify('regular'));
       localStorage.setItem('veRunSheet', 'false'); }} catch (e) {{}}""")
     context.add_init_script(HIDE_PATHS)
-    start = time.monotonic()
     marks = {}
     page = context.new_page()
+    start = time.monotonic()
+    screencast = Screencast(page, video_dir)
     user = os.environ.get("USERNAME", "")
 
     def check(step):
@@ -71,16 +101,17 @@ def record(browser, url, demo, video_dir, lang="en"):
     if not hidden:
         raise RuntimeError("results: the saved-to line with the folder path is visible - not making the GIF")
     page.wait_for_load_state("networkidle")
+    page.wait_for_function("() => { const v = document.querySelector('#veResultsList video'); return !v || v.readyState >= 2; }", timeout=30000)
     check("results")
     page.wait_for_timeout(3500)
 
     page.evaluate("() => { closeVeEditor(); switchTab('outputs'); }")
     page.wait_for_function("() => document.querySelectorAll('#outputsList .output-card').length > 0", timeout=30000)
-    page.wait_for_function("() => [...document.querySelectorAll('#outputsList .output-card img')].every(i => i.complete)", timeout=60000)
+    page.wait_for_function("() => [...document.querySelectorAll('#outputsList .output-card img')].every(i => i.complete && i.naturalWidth)", timeout=60000)
     check("outputs")
     page.wait_for_timeout(5000)
     marks["end"] = time.monotonic() - start
-    video = page.video.path()
+    video = screencast.save(start, start + marks["end"])
     context.close()
     return video, marks
 
@@ -94,7 +125,7 @@ def to_gif(ffmpeg, video, marks, out, width=1080, fps=10, render_seconds=2.5):
              f"[0:v]trim={c:.2f}:{d:.2f},setpts=PTS-STARTPTS[p3];"
              f"[p1][p2][p3]concat=n=3:v=1:a=0,fps={fps},scale={width}:-1:flags=lanczos,split[s0][s1];"
              f"[s0]palettegen=max_colors=128:stats_mode=diff[pal];[s1][pal]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle")
-    subprocess.run([ffmpeg, "-v", "error", "-y", "-i", video, "-filter_complex", graph, "-loop", "0", out], check=True, timeout=600)
+    subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", video, "-filter_complex", graph, "-loop", "0", out], check=True, timeout=600)
 
 
 def main():

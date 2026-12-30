@@ -91,9 +91,9 @@ HOME_FAKE = """([clip, approval]) => {
   const ago = (hours) => new Date(Date.now() - hours * 3600e3).toISOString();
   const answers = {
     '/api/editor_projects': {projects: [
-      {folder: 'D:/Clips/Rocket League', name: 'Rocket League', folder_exists: true, targets: ['shorts', 'tiktok'], updated_at: ago(1), first_file: clip},
-      {folder: 'D:/Clips/Valorant', name: 'Valorant', folder_exists: true, targets: ['shorts'], updated_at: ago(26), first_file: clip.replace('match_01', 'match_02')},
-      {folder: 'D:/Clips/Minecraft', name: 'Minecraft', folder_exists: true, targets: [], updated_at: ago(80), first_file: clip.replace('match_01', 'match_03')}]},
+      {folder: 'D:/Clips/Neon Drive', name: 'Neon Drive', folder_exists: true, targets: ['shorts', 'tiktok'], updated_at: ago(1), first_file: clip},
+      {folder: 'D:/Clips/Star Patrol', name: 'Star Patrol', folder_exists: true, targets: ['shorts'], updated_at: ago(26), first_file: clip.replace('match_01', 'match_03')},
+      {folder: 'D:/Clips/Forest Run', name: 'Forest Run', folder_exists: true, targets: [], updated_at: ago(80), first_file: clip.replace('match_01', 'match_02')}]},
     '/api/history': [
       {script: 'video_editor.py', status: 'success', duration: 754, started_at: ago(1), result: {files_created: 12, errors: 0}, summary: ''},
       {script: 'long_to_shorts.py', status: 'success', duration: 212, started_at: ago(5), result: {files_created: 5, errors: 0}, summary: ''},
@@ -118,70 +118,17 @@ def _ffmpeg():
     return get_ffmpeg_exe()
 
 
-# 8.11.2026: קליפי הדוגמה נראים כמו משחק (שמיים, קרקע, אויבים שזזים, HUD) במקום מעברי צבע חלקים. הכול מצויר ב-ffmpeg בלי
-# שום נכס חיצוני, ובלי טקסט (drawtext תלוי בגופן) - אז אין רישיון לבדוק ואין שם אישי בתמונה. (שמיים עליון, שמיים באופק)
-SKIES = (("0x1d2b53", "0xff8a4c"), ("0x0b3c49", "0x62d2a2"), ("0x2b1055", "0xf06aa0"),
-         ("0x1a2a1f", "0xd9b44a"), ("0x10253f", "0x7fb7ff"), ("0x331a2e", "0xff6b6b"))
-ENEMIES = ("0xe5484d", "0xf5a524", "0xb86bff", "0x4cc9f0", "0xff7ab6")
-
-
-def _game_scene_filter(width, height, seed):
-    """שרשרת drawbox לסצנה: קרקע ואופק, שלושה "אויבים" שנעים, וה-HUD - שורת חיים ומגן, מיני-מפה, כוונת ותחמושת."""
-    unit = min(width, height) / 720.0
-    horizon = round(height * 0.60)
-
-    def px(value):
-        return f"{value * unit:.1f}"
-
-    parts = [f"drawbox=y={horizon}:w=iw:h=ih-{horizon}:color=0x16241c:t=fill", f"drawbox=y={horizon}:w=iw:h={px(3)}:color=0x7be0a0@0.6:t=fill"]
-    for n in range(3):   # אויבים: מיקום אופקי נע לפי הזמן, נעמדים על האופק
-        color = ENEMIES[(seed + n) % len(ENEMIES)]
-        w_, h_ = (50 + 14 * ((seed + n) % 3)) * unit, (110 + 40 * ((seed + 2 * n) % 3)) * unit
-        base, amp = (0.18, 0.62, 0.45)[n] + 0.04 * (seed % 3), (0.08, 0.10, 0.05)[n]
-        speed, phase = (0.9, 0.6, 1.3)[n], (0.0, 1.0, 0.5)[n] + seed
-        parts.append(f"drawbox=x='iw*{base:.2f}+iw*{amp:.2f}*sin(t*{speed}+{phase})':y={horizon - h_:.1f}:w={w_:.1f}:h={h_:.1f}:color={color}:t=fill")
-    parts += [
-        f"drawbox=x={px(24)}:y={px(24)}:w={px(300)}:h={px(26)}:color=white@0.9:t={px(3)}",   # חיים
-        f"drawbox=x={px(30)}:y={px(30)}:w='{px(288)}*(0.55+0.4*sin(t*0.7)*sin(t*0.7))':h={px(14)}:color=0x30d158:t=fill",
-        f"drawbox=x={px(24)}:y={px(60)}:w={px(220)}:h={px(12)}:color=white@0.85:t={px(2)}",   # מגן
-        f"drawbox=x={px(28)}:y={px(64)}:w={px(150)}:h={px(4)}:color=0x4cc9f0:t=fill",
-        f"drawbox=x=iw-{px(196)}:y={px(24)}:w={px(172)}:h={px(172)}:color=white@0.85:t={px(3)}",   # מיני-מפה
-        f"drawbox=x=iw-{px(190)}:y={px(30)}:w={px(160)}:h={px(160)}:color=black@0.45:t=fill",
-        f"drawbox=x='iw-{px(110)}+{px(30)}*sin(t*1.1)':y='{px(110)}+{px(28)}*cos(t*0.8)':w={px(10)}:h={px(10)}:color=0xe5484d:t=fill",
-        f"drawbox=x=iw-{px(110)}:y={px(110)}:w={px(12)}:h={px(12)}:color=0x30d158:t=fill",
-    ]
-    for dx, dy, w_, h_ in ((-1, -20, 3, 14), (-1, 6, 3, 14), (-20, -1, 14, 3), (6, -1, 14, 3)):   # כוונת
-        parts.append(f"drawbox=x=iw/2+{px(dx)}:y=ih/2+{px(dy)}:w={px(w_)}:h={px(h_)}:color=white:t=fill")
-    parts.append(f"drawbox=x=iw/2-{px(70)}:y=ih-{px(70)}:w={px(140)}:h={px(34)}:color=black@0.5:t=fill")   # תחמושת
-    for pip in range(5):
-        parts.append(f"drawbox=x=iw/2-{px(60 - 24 * pip)}:y=ih-{px(60)}:w={px(16)}:h={px(14)}:color={'0xf5a524' if pip < 3 else '0x666666'}:t=fill")
-    parts.append("vignette=PI/5")
-    return ",".join(parts)
-
-
-def _make_clip(ffmpeg, path, size="1280x720", seconds=8, seed=0):
-    # סצנת משחק מצוירת (שמיים בהדרגה + _game_scene_filter) עם צליל - H.264 + AAC כדי שהנגן החי בדפדפן יפענח אותו
-    width, height = (int(n) for n in size.split("x"))
-    top, bottom = SKIES[seed % len(SKIES)]
-    sky = f"gradients=s={size}:c0={top}:c1={bottom}:x0={width // 2}:y0=0:x1={width // 2}:y1={round(height * 0.6)}:nb_colors=2:speed=0.0001:r=30"
-    subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", sky,
-                    "-f", "lavfi", "-i", f"sine=frequency={330 + 110 * seed}:sample_rate=44100",
-                    "-vf", _game_scene_filter(width, height, seed),
-                    "-t", str(seconds), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(path)],
-                   check=True, timeout=120)
-
-
 RECORDING = "stream_2026-12-20.mp4"
 RECORDING_PEAKS = ((21, 1.0), (63, 0.82), (98, 0.5), (131, 0.66), (166, 0.42), (203, 0.74), (228, 0.35))   # second, loudness
 
 
-def _make_recording(ffmpeg, folder):
+def _make_recording(painter, ffmpeg, folder):
     """A four-minute "stream" for the Shorts screen: six scenes, quiet noise, and seven loud moments."""
     os.makedirs(folder)
     parts = []
     for i in range(6):
         parts.append(os.path.join(folder, f"part{i}.mp4"))
-        _make_clip(ffmpeg, parts[-1], size="1280x720", seconds=40, seed=i)
+        painter.clip(parts[-1], seconds=40, seed=i)
     loud = "+".join(f"{level}*exp(-abs(t-{at})*1.6)" for at, level in RECORDING_PEAKS)
     inputs = [arg for part in parts for arg in ("-i", part)]
     subprocess.run([ffmpeg, "-v", "error", "-y", *inputs, "-f", "lavfi", "-i", "anoisesrc=r=44100:c=pink:a=0.9:d=240:seed=7", "-filter_complex",
@@ -228,24 +175,24 @@ def seed_notifications(lang):
 
 
 def seed(tmp, ffmpeg):
-    """נתוני הדמה: שלושה קליפים לסטודיו, כמה תוצרים, פרק אחד בעורך הגרפים והתראות."""
+    """נתוני הדמה: שלושה קליפים לסטודיו, כמה תוצרים, פרק אחד בעורך הגרפים והתראות. הקליפים מצוירים ב-dev/demo_scenes.py."""
+    import demo_scenes
     clips = os.path.join(tmp, "videos", "Gameplay")
     os.makedirs(clips)
-    for i in range(1, 4):
-        _make_clip(ffmpeg, os.path.join(clips, f"match_{i:02d}.mp4"), seed=i)
-
-    _make_recording(ffmpeg, os.path.join(tmp, "videos", "Recordings"))
-
     workspace = os.environ["CLIPFORGE_WORKSPACE_DIR"]
-    outputs = [("studio/vertical", "match_01_shorts.mp4", "1080x1920", 1), ("studio/vertical", "match_02_shorts.mp4", "1080x1920", 2),
-               ("studio/horizontal", "match_03_youtube.mp4", "1280x720", 3), ("dataviz/outputs/horizontal", "fruit_harvest.mp4", "1280x720", 4),
-               ("timelapses/horizontal", "build_timelapse.mp4", "1280x720", 5), ("highlight_reels/vertical", "best_of_october.mp4", "1080x1920", 6)]
+    outputs = [("studio/vertical", "match_01_shorts.mp4", "1080x1920", 0), ("studio/vertical", "match_02_shorts.mp4", "1080x1920", 1),
+               ("studio/horizontal", "match_03_youtube.mp4", "1280x720", 2), ("dataviz/outputs/horizontal", "fruit_harvest.mp4", "1280x720", "race"),
+               ("timelapses/horizontal", "build_timelapse.mp4", "1280x720", 4), ("highlight_reels/vertical", "best_of_october.mp4", "1080x1920", 5)]
     now = time.time()
-    for age, (folder, name, size, seed_) in enumerate(outputs):
-        path = os.path.join(workspace, *folder.split("/"), name)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        _make_clip(ffmpeg, path, size=size, seconds=4, seed=seed_)
-        os.utime(path, (now - age * 5400, now - age * 5400))
+    with demo_scenes.Painter(ffmpeg) as painter:
+        for i in range(1, 4):
+            painter.clip(os.path.join(clips, f"match_{i:02d}.mp4"), seed=i - 1)
+        _make_recording(painter, ffmpeg, os.path.join(tmp, "videos", "Recordings"))
+        for age, (folder, name, size, scene) in enumerate(outputs):
+            path = os.path.join(workspace, *folder.split("/"), name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            painter.clip(path, size=size, seconds=4, seed=scene)
+            os.utime(path, (now - age * 5400, now - age * 5400))
 
     from dataviz.web.episodes import create_episode
     from utils.shared import data_paths
@@ -341,9 +288,48 @@ MASK = r"""([paths, user]) => {
 }"""
 
 
+SHOWN = r"""([paths, user]) => {
+  const inputs = [...document.querySelectorAll('input, textarea')].filter(el => el.checkVisibility());
+  const shown = (document.body.innerText + ' ' + inputs.map(el => el.value).join(' ')).toLowerCase();
+  return [...paths, user].filter(needle => needle && shown.includes(needle.toLowerCase()));
+}"""
+
+
 def _ready(page, url):
     page.goto(url)
     page.wait_for_function("() => typeof state !== 'undefined' && state.scripts && state.scripts.length > 0", timeout=30000)
+
+
+def save_picture(page, path, tmp, user=None, tries=5):
+    """מצלם ושומר רק תמונה נקייה. 30.12.2026: ב-2.5.0 תיקיית הייצוא נטענה בין ההסתרה לצילום, והנתיב עם שם המשתמש נכנס לתמונה.
+    לכן בודקים שוב מיד אחרי הצילום: אם היה מה להסתיר, התמונה נזרקת ומצלמים שוב."""
+    user = os.environ.get("USERNAME", "") if user is None else user
+    needles = [[tmp, tmp.replace("\\", "/")], user if len(user) > 2 else ""]
+    for _ in range(tries):
+        leaks = page.evaluate(MASK, needles)
+        if leaks:
+            break
+        picture = page.screenshot()
+        leaks = page.evaluate(SHOWN, needles)
+        if not leaks:
+            with open(path, "wb") as f:
+                f.write(picture)
+            return
+    raise RuntimeError(f"{os.path.basename(path)}: the page shows {leaks} - not saving this screenshot")
+
+
+def phones_side_by_side(pictures, out, rtl):
+    from PIL import Image, ImageDraw
+    canvas = Image.new("RGB", (DESKTOP["width"], DESKTOP["height"]), "#12161d")
+    for n, path in enumerate(reversed(pictures) if rtl else pictures):
+        phone = Image.open(path).convert("RGB")
+        mask = Image.new("L", (phone.width * 4, phone.height * 4), 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, mask.width - 1, mask.height - 1), radius=128, fill=255)
+        x = (DESKTOP["width"] - len(pictures) * phone.width) // (len(pictures) + 1) * (n + 1) + phone.width * n
+        y = (DESKTOP["height"] - phone.height) // 2
+        ImageDraw.Draw(canvas).rounded_rectangle((x - 6, y - 6, x + phone.width + 5, y + phone.height + 5), radius=38, fill="#05070c", outline="#4a5364", width=1)
+        canvas.paste(phone, (x, y), mask.resize(phone.size, Image.LANCZOS))
+    canvas.save(out)
 
 
 def shoot(browser, url, lang, demo, out_dir):
@@ -353,11 +339,7 @@ def shoot(browser, url, lang, demo, out_dir):
 
     def shot(page, name):
         page.evaluate("() => document.getElementById('toastHost')?.replaceChildren()")   # הודעות קופצות מהשלבים הקודמים
-        user = os.environ.get("USERNAME", "")
-        leaks = page.evaluate(MASK, [[tmp, tmp.replace("\\", "/")], user if len(user) > 2 else ""])
-        if leaks:
-            raise RuntimeError(f"{name}: the page shows {leaks} - not saving this screenshot")
-        page.screenshot(path=os.path.join(out_dir, f"{name}.png"))
+        save_picture(page, os.path.join(out_dir, f"{name}.png"), tmp)
 
     context = _context(browser, lang, DESKTOP, mode="simple")   # המצב הפשוט של הסטודיו - הממשק למי שרק רוצה סרטון
     page = context.new_page()
@@ -368,6 +350,7 @@ def shoot(browser, url, lang, demo, out_dir):
         page.wait_for_load_state("networkidle")
         shot(page, "start")
     open_studio(page, clips)
+    page.wait_for_function("() => { const looks = [...document.querySelectorAll('.ve-look-thumb img')]; return looks.length > 4 && looks.every(i => i.src.startsWith('data:') || i.src.startsWith('blob:')); }", timeout=30000)
     shot(page, "simple")
     context.close()
 
@@ -410,10 +393,10 @@ def shoot(browser, url, lang, demo, out_dir):
     # פריים מהסרטון בלי פקדי הנגן - בדפדפן headless הם נשארים עם סמל טעינה
     page.evaluate("() => document.querySelectorAll('video').forEach(v => { v.muted = true; v.controls = false; v.preload = 'auto'; v.currentTime = 1; })")
     page.wait_for_function("() => [...document.querySelectorAll('video')].some(v => v.readyState >= 2 && !v.seeking)", timeout=30000)
-    title, about = {"en": ("Overtime winner", "The last ten seconds of the final"), "he": ("גול הניצחון בהארכה", "עשר השניות האחרונות של הגמר")}[lang]
+    title, about = {"en": ("Photo finish", "The last ten seconds of the race"), "he": ("ניצחון על הקו", "עשר השניות האחרונות של המרוץ")}[lang]
     page.fill("#publishTitle", title)
     page.fill("#publishDescription", about)
-    page.fill("#publishTags", "RocketLeague, goal")
+    page.fill("#publishTags", "NeonDrive, racing")
     page.evaluate("() => pickPublishThumbnail()")
     page.wait_for_function("() => document.querySelector('#publishPlatforms [data-platform=tiktok]').textContent.match(/[1-9][0-9]*[/]4,000/)", timeout=10000)
     page.evaluate("() => document.getElementById('publishPlatforms').scrollIntoView({block: 'end'})")
@@ -461,6 +444,7 @@ def shoot(browser, url, lang, demo, out_dir):
             page.set_viewport_size(DESKTOP)
             page.evaluate("() => switchTab('globalsettings')")
             page.wait_for_function("() => document.getElementById('gsEncoderInfo').textContent.includes('HEVC')", timeout=30000)
+            page.wait_for_function("() => document.getElementById('gsExportInfo').textContent.includes(':')", timeout=30000)   # נטען אחרי המסך, ומציג את הנתיב
             page.evaluate("() => document.getElementById('gsEncoder').closest('.tc-section').scrollIntoView({block: 'center'})")
             page.wait_for_load_state("networkidle")
             shot(page, "encoders")
@@ -485,7 +469,15 @@ def shoot(browser, url, lang, demo, out_dir):
     page.evaluate("() => document.querySelectorAll('video').forEach(v => { v.muted = true; v.controls = false; v.preload = 'auto'; v.currentTime = 1; })")
     page.wait_for_function("() => [...document.querySelectorAll('video')].some(v => v.readyState >= 2 && !v.seeking)", timeout=30000)
     page.wait_for_load_state("networkidle")
-    shot(page, "phone")
+    # 30.12.2026: ראש המסך וסופו זה ליד זה, בתמונה רחבה כמו שאר המסכים
+    parts = []
+    for n in range(2):
+        page.evaluate("""(n) => { const all = [document.scrollingElement, ...document.querySelectorAll('*')].filter(el => el.clientHeight > 400 && el.scrollHeight > el.clientHeight + 40 && getComputedStyle(el).overflowY !== 'hidden');
+          for (const el of all) el.scrollTop = (el.scrollHeight - el.clientHeight) * n; }""", n)
+        page.wait_for_timeout(200)
+        parts.append(os.path.join(tmp, f"phone_{lang}_{n}.png"))
+        save_picture(page, parts[-1], tmp)
+    phones_side_by_side(parts, os.path.join(out_dir, "phone.png"), rtl=lang == "he")
     context.close()
 
 

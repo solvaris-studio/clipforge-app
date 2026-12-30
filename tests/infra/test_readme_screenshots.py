@@ -36,20 +36,22 @@ def test_the_hebrew_readme_shows_the_hebrew_screenshots():
     assert all(os.path.dirname(p) == "docs/images/he" and os.path.isfile(os.path.join(PROJECT_ROOT, p)) for p in images)
 
 
-# 30.10.2026 (הריפו הציבורי): בראש כל README שורת badges מ-shields.io ומתחתיה GIF ההדגמה (dev/make_demo_gif.py), כל אחד
+# 30.10.2026 (הריפו הציבורי): בראש כל README שורת badges מ-shields.io ומתחתיה תמונת הפתיחה (dev/make_hero.py), וב"הסרטון הראשון" GIF ההדגמה (dev/make_demo_gif.py), כל אחד
 # בשפה שלו. ה-badges של הגרסה וההורדות מצביעים על solvaris-studio/clipforge-app. ה-badge של CI בא מ-GitHub עצמו ולא מ-shields.io,
 # ולכן הוא לא נספר כאן ונבדק בטסט נפרד, בסוף הקובץ.
-def test_each_readme_opens_with_badges_and_its_demo_gif():
+def test_each_readme_opens_with_badges_and_its_picture_and_shows_the_demo_gif():
     for readme, gif in (("README.md", "docs/images/demo.gif"), ("docs/readme/README.he.md", "docs/images/he/demo.gif")):
         top = _read(readme).split("\n## ", 1)[0]
-        assert f"]({gif})" in top and os.path.isfile(os.path.join(PROJECT_ROOT, gif)), readme
+        hero = gif.replace("demo.gif", "hero.webp")
+        assert f"]({hero})" in top and os.path.isfile(os.path.join(PROJECT_ROOT, hero)), readme
+        assert f"]({gif})" in _read(readme) and os.path.isfile(os.path.join(PROJECT_ROOT, gif)), readme
         assert os.path.getsize(os.path.join(PROJECT_ROOT, gif)) < 8 * 1024 * 1024
         badges = re.findall(r"\[!\[[^\]]*\]\(https://img\.shields\.io/[^)]+\)\]\(([^)]+)\)", top)
         assert "https://github.com/solvaris-studio/clipforge-app/releases/latest" in badges and "LICENSE" in badges, readme
         shields = re.findall(r"https://img\.shields\.io/[^)\s]+", top)
         assert all("clipforge-app" in s for s in shields if "/github/" in s) and len(shields) == 5, readme
         assert not any("workflow" in s or "actions" in s for s in shields)
-        assert top.index("img.shields.io") < top.index(gif)                               # ה-badges מעל ה-GIF
+        assert top.index("img.shields.io") < top.index(hero)                               # ה-badges מעל התמונה
 
 
 # 8.11.2026 (1.2.0): ב-Actions של הריפו הציבורי פועלים, ואתר התיעוד מתפרסם ממנו (pages.yml). בראש כל README קישור לאתר
@@ -68,7 +70,7 @@ def test_each_readme_links_the_docs_site_and_shows_the_ci_badge():
 
 # 8.11.2026: בראש כל README ממורכז סמל ClipForge (docs/images/logo.svg - אותו עיצוב כמו assets/app_icon.png, בווקטור), וגם
 # אתר התיעוד משתמש בו כלוגו וכ-favicon. ב-README האנגלי כל div ו-details נושאים markdown="1", כדי שאתר התיעוד (md_in_html)
-# יעבד אותם; ב-GitHub התכונה הזו נעלמת בלי נזק. ושני ה-README מציגים את אותם 8 קטעי "פתרון בעיות" מתקפלים.
+# יעבד אותם; ב-GitHub התכונה הזו נעלמת בלי נזק. ושני ה-README מציגים את אותם 9 קטעים מתקפלים: 8 של "פתרון בעיות", ו"עוד צילומי מסך".
 def test_each_readme_opens_with_the_logo_and_the_docs_site_uses_it():
     import xml.etree.ElementTree as ET
 
@@ -80,7 +82,7 @@ def test_each_readme_opens_with_the_logo_and_the_docs_site_uses_it():
         texts[readme] = _read(readme)
         top = texts[readme].split("\n## ", 1)[0]
         assert top.index(f"]({logo})") < top.index("\n# ClipForge\n"), readme
-        assert texts[readme].count("<details") == texts[readme].count("</details>") == 8, readme
+        assert texts[readme].count("<details") == texts[readme].count("</details>") == 9, readme
     english_blocks = re.findall(r"<(?:div|details)\b[^>]*>", texts["README.md"])
     assert english_blocks and all('markdown="1"' in tag for tag in english_blocks)
     with open(os.path.join(PROJECT_ROOT, "mkdocs.yml"), encoding="utf-8") as f:

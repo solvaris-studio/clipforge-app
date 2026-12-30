@@ -9,37 +9,47 @@
 **A video studio for gameplay clips and data videos, running on your own Windows PC.**<br>
 Edit, brand and export Shorts, TikToks and YouTube videos from your browser, with nothing uploaded anywhere unless you ask for it.
 
-[Download](https://github.com/solvaris-studio/clipforge-app/releases/latest) · [Install with Scoop](#or-with-scoop) · [Your first video](docs/getting_started.md) · [Docs site](https://solvaris-studio.github.io/clipforge-app/) · [Roadmap](ROADMAP.md)
+[![Download for Windows](https://img.shields.io/badge/Download_for_Windows-0e7490?style=for-the-badge)](https://github.com/solvaris-studio/clipforge-app/releases/latest)
+[![Documentation](https://img.shields.io/badge/Documentation-334155?style=for-the-badge)](https://solvaris-studio.github.io/clipforge-app/)
+
+[Install with Scoop](#or-with-scoop) · [Your first video](docs/getting_started.md) · [Roadmap](ROADMAP.md)
 
 [![Latest release](https://img.shields.io/github/v/release/solvaris-studio/clipforge-app)](https://github.com/solvaris-studio/clipforge-app/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/solvaris-studio/clipforge-app/total)](https://github.com/solvaris-studio/clipforge-app/releases)
 [![CI](https://github.com/solvaris-studio/clipforge-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/solvaris-studio/clipforge-app/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
-![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB)
 
-![A clip loads into the studio, a style is picked, Run, and the Short is in outputs](docs/images/demo.gif)
+![The studio, a finished Short with captions, and a data video](docs/images/hero.webp)
 
 </div>
 
 ## Why ClipForge
 
-- 🔒 **Local first.** Your clips never leave your PC. The studio, the data videos and the outputs screen need no account and no key.
-- 🎯 **One run, every target.** Shorts, TikTok, Instagram and YouTube versions come out of a single run, each in its own format.
-- ⚡ **Fast with a graphics card, fine without.** Exports use the card's encoder (NVIDIA, AMD or Intel) when there is one, and the CPU when there isn't.
-- 🧰 **Nothing to install.** Unzip it, double-click `ClipForge.vbs`, and it opens in your browser. Delete the folder to remove it.
-- 🌍 **In your language.** English, Hebrew, Spanish, Brazilian Portuguese, German, Russian and Arabic (the last five translated with AI, [corrections welcome](docs/translating.md)).
-- 🆓 **Free and open source.** MIT license.
-- 🤝 **Built with AI help.** ClipForge was built with the help of AI and reviewed by the developer.
+- **Local first.** Your clips never leave your PC. The studio, the data videos and the outputs screen need no account and no key.
+- **One run, every target.** Shorts, TikTok, Instagram and YouTube versions come out of a single run, each in its own format.
+- **Fast with a graphics card, fine without.** Exports use the card's encoder (NVIDIA, AMD or Intel) when there is one, and the CPU when there isn't.
+- **Nothing to install.** Unzip it, double-click `ClipForge.exe`, and it opens in your browser. Delete the folder to remove it.
+- **In your language.** English, Hebrew, Spanish, Brazilian Portuguese, German, Russian and Arabic (the last five translated with AI, [corrections welcome](docs/translating.md)).
+- **Free and open source.** MIT license.
+- **Built with AI help.** ClipForge was built with the help of AI and reviewed by the developer.
+
+## Your first video
+
+![A clip loads into the studio, a style is picked, Run, and the Short is in outputs](docs/images/demo.gif)
+
+1. Click **Studio** in the left sidebar, then **Choose folder**, and pick a folder with a few clips.
+2. Under **Where are the videos going?**, tap Shorts, TikTok or YouTube, and pick a **Look**.
+3. Press **Run**. Your videos appear in **Outputs**.
+
+The full walkthrough, with screenshots, is in [Your first video in 5 minutes](docs/getting_started.md).
 
 ## What it does
 
-| | |
-|---|---|
-| 🎞️ **Studio**<br>A video editor in the browser. **Simple** mode takes you from a folder to finished videos in four steps, and **Normal** and **Expert** open every setting. | 📊 **Data videos**<br>Turn a table into an animated chart video (bar races, lines, treemaps, maps) with titles, narration and captions. |
-| 📂 **Outputs**<br>Every video you made, in one place, with a player and quick actions. | 📱 **Phone screen**<br>See what's running, approve clips and run things again from your phone. |
-| 🔔 **Notification center**<br>Finished runs, failures and anything that needs you. | 🤖 **Optional automation**<br>Clip detection, AI titles and descriptions, YouTube upload, a Discord bot, Twitch clip import and an OBS replay watcher. Each one is off until you set it up (see [Optional features](#optional-features)). |
-| 🔴 **Recording**<br>Record the screen, a PC game, or a console through a capture card. Keep a replay buffer and save the last moments as a clip, or control OBS from the same screen. | 📥 **Import**<br>Bring in clips from NVIDIA, AMD, Xbox Game Bar, Steam, OBS and Elgato, and from a PlayStation, Xbox or Switch. |
+### Studio
+
+A video editor in the browser. **Simple** mode takes you from a folder to finished videos in four steps, and **Normal** and **Expert** open every setting.
+
+![A frame with rounded corners, the file name and wrapped captions in the live player](docs/images/branding.png)
 
 In the studio you can:
 
@@ -50,37 +60,65 @@ In the studio you can:
 - Mix the microphone over the game from a recording with separate tracks, and pick the moments of a long recording that become Shorts.
 - Keep a project per folder, and save your look as a style or a template.
 
-## A look inside
+### Shorts from a long recording
 
-![The home screen: what to do, the latest projects, what is running and what is waiting](docs/images/home.png)
+A long recording becomes several Shorts, with a zoom and slow motion on the peak and a facecam that follows your face.
 
-![The studio: the clip queue, the live player and the timeline](docs/images/studio.png)
+![Long recording to several Shorts: the waveform, and the moments found in it with a picture and a score for each](docs/images/shorts.png)
 
-| | |
-|---|---|
-| ![Simple mode: a folder, targets, a look and Run](docs/images/simple.png) | ![A frame with rounded corners, the file name and wrapped captions in the live player](docs/images/branding.png) |
-| Simple mode: a folder, where the videos go, a look, and Run | Branding, live in the player: a frame with rounded corners, the file name and captions that wrap |
-| ![The data videos editor](docs/images/dataviz.png) | ![Outputs](docs/images/outputs.png) |
-| Data videos editor | Outputs |
-| ![The phone screen](docs/images/phone.png) | ![The notification center](docs/images/notifications.png) |
-| Phone screen | Notification center |
+### Data videos
 
-### Recording and publishing
+Turn a table into an animated chart video (bar races, lines, treemaps, maps) with titles, narration and captions.
+
+![The data videos editor](docs/images/dataviz.png)
+
+### Recording
+
+Record the screen, a PC game, or a console through a capture card. Keep a replay buffer and save the last moments as a clip, or control OBS from the same screen.
 
 ![The Recording screen: the replay buffer, full recording, the source, microphone and camera, and import](docs/images/recording.png)
 
+**Import.** Bring in clips from NVIDIA, AMD, Xbox Game Bar, Steam, OBS and Elgato, and from a PlayStation, Xbox or Switch.
+
+### Publishing
+
+Publishing from Outputs: YouTube, TikTok, Send to Discord, and an upload package for Reels, Twitch and Kick.
+
+![A selected output with Publish on YouTube and TikTok, Send to Discord and Upload package](docs/images/packages.png)
+
+### Phone screen
+
+See what's running, approve clips and run things again from your phone.
+
+![The phone screen](docs/images/phone.png)
+
+- **Outputs.** Every video you made, in one place, with a player and quick actions.
+- **Notification center.** Finished runs, failures and anything that needs you.
+- **Optional automation.** Clip detection, AI titles and descriptions, YouTube upload, a Discord bot, Twitch clip import and an OBS replay watcher. Each one is off until you set it up (see [Optional features](#optional-features)).
+
+<details markdown="1">
+<summary><b>More screenshots</b></summary>
+
 | | |
 |---|---|
-| ![A console through a capture card, with the PlayStation 5 profile](docs/images/recording_console.png) | ![A selected output with Publish on YouTube and TikTok, Send to Discord and Upload package](docs/images/packages.png) |
-| A console through a capture card: PlayStation, Xbox or Switch, each with its own profile. The card is measured first, so the recording uses what it really delivers | Publishing from Outputs: YouTube, TikTok, Send to Discord, and an upload package for Reels, Twitch and Kick |
-| ![Long recording to several Shorts: the waveform, and the moments found in it with a picture and a score for each](docs/images/shorts.png) | ![The video encoder in Global settings: what was found on this computer and what is in use](docs/images/encoders.png) |
-| A long recording becomes several Shorts, with a zoom and slow motion on the peak and a facecam that follows your face | The encoder follows your graphics card: NVIDIA, AMD or Intel |
+| ![The home screen: what to do, the latest projects, what is running and what is waiting](docs/images/home.png) | ![Simple mode: a folder, targets, a look and Run](docs/images/simple.png) |
+| The home screen: what to do, the latest projects, what is running and what is waiting | Simple mode: a folder, where the videos go, a look, and Run |
+| ![The studio: the clip queue, the live player and the timeline](docs/images/studio.png) | ![A console through a capture card, with the PlayStation 5 profile](docs/images/recording_console.png) |
+| The studio: the clip queue, the live player and the timeline | A console through a capture card: PlayStation, Xbox or Switch, each with its own profile. The card is measured first, so the recording uses what it really delivers |
+| ![Outputs](docs/images/outputs.png) | ![The notification center](docs/images/notifications.png) |
+| Outputs | Notification center |
+
+![The video encoder in Global settings: what was found on this computer and what is in use](docs/images/encoders.png)
+
+The encoder follows your graphics card: NVIDIA, AMD or Intel.
+
+</details>
 
 ## Install
 
 1. Download the ClipForge zip from the [latest release](../../releases/latest).
 2. Extract it to a folder of your choice, for example `C:\ClipForge`.
-3. Double-click `ClipForge.vbs`. ClipForge opens in your browser.
+3. Double-click `ClipForge.exe`. ClipForge opens in your browser.
 
 There's no installer and no admin rights are needed. Everything stays in that folder, so removing ClipForge means deleting the folder.
 
@@ -100,14 +138,6 @@ Then start ClipForge from the Start menu. `scoop update clipforge` installs a ne
 - Windows 10 or 11, 64-bit.
 - A graphics card is optional. With an NVIDIA, AMD or Intel card, exports use its encoder and finish much faster. Without one, ClipForge encodes on the CPU.
 - Disk space for the app (about 1 GB) and for your videos.
-
-## Your first video
-
-1. Click **Studio** in the left sidebar, then **Choose folder**, and pick a folder with a few clips.
-2. Under **Where are the videos going?**, tap Shorts, TikTok or YouTube, and pick a **Look**.
-3. Press **Run**. Your videos appear in **Outputs**.
-
-The full walkthrough, with screenshots, is in [Your first video in 5 minutes](docs/getting_started.md).
 
 ## Optional features
 
@@ -172,7 +202,7 @@ In 2.5.0 and earlier the first start can take up to a minute without showing any
 <details markdown="1">
 <summary><b>My antivirus blocks or quarantines a file.</b></summary>
 
-`ClipForge.vbs` is a small script that starts the bundled Python (`launcher.pyw`) without a console window, and some antivirus programs flag launchers like that by heuristics. Check the zip's SHA-256 as above, restore the file, and add the ClipForge folder as an exception. Release zips are built from this repository's source by GitHub Actions and carry a build attestation (`gh attestation verify`).
+`ClipForge.exe` is a small launcher that starts the bundled Python (`launcher.pyw`) without a console window, and some antivirus programs flag launchers like that by heuristics. Check the zip's SHA-256 as above, restore the file, and add the ClipForge folder as an exception. Release zips are built from this repository's source by GitHub Actions and carry a build attestation (`gh attestation verify`). `ClipForge.vbs` opens ClipForge the same way, without the exe.
 
 </details>
 
@@ -186,21 +216,21 @@ You don't need one. HEVC and AV1 also encode on AMD (AMF) and Intel (Quick Sync)
 <details markdown="1">
 <summary><b>Port 8878 is in use.</b></summary>
 
-ClipForge listens on `127.0.0.1:8878`. When something already answers on that port, `ClipForge.vbs` assumes ClipForge is running and only opens the browser, so if another program uses the port you get its page or an error instead of ClipForge. Find it with `netstat -ano | findstr :8878` (the last column is the process ID; Task Manager shows it on the Details tab), close it, and start ClipForge again.
+ClipForge listens on `127.0.0.1:8878`. When something already answers on that port, `ClipForge.exe` assumes ClipForge is running and only opens the browser, so if another program uses the port you get its page or an error instead of ClipForge. Find it with `netstat -ano | findstr :8878` (the last column is the process ID; Task Manager shows it on the Details tab), close it, and start ClipForge again.
 
 </details>
 
 <details markdown="1">
 <summary><b>Where is my data?</b></summary>
 
-In the ClipForge folder, next to `ClipForge.vbs`: settings, the database and logs in `data/`, and your videos, outputs and projects in `workspace/` (or in the export folder you chose in the settings). Keys are in `.env` in the same folder, and the YouTube sign-in in `client_secret.json` and `youtube_token.json`.
+In the ClipForge folder, next to `ClipForge.exe`: settings, the database and logs in `data/`, and your videos, outputs and projects in `workspace/` (or in the export folder you chose in the settings). Keys are in `.env` in the same folder, and the YouTube sign-in in `client_secret.json` and `youtube_token.json`.
 
 </details>
 
 <details markdown="1">
 <summary><b>How do I update to a new version?</b></summary>
 
-ClipForge tells you when a new version is out and links to the release page. Stop ClipForge (right-click its tray icon and choose **Stop server**), extract the new zip to a new folder, and copy `data/`, `workspace/`, `.env` and your YouTube files (`client_secret.json`, `youtube_token.json`) from the old folder into it. (**Daily backup and restore** in the settings also keeps a copy of your settings and projects.) Start the new `ClipForge.vbs`, and delete the old folder once everything works.
+ClipForge tells you when a new version is out and links to the release page. Stop ClipForge (right-click its tray icon and choose **Stop server**), extract the new zip to a new folder, and copy `data/`, `workspace/`, `.env` and your YouTube files (`client_secret.json`, `youtube_token.json`) from the old folder into it. (**Daily backup and restore** in the settings also keeps a copy of your settings and projects.) Start the new `ClipForge.exe`, and delete the old folder once everything works.
 
 To skip the copying next time, keep your data outside the app folder: move `data/` and `workspace/` to folders of your choice and set the user environment variables `CLIPFORGE_DATA_DIR` and `CLIPFORGE_WORKSPACE_DIR` to them (Windows settings: "Edit environment variables for your account"). After that, a new version only needs to be extracted.
 
