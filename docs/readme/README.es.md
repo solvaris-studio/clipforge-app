@@ -9,16 +9,17 @@
 **Un estudio de vídeo para clips de juegos y vídeos de datos, que funciona en tu propio PC con Windows.**<br>
 Edita, añade tu marca y exporta Shorts, TikToks y vídeos de YouTube desde el navegador. No se sube nada a ningún sitio si no lo pides.
 
-[Descargar](https://github.com/solvaris-studio/clipforge-app/releases/latest) · [Instalar con Scoop](#o-con-scoop) · [Tu primer vídeo (en inglés)](../getting_started.md) · [Documentación (en inglés)](https://solvaris-studio.github.io/clipforge-app/) · [Hoja de ruta (en inglés)](../../ROADMAP.md)
+[![Descargar para Windows](https://img.shields.io/badge/Download_for_Windows-0e7490?style=for-the-badge)](https://github.com/solvaris-studio/clipforge-app/releases/latest)
+[![Documentación (en inglés)](https://img.shields.io/badge/Documentation-334155?style=for-the-badge)](https://solvaris-studio.github.io/clipforge-app/)
+
+[Instalar con Scoop](#o-con-scoop) · [Tu primer vídeo (en inglés)](../getting_started.md) · [Hoja de ruta (en inglés)](../../ROADMAP.md)
 
 [![Latest release](https://img.shields.io/github/v/release/solvaris-studio/clipforge-app)](https://github.com/solvaris-studio/clipforge-app/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/solvaris-studio/clipforge-app/total)](https://github.com/solvaris-studio/clipforge-app/releases)
 [![CI](https://github.com/solvaris-studio/clipforge-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/solvaris-studio/clipforge-app/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](../../LICENSE)
-![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
-![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB)
 
-![Un clip se carga en el estudio, se elige un estilo, Ejecutar, y el Short aparece en los resultados](../images/demo.gif)
+![El estudio, un Short terminado con subtítulos y un vídeo de datos](../images/hero.webp)
 
 </div>
 
@@ -26,22 +27,31 @@ _Traducido con IA. [Las correcciones son bienvenidas](../translating.md). Las ca
 
 ## Por qué ClipForge
 
-- 🔒 **Primero lo local.** Tus clips no salen de tu PC. El estudio, los vídeos de datos y la pantalla de resultados no necesitan cuenta ni clave.
-- 🎯 **Una ejecución, todos los destinos.** Las versiones para Shorts, TikTok, Instagram y YouTube salen de una sola ejecución, cada una en su formato.
-- ⚡ **Rápido con tarjeta gráfica, y también funciona sin ella.** La exportación usa el codificador de la tarjeta (NVIDIA, AMD o Intel) cuando hay una, y la CPU cuando no.
-- 🧰 **Nada que instalar.** Extrae el zip, haz doble clic en `ClipForge.vbs` y se abre en el navegador. Para quitarlo, borra la carpeta.
-- 🌍 **En tu idioma.** Inglés, hebreo, español, portugués de Brasil, alemán, ruso y árabe (los cinco últimos traducidos con IA, [se agradecen correcciones](../translating.md)).
-- 🆓 **Gratuito y de código abierto.** Licencia MIT.
-- 🤝 **Creado con ayuda de IA.** ClipForge se creó con la ayuda de IA y lo revisó el desarrollador.
+- **Primero lo local.** Tus clips no salen de tu PC. El estudio, los vídeos de datos y la pantalla de resultados no necesitan cuenta ni clave.
+- **Una ejecución, todos los destinos.** Las versiones para Shorts, TikTok, Instagram y YouTube salen de una sola ejecución, cada una en su formato.
+- **Rápido con tarjeta gráfica, y también funciona sin ella.** La exportación usa el codificador de la tarjeta (NVIDIA, AMD o Intel) cuando hay una, y la CPU cuando no.
+- **Nada que instalar.** Extrae el zip, haz doble clic en `ClipForge.exe` y se abre en el navegador. Para quitarlo, borra la carpeta.
+- **En tu idioma.** Inglés, hebreo, español, portugués de Brasil, alemán, ruso y árabe (los cinco últimos traducidos con IA, [se agradecen correcciones](../translating.md)).
+- **Gratuito y de código abierto.** Licencia MIT.
+- **Creado con ayuda de IA.** ClipForge se creó con la ayuda de IA y lo revisó el desarrollador.
+
+## Tu primer vídeo
+
+![Un clip se carga en el estudio, se elige un estilo, Ejecutar, y el Short aparece en los resultados](../images/demo.gif)
+
+1. Haz clic en **Estudio** en la barra lateral, luego en **Elegir carpeta**, y elige una carpeta con unos cuantos clips.
+2. En **¿Adónde van los vídeos?**, marca Shorts, TikTok o YouTube, y elige un **Aspecto**.
+3. Pulsa **Ejecutar**. Tus vídeos aparecen en **Resultados**.
+
+La guía completa, con capturas de pantalla, está en inglés: [Your first video in 5 minutes](../getting_started.md).
 
 ## Qué hace
 
-| | |
-|---|---|
-| 🎞️ **Estudio**<br>Un editor de vídeo en el navegador. El modo **Simple** te lleva de una carpeta a los vídeos terminados en cuatro pasos, y **Normal** y **Experto** abren todos los ajustes. | 📊 **Vídeos de datos**<br>Convierte una tabla en un vídeo con un gráfico animado (carreras de barras, líneas, mapas de árbol, mapas) con títulos, narración y subtítulos. |
-| 📂 **Resultados**<br>Todos los vídeos que has creado, en un solo lugar, con reproductor y acciones rápidas. | 📱 **Pantalla del teléfono**<br>Mira qué se está ejecutando, aprueba clips y vuelve a ejecutar tareas desde el teléfono. |
-| 🔔 **Centro de notificaciones**<br>Ejecuciones terminadas, errores y todo lo que te necesita. | 🤖 **Automatización opcional**<br>Detección de clips, títulos y descripciones con IA, subida a YouTube, un bot de Discord, importación de clips de Twitch y vigilancia de las repeticiones de OBS. Cada una está desactivada hasta que la configuras (consulta [Funciones opcionales](#funciones-opcionales)). |
-| 🔴 **Grabación**<br>Graba la pantalla, un juego de PC o una consola con una capturadora. Mantén un búfer de repetición y guarda los últimos momentos como clip, o controla OBS desde la misma pantalla. | 📥 **Importación**<br>Trae clips de NVIDIA, AMD, Xbox Game Bar, Steam, OBS y Elgato, y de una PlayStation, Xbox o Switch. |
+### Estudio
+
+Un editor de vídeo en el navegador. El modo **Simple** te lleva de una carpeta a los vídeos terminados en cuatro pasos, y **Normal** y **Experto** abren todos los ajustes.
+
+![Un marco con esquinas redondeadas, el nombre del archivo y subtítulos en varias líneas en el reproductor en vivo](../images/branding.png)
 
 En el estudio puedes:
 
@@ -52,37 +62,65 @@ En el estudio puedes:
 - Mezclar el micrófono sobre el juego en una grabación con pistas separadas, y elegir los momentos de una grabación larga que se convierten en Shorts.
 - Tener un proyecto por carpeta y guardar tu aspecto como estilo o plantilla.
 
-## Un vistazo por dentro
+### Shorts de una grabación larga
 
-![La pantalla de inicio: qué hacer, los últimos proyectos, qué se está ejecutando y qué espera](../images/home.png)
+Una grabación larga se convierte en varios Shorts, con zoom y cámara lenta en el momento cumbre y una facecam que sigue tu cara.
 
-![El estudio: la cola de clips, el reproductor en vivo y la línea de tiempo](../images/studio.png)
+![De una grabación larga a varios Shorts: la onda de sonido y los momentos encontrados, cada uno con una imagen y una puntuación](../images/shorts.png)
 
-| | |
-|---|---|
-| ![Modo simple: una carpeta, destinos, un aspecto y Ejecutar](../images/simple.png) | ![Un marco con esquinas redondeadas, el nombre del archivo y subtítulos en varias líneas en el reproductor en vivo](../images/branding.png) |
-| Modo simple: una carpeta, adónde van los vídeos, un aspecto y Ejecutar | Tu marca, en vivo en el reproductor: un marco con esquinas redondeadas, el nombre del archivo y subtítulos que se ajustan a varias líneas |
-| ![El editor de vídeos de datos](../images/dataviz.png) | ![Resultados](../images/outputs.png) |
-| Editor de vídeos de datos | Resultados |
-| ![La pantalla del teléfono](../images/phone.png) | ![El centro de notificaciones](../images/notifications.png) |
-| Pantalla del teléfono | Centro de notificaciones |
+### Vídeos de datos
 
-### Grabar y publicar
+Convierte una tabla en un vídeo con un gráfico animado (carreras de barras, líneas, mapas de árbol, mapas) con títulos, narración y subtítulos.
+
+![El editor de vídeos de datos](../images/dataviz.png)
+
+### Grabación
+
+Graba la pantalla, un juego de PC o una consola con una capturadora. Mantén un búfer de repetición y guarda los últimos momentos como clip, o controla OBS desde la misma pantalla.
 
 ![La pantalla de grabación: el búfer de repetición, la grabación completa, la fuente, el micrófono y la cámara, y la importación](../images/recording.png)
 
+**Importación.** Trae clips de NVIDIA, AMD, Xbox Game Bar, Steam, OBS y Elgato, y de una PlayStation, Xbox o Switch.
+
+### Publicación
+
+Publicar desde Resultados: YouTube, TikTok, Enviar a Discord y un paquete de subida para Reels, Twitch y Kick.
+
+![Un resultado seleccionado con la publicación en YouTube y TikTok, el envío a Discord y el paquete de subida](../images/packages.png)
+
+### Pantalla del teléfono
+
+Mira qué se está ejecutando, aprueba clips y vuelve a ejecutar tareas desde el teléfono.
+
+![La pantalla del teléfono](../images/phone.png)
+
+- **Resultados.** Todos los vídeos que has creado, en un solo lugar, con reproductor y acciones rápidas.
+- **Centro de notificaciones.** Ejecuciones terminadas, errores y todo lo que te necesita.
+- **Automatización opcional.** Detección de clips, títulos y descripciones con IA, subida a YouTube, un bot de Discord, importación de clips de Twitch y vigilancia de las repeticiones de OBS. Cada una está desactivada hasta que la configuras (consulta [Funciones opcionales](#funciones-opcionales)).
+
+<details>
+<summary><b>Más capturas</b></summary>
+
 | | |
 |---|---|
-| ![Una consola con una capturadora, con el perfil de PlayStation 5](../images/recording_console.png) | ![Un resultado seleccionado con la publicación en YouTube y TikTok, el envío a Discord y el paquete de subida](../images/packages.png) |
-| Una consola con una capturadora: PlayStation, Xbox o Switch, cada una con su perfil. Primero se mide la capturadora, para que la grabación use lo que realmente entrega | Publicar desde Resultados: YouTube, TikTok, Enviar a Discord y un paquete de subida para Reels, Twitch y Kick |
-| ![De una grabación larga a varios Shorts: la onda de sonido y los momentos encontrados, cada uno con una imagen y una puntuación](../images/shorts.png) | ![El codificador de vídeo en los ajustes: qué se encontró en este equipo y qué se usa](../images/encoders.png) |
-| Una grabación larga se convierte en varios Shorts, con zoom y cámara lenta en el momento cumbre y una facecam que sigue tu cara | El codificador depende de tu tarjeta gráfica: NVIDIA, AMD o Intel |
+| ![La pantalla de inicio: qué hacer, los últimos proyectos, qué se está ejecutando y qué espera](../images/home.png) | ![Modo simple: una carpeta, destinos, un aspecto y Ejecutar](../images/simple.png) |
+| La pantalla de inicio: qué hacer, los últimos proyectos, qué se está ejecutando y qué espera | Modo simple: una carpeta, adónde van los vídeos, un aspecto y Ejecutar |
+| ![El estudio: la cola de clips, el reproductor en vivo y la línea de tiempo](../images/studio.png) | ![Una consola con una capturadora, con el perfil de PlayStation 5](../images/recording_console.png) |
+| El estudio: la cola de clips, el reproductor en vivo y la línea de tiempo | Una consola con una capturadora: PlayStation, Xbox o Switch, cada una con su perfil. Primero se mide la capturadora, para que la grabación use lo que realmente entrega |
+| ![Resultados](../images/outputs.png) | ![El centro de notificaciones](../images/notifications.png) |
+| Resultados | Centro de notificaciones |
+
+![El codificador de vídeo en los ajustes: qué se encontró en este equipo y qué se usa](../images/encoders.png)
+
+El codificador depende de tu tarjeta gráfica: NVIDIA, AMD o Intel.
+
+</details>
 
 ## Instalación
 
 1. Descarga el zip de ClipForge de la [última versión](https://github.com/solvaris-studio/clipforge-app/releases/latest).
 2. Extráelo en la carpeta que quieras, por ejemplo `C:\ClipForge`.
-3. Haz doble clic en `ClipForge.vbs`. ClipForge se abre en el navegador.
+3. Haz doble clic en `ClipForge.exe`. ClipForge se abre en el navegador.
 
 No hay instalador y no hacen falta permisos de administrador. Todo queda en esa carpeta, así que para quitar ClipForge basta con borrarla.
 
@@ -102,14 +140,6 @@ Después inicia ClipForge desde el menú Inicio. `scoop update clipforge` instal
 - Windows 10 u 11, 64 bits.
 - La tarjeta gráfica es opcional. Con una tarjeta NVIDIA, AMD o Intel, la exportación usa su codificador y termina mucho antes. Sin ella, ClipForge codifica con la CPU.
 - Espacio en disco para la aplicación (alrededor de 1 GB) y para tus vídeos.
-
-## Tu primer vídeo
-
-1. Haz clic en **Estudio** en la barra lateral, luego en **Elegir carpeta**, y elige una carpeta con unos cuantos clips.
-2. En **¿Adónde van los vídeos?**, marca Shorts, TikTok o YouTube, y elige un **Aspecto**.
-3. Pulsa **Ejecutar**. Tus vídeos aparecen en **Resultados**.
-
-La guía completa, con capturas de pantalla, está en inglés: [Your first video in 5 minutes](../getting_started.md).
 
 ## Funciones opcionales
 
@@ -173,7 +203,7 @@ En la versión 2.5.0 y anteriores, el primer inicio puede tardar hasta un minuto
 <details>
 <summary><b>Mi antivirus bloquea un archivo o lo pone en cuarentena.</b></summary>
 
-`ClipForge.vbs` es un pequeño script que inicia el Python incluido (`launcher.pyw`) sin ventana de consola, y algunos antivirus marcan este tipo de lanzadores por heurística. Comprueba el SHA-256 del zip como se explica arriba, restaura el archivo y añade la carpeta de ClipForge como excepción. Los zip de las versiones se crean a partir del código de este repositorio con GitHub Actions y llevan una certificación de compilación (`gh attestation verify`).
+`ClipForge.exe` es un pequeño lanzador que inicia el Python incluido (`launcher.pyw`) sin ventana de consola, y algunos antivirus marcan este tipo de lanzadores por heurística. Comprueba el SHA-256 del zip como se explica arriba, restaura el archivo y añade la carpeta de ClipForge como excepción. Los zip de las versiones se crean a partir del código de este repositorio con GitHub Actions y llevan una certificación de compilación (`gh attestation verify`). `ClipForge.vbs` abre ClipForge de la misma forma, sin el exe.
 
 </details>
 
@@ -187,21 +217,21 @@ No la necesitas. HEVC y AV1 también se codifican con tarjetas AMD (AMF) e Intel
 <details>
 <summary><b>El puerto 8878 está en uso.</b></summary>
 
-ClipForge escucha en `127.0.0.1:8878`. Cuando algo ya responde en ese puerto, `ClipForge.vbs` supone que ClipForge está en marcha y solo abre el navegador, así que si otro programa usa el puerto verás su página o un error en lugar de ClipForge. Búscalo con `netstat -ano | findstr :8878` (la última columna es el identificador del proceso; el Administrador de tareas lo muestra en la pestaña Detalles), ciérralo e inicia ClipForge de nuevo.
+ClipForge escucha en `127.0.0.1:8878`. Cuando algo ya responde en ese puerto, `ClipForge.exe` supone que ClipForge está en marcha y solo abre el navegador, así que si otro programa usa el puerto verás su página o un error en lugar de ClipForge. Búscalo con `netstat -ano | findstr :8878` (la última columna es el identificador del proceso; el Administrador de tareas lo muestra en la pestaña Detalles), ciérralo e inicia ClipForge de nuevo.
 
 </details>
 
 <details>
 <summary><b>¿Dónde están mis datos?</b></summary>
 
-En la carpeta de ClipForge, junto a `ClipForge.vbs`: los ajustes, la base de datos y los registros en `data/`, y tus vídeos, resultados y proyectos en `workspace/` (o en la carpeta de exportación que elegiste en los ajustes). Las claves están en `.env`, en la misma carpeta, y el inicio de sesión de YouTube en `client_secret.json` y `youtube_token.json`.
+En la carpeta de ClipForge, junto a `ClipForge.exe`: los ajustes, la base de datos y los registros en `data/`, y tus vídeos, resultados y proyectos en `workspace/` (o en la carpeta de exportación que elegiste en los ajustes). Las claves están en `.env`, en la misma carpeta, y el inicio de sesión de YouTube en `client_secret.json` y `youtube_token.json`.
 
 </details>
 
 <details>
 <summary><b>¿Cómo actualizo a una versión nueva?</b></summary>
 
-ClipForge te avisa cuando sale una versión nueva y enlaza a su página. Detén ClipForge (clic derecho en su icono de la bandeja y **Stop server**), extrae el zip nuevo en una carpeta nueva y copia en ella, desde la carpeta antigua, `data/`, `workspace/`, `.env` y tus archivos de YouTube (`client_secret.json`, `youtube_token.json`). (**Copia de seguridad diaria y restauración**, en los ajustes, también guarda una copia de tus ajustes y proyectos.) Inicia el nuevo `ClipForge.vbs` y borra la carpeta antigua cuando todo funcione.
+ClipForge te avisa cuando sale una versión nueva y enlaza a su página. Detén ClipForge (clic derecho en su icono de la bandeja y **Stop server**), extrae el zip nuevo en una carpeta nueva y copia en ella, desde la carpeta antigua, `data/`, `workspace/`, `.env` y tus archivos de YouTube (`client_secret.json`, `youtube_token.json`). (**Copia de seguridad diaria y restauración**, en los ajustes, también guarda una copia de tus ajustes y proyectos.) Inicia el nuevo `ClipForge.exe` y borra la carpeta antigua cuando todo funcione.
 
 Para no tener que copiar la próxima vez, guarda tus datos fuera de la carpeta de la aplicación: mueve `data/` y `workspace/` a las carpetas que quieras y pon en ellas las variables de entorno de usuario `CLIPFORGE_DATA_DIR` y `CLIPFORGE_WORKSPACE_DIR` (en la configuración de Windows, busca las variables de entorno de tu cuenta). Después de eso, una versión nueva solo hay que extraerla.
 

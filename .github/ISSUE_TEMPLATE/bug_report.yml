@@ -22,7 +22,7 @@ body:
       placeholder: |
         1. Open the studio
         2. Pick a clip and the "Vertical" preset
-        3. Click Export
+        3. Press Run
     validations:
       required: true
   - type: input
@@ -30,7 +30,7 @@ body:
     attributes:
       label: ClipForge version
       description: Shown in the update check, or in portable.json in the portable package.
-      placeholder: "1.1.0"
+      placeholder: "2.5.1"
     validations:
       required: true
   - type: dropdown
@@ -38,7 +38,8 @@ body:
     attributes:
       label: How do you run it?
       options:
-        - Portable package (ClipForge.vbs)
+        - Downloaded zip (ClipForge.exe or ClipForge.vbs)
+        - Scoop
         - From the source code (uv)
     validations:
       required: true
