@@ -60,15 +60,15 @@ def test_the_roadmap_is_there_points_to_the_public_repository_and_the_readmes_li
     github_links = re.findall(r"https://github\.com/[^\s)]+", roadmap)
     assert github_links and all(link.startswith("https://github.com/solvaris-studio/clipforge-app/") for link in github_links)
     assert "/discussions/categories/ideas" in roadmap and "good+first+issue" in roadmap
-    for readme in ("README.md", "README.he.md"):
+    for readme in ("README.md", "docs/readme/README.he.md"):
         with open(os.path.join(PROJECT_ROOT, readme), encoding="utf-8") as f:
-            assert "[ROADMAP.md](ROADMAP.md)" in f.read(), readme
+            assert re.search(r"\[ROADMAP\.md\]\((\.\./\.\./)?ROADMAP\.md\)", f.read()), readme
 
 
 def test_the_readmes_install_from_the_scoop_bucket_and_releasing_updates_it():
     """30.10.2026: התקנה עם Scoop מה-bucket הציבורי solvaris-studio/scoop-clipforge, ו-Releasing כולל את עדכון ה-manifest."""
     bucket = "https://github.com/solvaris-studio/scoop-clipforge"
-    for readme in ("README.md", "README.he.md"):
+    for readme in ("README.md", "docs/readme/README.he.md"):
         with open(os.path.join(PROJECT_ROOT, readme), encoding="utf-8") as f:
             text = f.read()
         install = text[text.index("```powershell", text.index("Scoop")):]
@@ -89,7 +89,7 @@ def test_the_readmes_and_the_winget_page_say_the_app_was_built_with_ai_help():
     locale = module.manifests("9.9.9", "ab" * 32)["DrummingBird1.ClipForge.locale.en-US.yaml"]
     assert yaml.safe_load(locale)["Description"] == "ClipForge was built with the help of AI and reviewed by the developer."
     for readme, line in (("README.md", "built with the help of AI and reviewed by the developer"),
-                         ("README.he.md", "נבנתה בעזרת AI ונסקרה בידי המפתח")):
+                         ("docs/readme/README.he.md", "נבנתה בעזרת AI ונסקרה בידי המפתח")):
         with open(os.path.join(PROJECT_ROOT, readme), encoding="utf-8") as f:
             assert line in f.read(), readme
 
@@ -100,10 +100,10 @@ def test_the_code_signing_policy_is_linked_from_the_readmes_and_the_site():
         policy = f.read()
     for heading in ("# Code signing policy", "## What gets signed", "## Team and roles", "## Privacy"):
         assert heading in policy, heading
-    for page in ("README.md", "README.he.md"):
+    for page in ("README.md", "docs/readme/README.he.md"):
         with open(os.path.join(PROJECT_ROOT, page), encoding="utf-8") as f:
             text = f.read()
-        assert "## Code signing policy" in text and "(docs/code_signing_policy.md)" in text, page
+        assert "## Code signing policy" in text and ("(docs/code_signing_policy.md)" in text or "(../code_signing_policy.md)" in text), page
     with open(os.path.join(PROJECT_ROOT, "mkdocs.yml"), encoding="utf-8") as f:
         assert "code_signing_policy.md" in f.read()
 

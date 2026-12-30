@@ -1,6 +1,6 @@
 # ClipForge - development
 
-_The user-facing overview, install steps and optional features are in the [README](../README.md) ([עברית](../README.he.md)). This page is for running ClipForge from source: setup, the code layout, tests and tools. It was the README until 30.10.2026._
+_The user-facing overview, install steps and optional features are in the [README](../README.md) (also in [Hebrew](readme/README.he.md) and five more languages, in `docs/readme/`). This page is for running ClipForge from source: setup, the code layout, tests and tools. It was the README until 30.10.2026._
 
 
 An internal automation toolkit for video processing, social media content generation (YouTube Shorts/TikTok), and stream monitoring. Features a browser studio, a companion Discord bot, a local status page, and automated media editing pipelines.

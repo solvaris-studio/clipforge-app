@@ -30,6 +30,7 @@ on:
       - "!docs/**"
       - "README.md"
       - "docs/video_editor.md"
+      - "docs/readme/**"
   pull_request:
     branches: [main, master]
   workflow_dispatch:
