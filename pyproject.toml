@@ -2,7 +2,7 @@
 name = "clipforge"
 # שמור בסנכרון ידני עם utils/shared/version.py's APP_VERSION - ראו שם למה זה לא
 # נקרא משם בזמן ריצה (ראו שם).
-version = "2.5.0"
+version = "2.5.1"
 description = "A local video studio for gameplay clips and data videos, with a Discord bot and stream monitoring"
 # 3.12 ומעלה מ-29.12.2026: numpy החדש דורש 3.12, ועם 3.11 העדכון החודשי של Dependabot נכשל.
 requires-python = ">=3.12"
